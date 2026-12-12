@@ -33,11 +33,22 @@ const store = {
   }
 };
 
+/* Явный выбор темы или null — тогда следуем системной. Раньше по умолчанию
+   записывался 'light', и системная тёмная тема не применялась никогда.
+   Поэтому из старых ключей верим только 'dark'. Та же логика — в <head> index.html */
+const THEME_KEY = 'arzonol:theme-choice';
+
+function readThemeChoice() {
+  const choice = store.read(THEME_KEY, null);
+  if (choice === 'light' || choice === 'dark') return choice;
+  return store.read('arzonol:theme', store.read('bozor:theme', null)) === 'dark' ? 'dark' : null;
+}
+
 const state = {
   favorites: new Set(store.read('arzonol:favorites', store.read('bozor:favorites', []))),
   compare: new Set(store.read('arzonol:compare', store.read('bozor:compare', []))),
   region: store.read('arzonol:region', store.read('bozor:region', 'tashkent')),
-  theme: store.read('arzonol:theme', store.read('bozor:theme', 'light')),
+  theme: readThemeChoice(),
   sort: store.read('arzonol:sort', store.read('bozor:sort', 'priceAsc')),
   inStockOnly: false,
   platformFilter: null,
@@ -49,7 +60,6 @@ const persist = () => {
   store.write('arzonol:favorites', [...state.favorites]);
   store.write('arzonol:compare', [...state.compare]);
   store.write('arzonol:region', state.region);
-  store.write('arzonol:theme', state.theme);
   store.write('arzonol:sort', state.sort);
 };
 
@@ -80,8 +90,10 @@ async function doAuth(mode, payload) {
   aiCache.clear();
 
   // после входа каталог перезапрашивается — теперь с ценами
+  const wasUnlocked = CATALOG_UNLOCKED;
   await loadCatalog();
   await pullUserData();
+  if (!wasUnlocked && CATALOG_UNLOCKED) playUnlock();
   renderAll();
 
   // Регистрируются чаще всего прямо из гейта в карточке товара. Если её не
@@ -94,16 +106,31 @@ async function doAuth(mode, payload) {
   toast(t(mode === 'register' ? 'auth.registered' : 'auth.loggedIn'));
 }
 
+/* Цены открылись впервые: цена, выгода, график и предложения проявляются по
+   очереди, когда окно входа уже гаснет (.is-unlocking в theme-tsennik.css).
+   Только здесь: регион и язык тоже перерисовывают карточку, но цены там
+   не новые — повторять этот момент на каждую перерисовку нельзя */
+let unlockTimer = 0;
+
+function playUnlock() {
+  const root = document.documentElement;
+  clearTimeout(unlockTimer);
+  root.classList.add('is-unlocking');
+  // Самая поздняя строка заканчивает на 645 мс — с запасом
+  unlockTimer = setTimeout(() => root.classList.remove('is-unlocking'), 900);
+}
+
 async function logout() {
   try {
     await api('/api/auth/logout', { method: 'POST' });
   } catch (error) {
-    toast(error.message);
+    toast(error.message, { error: true });
     return;
   }
   currentUser = null;
   state.favorites.clear();
   state.compare.clear();
+  compareConfirmed = null;
   aiCache.clear();
   persist();
   // Immediately remove privileged data even if the reload fails.
@@ -111,7 +138,7 @@ async function logout() {
   CATALOG_UNLOCKED = false;
   if (openProductId) closeSheet();
   $('#cabinet').hidden = true;
-  try { await loadCatalog(); } catch (error) { toast(error.message); }
+  try { await loadCatalog(); } catch (error) { toast(error.message, { error: true }); }
   renderAll();
   renderNotifications([]);
   toast(t('auth.loggedOut'));
@@ -123,40 +150,81 @@ async function checkNotifications() {
   if (!currentUser) return;
   try {
     const { notifications } = await api('/api/notifications');
-    if (currentUser) renderNotifications(notifications);
+    // Закрытую плашку опрос раз в минуту не возвращает. Новая цель — новый ключ
+    const dismissed = new Set(store.read(NOTIF_DISMISSED_KEY, []));
+    if (currentUser) renderNotifications(notifications.filter(n => !dismissed.has(notifKey(n))));
   } catch { /* не критично */ }
+}
+
+const NOTIF_DISMISSED_KEY = 'arzonol:notif-dismissed';
+const notifKey = n => `${n.product_id}:${n.target}`;
+let shownNotifications = [];
+
+function dismissNotifications() {
+  const keys = new Set([...store.read(NOTIF_DISMISSED_KEY, []), ...shownNotifications.map(notifKey)]);
+  store.write(NOTIF_DISMISSED_KEY, [...keys].slice(-100));
+  collapseNotifications();
+}
+
+/* Плашка не исчезает рывком, а схлопывается — страница под ней подъезжает.
+   Длительность берём из CSS (.notif.is-closing), как у окон */
+let notifCloseTimer = 0;
+
+function collapseNotifications() {
+  const box = $('#notifications');
+  if (!box || box.hidden || box.classList.contains('is-closing')) return;
+  box.classList.add('is-closing');
+  notifCloseTimer = setTimeout(() => {
+    box.hidden = true;
+    box.classList.remove('is-closing');
+    box.innerHTML = '';
+  }, exitDuration(box) + 20);
 }
 
 function renderNotifications(list) {
   const box = $('#notifications');
   if (!box) return;
+  // Новое — то, чего не было в прошлой отрисовке. Опрос раз в минуту
+  // приносит тот же набор, и проигрывать появление заново нельзя
+  const seen = new Set(shownNotifications.map(notifKey));
+  shownNotifications = list;
 
-  box.hidden = !list.length;
-  if (!list.length) { box.innerHTML = ''; return; }
+  if (!list.length) { collapseNotifications(); return; }
 
+  // Пришло новое посреди закрытия — плашка разворачивается обратно с текущего кадра
+  clearTimeout(notifCloseTimer);
+  box.classList.remove('is-closing');
+  const items = list.filter(n => byId(n.product_id));
+  const fresh = items.some(n => !seen.has(notifKey(n)));
+
+  // Высота разворачивается сама (@starting-style у .notif), когда плашка
+  // была скрыта. Строки и колокольчик помечаем, только если есть новое
   box.innerHTML = `
-    <div class="notif__head">
-      <svg class="notif__icon"><use href="#i-bell"/></svg>
-      <span>${t('notif.title')}</span>
-      <button class="notif__close" type="button" data-close-notif aria-label="${t('sheet.close')}">
-        <svg><use href="#i-close"/></svg>
-      </button>
-    </div>
-    <div class="notif__list">
-      ${list.map(n => {
+    <div class="notif__inner">
+      <div class="notif__head">
+        <svg class="notif__icon${fresh ? ' is-ringing' : ''}"><use href="#i-bell"/></svg>
+        <span>${t('notif.title')}</span>
+        <button class="notif__close" type="button" data-close-notif aria-label="${t('sheet.close')}">
+          <svg><use href="#i-close"/></svg>
+        </button>
+      </div>
+      <div class="notif__list">
+        ${items.map((n, i) => {
     const p = byId(n.product_id);
-    if (!p) return '';
+    const isNew = !seen.has(notifKey(n));
     return `
-          <button class="notif__item" type="button" data-open="${escapeHTML(p.id)}">
-            <img src="${escapeHTML(p.thumbs[0] || p.image)}" alt="" loading="lazy">
-            <span class="notif__text">
-              <span class="notif__name">${escapeHTML(p.brand)} — ${escapeHTML(tr(p.title))}</span>
-              <span class="notif__prices">${t('notif.reached')} ${money(n.current)}
-                <s>${money(n.target)}</s></span>
-            </span>
-          </button>`;
+            <button class="notif__item${isNew ? ' is-new' : ''}" type="button" data-open="${escapeHTML(p.id)}" style="--i:${Math.min(i, 5)}">
+              <img src="${escapeHTML(p.thumbs[0] || p.image)}" alt="" loading="lazy">
+              <span class="notif__text">
+                <span class="notif__name">${escapeHTML(p.brand)} — ${escapeHTML(tr(p.title))}</span>
+                <span class="notif__prices">${t('notif.reached')} ${money(n.current)}
+                  <s>${money(n.target)}</s></span>
+              </span>
+            </button>`;
   }).join('')}
+      </div>
     </div>`;
+  box.hidden = false;
 }
 
 /* Отслеживаемые и сравнение переезжают на сервер, как только человек вошёл */
@@ -166,9 +234,22 @@ async function pullUserData() {
     const [{ tracked }, { compare }] = await Promise.all([api('/api/tracked'), api('/api/compare')]);
     state.favorites = new Set(tracked.map(r => r.product_id));
     state.compare = new Set(compare);
+    compareConfirmed = [...compare];
     persist();
   } catch { /* не критично для показа каталога */ }
 }
+
+/* Буква для аватара. Эмодзи, знак или пусто — '' (вызывающий покажет иконку) */
+function initialOf(name) {
+  const first = firstGrapheme(name);
+  return /^[\p{L}\p{N}]/u.test(first) ? first.toLocaleUpperCase() : '';
+}
+
+/* Содержимое аватара как HTML: буква или иконка человека */
+const avatarHTML = user => {
+  const letter = initialOf(user.name || user.email);
+  return letter ? escapeHTML(letter) : icon('user');
+};
 
 function renderAuthUI() {
   const box = $('#auth-actions');
@@ -176,7 +257,7 @@ function renderAuthUI() {
 
   box.innerHTML = currentUser
     ? `<button class="topnav__user" type="button" id="user-menu-btn" title="${escapeHTML(currentUser.email)}">
-         <span class="topnav__user-avatar">${escapeHTML((currentUser.name || currentUser.email)[0].toUpperCase())}</span>
+         <span class="topnav__user-avatar">${avatarHTML(currentUser)}</span>
          <span class="topnav__user-name">${escapeHTML(currentUser.name || currentUser.email.split('@')[0])}</span>
        </button>`
     : `<button class="topnav__btn" type="button" data-auth="login" data-i18n-attr="title:nav.account,aria-label:nav.account" title="${t('nav.account')}">
@@ -188,15 +269,37 @@ function renderAuthUI() {
    Темы оформления
    -------------------------------------------------------------------------- */
 
-function applyTheme(theme) {
-  state.theme = theme;
-  document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#0e0f12' : '#f2f4f5';
-  persist();
+/* Цвет строки браузера — фон шапки темы «Ценник» */
+const THEME_COLORS = { light: '#edefee', dark: '#0f1110' };
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+
+const effectiveTheme = () => state.theme ?? (matchMedia(DARK_QUERY).matches ? 'dark' : 'light');
+
+/* Программная прокрутка плавная, только если человек не просил убрать
+   движение. Спрашиваем в момент прокрутки: настройку меняют на лету */
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+const scrollBehavior = () => (matchMedia(REDUCED_MOTION).matches ? 'auto' : 'smooth');
+
+function applyTheme() {
+  document.documentElement.dataset.theme = effectiveTheme();
+  // Явный выбор красит строку браузера при любой системной теме,
+  // без выбора каждая метка отвечает за свою схему
+  $$('meta[name="theme-color"]').forEach(meta => {
+    meta.content = THEME_COLORS[state.theme ?? (meta.media.includes('dark') ? 'dark' : 'light')];
+  });
 }
 
 function toggleTheme() {
-  applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+  state.theme = effectiveTheme() === 'dark' ? 'light' : 'dark';
+  store.write(THEME_KEY, state.theme);
+  // Раньше фон и шапка плавно перетекали, а остальное менялось мгновенно —
+  // кроссфейд рвался. View Transition сводит смену в один снимок (200 мс,
+  // см. ::view-transition в styles.css). Это только прозрачность, поэтому и при
+  // reduced-motion: резкий скачок яркости хуже мягкого перехода
+  // Повторный клик посреди перехода прерывает прошлый снимок — его ready
+  // отклоняется с AbortError; это штатно, в консоль не пишем
+  if (document.startViewTransition) document.startViewTransition(applyTheme).ready.catch(() => {});
+  else applyTheme();
 }
 
 /* --------------------------------------------------------------------------
@@ -223,9 +326,11 @@ function orbitHTML({ id, kind, w }, index, clone) {
 }
 
 /* Цена для гостя закрыта: показываем призыв войти, а не «от 0 сум» */
-const priceLabel = p => CATALOG_UNLOCKED
-  ? (bestOffer(p).inStock ? formatPriceFrom(bestOffer(p).price) : escapeHTML(t('sheet.outOfStock')))
-  : `<span class="price-locked">${t('gate.showPrices')}</span>`;
+const priceLabel = p => {
+  if (!CATALOG_UNLOCKED) return `<span class="price-locked">${t('gate.showPrices')}</span>`;
+  const best = bestOffer(p);
+  return best ? formatPriceFrom(best.price) : escapeHTML(t('sheet.outOfStock'));
+};
 
 const fill = (key, vars) => t(key).replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 
@@ -237,7 +342,7 @@ function tagHTML(p) {
     // Монограмма в цвете магазина; нет в наличии — серая и зачёркнутая
     const dots = avail.map(a => {
       const plat = platformOf(a.platform);
-      return `<span class="tag__shop${a.inStock ? '' : ' is-out'}" style="--shop:${escapeHTML(plat.color)}" title="${escapeHTML(plat.name)}">${escapeHTML(plat.name.charAt(0))}</span>`;
+      return `<span class="tag__shop${a.inStock ? '' : ' is-out'}" style="--shop:${escapeHTML(plat.color)}" title="${escapeHTML(plat.name)}">${escapeHTML(firstGrapheme(plat.name))}</span>`;
     }).join('');
     return `
       <div class="tag tag--locked">
@@ -266,7 +371,7 @@ function tagHTML(p) {
   return `
     <div class="tag">
       <div class="tag__price">
-        ${LANG === 'uz' ? '' : from}<span class="tag__num">${digits}</span><span class="tag__unit">${escapeHTML(t('currency'))}</span>${LANG === 'uz' ? from : ''}
+        ${LANG === 'uz' ? '' : from}<span class="tag__num" style="--len:${digits.length}">${digits}</span><span class="tag__unit">${escapeHTML(t('currency'))}</span>${LANG === 'uz' ? from : ''}
       </div>
       <div class="tag__rail" aria-hidden="true">${ticks}<span class="tag__tick tag__tick--best" style="left:0"></span></div>
       <div class="tag__legend">
@@ -386,7 +491,7 @@ function renderCatalogDrawer() {
         <span class="catalog-drawer__item-icon">${icon(c.glyph)}</span>
         <div class="catalog-drawer__item-info">
           <span class="catalog-drawer__item-name">${escapeHTML(tr(c.label))}</span>
-          <span class="catalog-drawer__item-meta">${count} ${plural(count)} · ${escapeHTML(tr(c.hint))}</span>
+          <span class="catalog-drawer__item-meta">${count} ${plural('count', count)} · ${escapeHTML(tr(c.hint))}</span>
         </div>
         <svg class="catalog-drawer__item-arrow"><use href="#i-chevron-right"/></svg>
       </button>`;
@@ -407,7 +512,7 @@ function closeCatalogModal() {
   const modal = $('#catalog-modal');
   if (!modal) return;
   closeDialog();
-  dismissOverlay(modal, 240, () => {
+  dismissOverlay(modal, () => {
     document.body.classList.remove('no-scroll');
   });
 }
@@ -425,7 +530,7 @@ function renderCategories() {
         <span class="cat__blob" aria-hidden="true"></span>
         <span class="cat__icon">${icon(c.glyph)}</span>
         <span class="cat__name">${escapeHTML(tr(c.label))}</span>
-        <span class="cat__meta">${count} ${plural(count)} · ${escapeHTML(tr(c.hint))}</span>
+        <span class="cat__meta">${count} ${plural('count', count)} · ${escapeHTML(tr(c.hint))}</span>
       </button>`;
   }).join('');
 
@@ -446,7 +551,7 @@ const sectionHead = (title, count, sub) => `
   <div class="section__head">
     <h2 class="section__title">${escapeHTML(title)}</h2>
     <span class="section__chevron">${icon('chevron-right')}</span>
-    <span class="section__count">${escapeHTML(sub ?? `${count} ${plural(count)}`)}</span>
+    <span class="section__count">${escapeHTML(sub ?? `${count} ${plural('count', count)}`)}</span>
   </div>`;
 
 function renderSections() {
@@ -492,7 +597,7 @@ function renderPartners() {
 
   const chip = p => `
     <li class="brand-chip">
-      <span class="brand-chip__mark" style="background:${escapeHTML(p.color)};color:${inkOn(p.color)}" aria-hidden="true">${escapeHTML(p.name.charAt(0))}</span>
+      <span class="brand-chip__mark" style="background:${escapeHTML(p.color)};color:${inkOn(p.color)}" aria-hidden="true">${escapeHTML(firstGrapheme(p.name))}</span>
       <span class="brand-chip__name">${escapeHTML(p.name)}</span>
     </li>`;
 
@@ -521,7 +626,7 @@ function initScroller(scroller) {
   };
 
   [prev, next].forEach(btn => btn.addEventListener('click', () => {
-    track.scrollBy({ left: Number(btn.dataset.scroll) * track.clientWidth * 0.8, behavior: 'smooth' });
+    track.scrollBy({ left: Number(btn.dataset.scroll) * track.clientWidth * 0.8, behavior: scrollBehavior() });
   }));
 
   track.addEventListener('scroll', sync, { passive: true });
@@ -562,36 +667,90 @@ function applyView() {
 
   let items = PRODUCTS;
   let title = '';
+  let fullTitle = '';
 
   if (state.filter) {
     items = items.filter(p => p.cat === state.filter);
-    title = tr(catOf(state.filter).label);
+    title = fullTitle = tr(catOf(state.filter).label);
   }
   if (state.query) {
     const needle = state.query.trim().toLowerCase();
     items = items.filter(p => match(p, needle));
-    title = title ? `${title} · «${state.query}»` : `«${state.query}»`;
+    // Вставленная ссылка в заголовке растягивала страницу вбок. Полный текст
+    // остаётся в поле поиска и в подсказке заголовка
+    const quoted = q => (title ? `${title} · «${q}»` : `«${q}»`);
+    fullTitle = quoted(state.query);
+    title = quoted(truncateMiddle(state.query, 40));
   }
 
+  const found = items;
   items = sortAndFilterItems(items);
-  renderResults(title, items, t('empty.search'));
+
+  // Пусто из-за быстрых фильтров («в наличии», площадка), а не из-за запроса —
+  // так и говорим и даём снять фильтры, а не советуем искать другой бренд
+  if (!items.length && found.length && (state.inStockOnly || state.platformFilter)) {
+    const action = `<button class="btn btn--ghost" type="button" data-reset-filters>${escapeHTML(t('empty.resetFilters'))}</button>`;
+    renderResults(title, items, t('empty.filtered'), fullTitle, action);
+    return;
+  }
+  renderResults(title, items, t('empty.search'), fullTitle);
 }
 
-function renderResults(title, items, emptyText) {
+/* Снимает быстрые фильтры. Кнопка, по которой нажали, исчезает вместе с
+   пустым состоянием — фокус переходит на заголовок результатов */
+function resetQuickFilters() {
+  state.inStockOnly = false;
+  state.platformFilter = null;
+  const stockBtn = $('#filter-stock');
+  stockBtn.classList.remove('is-active');
+  stockBtn.setAttribute('aria-pressed', 'false');
+  renderPlatformFilterChips();
+  applyView();
+  $('#results-title').focus({ preventScroll: true });
+}
+
+/* Обрезка посередине: у ссылок и длинных запросов различается и начало, и конец */
+function truncateMiddle(text, max) {
+  const chars = [...String(text ?? '')];
+  if (chars.length <= max) return chars.join('');
+  const head = Math.ceil((max - 1) / 2);
+  const tail = Math.floor((max - 1) / 2);
+  return `${chars.slice(0, head).join('')}…${chars.slice(chars.length - tail).join('')}`;
+}
+
+function renderResults(title, items, emptyText, fullTitle = title, emptyAction = '') {
   setFooterCompact(true);
   disarmClear();
   $('#results-clear').hidden = true;
   $('#results-title').textContent = title;
-  $('#results-count').textContent = `${items.length} ${plural(items.length)}`;
+  $('#results-title').title = fullTitle !== title ? fullTitle : '';
+  $('#results-count').textContent = `${items.length} ${plural('count', items.length)}`;
   $('#results-grid').innerHTML = items.length
     ? items.map(p => cardHTML(p)).join('')
+    : emptyAction
+    ? `<div class="empty empty--action" style="grid-column:1/-1"><p class="empty__text">${escapeHTML(emptyText)}</p>${emptyAction}</div>`
     : `<p class="empty" style="grid-column:1/-1">${emptyText}</p>`;
 
   $('#results').hidden = false;
   $('#sections').hidden = true;
   $('#cats').hidden = true;
   $('#cabinet').hidden = true;
-  $('#results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* К результатам прокручиваем только по явному запросу: отправка поиска,
+   выбор категории, «Мои цены», повтор запроса из истории. Фильтры, сортировка,
+   язык, вход и выход перерисовывают список на месте — раньше каждый такой клик
+   плавно уводил страницу, и панель уезжала из-под курсора.
+   И только если заголовок не на виду: уже видимый список не дёргаем.
+   Отступ под липкую шапку даёт scroll-padding-top у html */
+function revealResults() {
+  const results = $('#results');
+  if (results.hidden) return;
+  const top = results.getBoundingClientRect().top;
+  const header = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  // Заголовок ниже шапки и в верхней половине экрана — результаты уже перед глазами
+  if (top >= header - 1 && top <= innerHeight / 2) return;
+  results.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
 }
 
 /* История поиска — персонализация, поэтому хранится только при согласии «Принять всё» */
@@ -606,8 +765,8 @@ function rememberSearch(q) {
 }
 
 const suggestItemHTML = p => `
-    <button class="suggest__item" type="button" data-suggest="${escapeHTML(p.id)}" role="option">
-      <img class="suggest__thumb" src="${escapeHTML(p.thumbs[0])}" alt="" loading="lazy">
+    <button class="suggest__item" type="button" data-suggest="${escapeHTML(p.id)}" role="option" tabindex="-1">
+      <img class="suggest__thumb" src="${escapeHTML(p.thumbs[0] || p.image)}" alt="" loading="lazy">
       <span>
         <span class="suggest__title">${escapeHTML(tr(p.title))}</span><br>
         <span class="suggest__brand">${escapeHTML(p.brand)} · ${priceLabel(p)}</span>
@@ -617,6 +776,9 @@ const suggestItemHTML = p => `
 const popularProducts = () => [...PRODUCTS].sort((a, b) => (b.sold || 0) - (a.sold || 0)).slice(0, 4);
 
 function renderSuggest(q, box) {
+  // До ответа API подсказывать нечем, а «ничего не нашлось» было бы неправдой
+  if (!PRODUCTS.length) { setSuggestOpen(box, false); return; }
+
   const query = q.trim();
   const popular = () => popularProducts().map(suggestItemHTML).join('');
 
@@ -627,25 +789,65 @@ function renderSuggest(q, box) {
         <div class="suggest__group" role="group" aria-label="${escapeHTML(t('suggest.recent'))}">
           <div class="suggest__label" aria-hidden="true">${escapeHTML(t('suggest.recent'))}</div>
           <div class="suggest__chips">${recent.map(s =>
-            `<button class="suggest__chip" type="button" role="option" data-recent="${escapeHTML(s)}">${escapeHTML(s)}</button>`).join('')}</div>
+            `<button class="suggest__chip" type="button" role="option" tabindex="-1" data-recent="${escapeHTML(s)}" title="${escapeHTML(s)}">${escapeHTML(s)}</button>`).join('')}</div>
         </div>` : ''}
       <div class="suggest__group" role="group" aria-label="${escapeHTML(t('suggest.popular'))}">
         <div class="suggest__label" aria-hidden="true">${escapeHTML(t('suggest.popular'))}</div>
         ${popular()}
       </div>`;
-    box.hidden = !PRODUCTS.length;
-    return;
+  } else {
+    const hits = search(query).slice(0, 6);
+    box.innerHTML = hits.length
+      ? hits.map(suggestItemHTML).join('')
+      : `<p class="suggest__empty" role="status">${escapeHTML(fill('suggest.nothing', { q: query }))}</p>
+         <div class="suggest__group" role="group" aria-label="${escapeHTML(t('suggest.popular'))}">
+           <div class="suggest__label" aria-hidden="true">${escapeHTML(t('suggest.popular'))}</div>
+           ${popular()}
+         </div>`;
   }
 
-  const hits = search(query).slice(0, 6);
-  box.innerHTML = hits.length
-    ? hits.map(suggestItemHTML).join('')
-    : `<p class="suggest__empty" role="status">${escapeHTML(fill('suggest.nothing', { q: query }))}</p>
-       <div class="suggest__group" role="group" aria-label="${escapeHTML(t('suggest.popular'))}">
-         <div class="suggest__label" aria-hidden="true">${escapeHTML(t('suggest.popular'))}</div>
-         ${popular()}
-       </div>`;
-  box.hidden = false;
+  // id нужны для aria-activedescendant; набор перерисован — активного варианта нет
+  $$('[role="option"]', box).forEach((option, i) => {
+    option.id = `${box.id}-opt-${i}`;
+    option.setAttribute('aria-selected', 'false');
+  });
+  setActiveOption(box, null);
+  setSuggestOpen(box, true);
+}
+
+/* Подсказки — комбобокс: фокус остаётся в поле, ↑/↓ двигают активный вариант,
+   диктор узнаёт о нём через aria-activedescendant, Enter открывает его */
+const inputOfBox = box => $(SEARCH_FIELDS.find(f => f.suggest === `#${box.id}`).input);
+
+function setSuggestOpen(box, open) {
+  box.hidden = !open;
+  inputOfBox(box).setAttribute('aria-expanded', String(open));
+  if (!open) setActiveOption(box, null);
+}
+
+function setActiveOption(box, option) {
+  $$('[role="option"]', box).forEach(o => {
+    const on = o === option;
+    o.classList.toggle('is-active', on);
+    o.setAttribute('aria-selected', String(on));
+  });
+  const input = inputOfBox(box);
+  if (option) {
+    input.setAttribute('aria-activedescendant', option.id);
+    option.scrollIntoView({ block: 'nearest' });
+  } else {
+    input.removeAttribute('aria-activedescendant');
+  }
+}
+
+function moveActiveOption(box, step) {
+  const options = $$('[role="option"]', box);
+  if (!options.length) return;
+  const current = options.findIndex(o => o.classList.contains('is-active'));
+  const next = current < 0
+    ? (step > 0 ? 0 : options.length - 1)
+    : (current + step + options.length) % options.length;
+  setActiveOption(box, options[next]);
 }
 
 /* --------------------------------------------------------------------------
@@ -657,43 +859,124 @@ function toggleFav(id) {
   if (!currentUser) { openAuthModal('register'); return; }
 
   const on = state.favorites.has(id);
-  on ? state.favorites.delete(id) : state.favorites.add(id);
+  // Сервер — источник правды; интерфейс обновляем сразу, чтобы не ждать сеть,
+  // а при ошибке откатываем (см. syncFav)
+  setFavState(id, !on);
+  syncFav(id, on);
+  toast(on ? t('toast.favOff') : t('toast.favOn'));
+}
+
+/* Отметка ♡ во всех местах сразу: карточки, шторка, счётчики */
+function setFavState(id, on) {
+  on ? state.favorites.add(id) : state.favorites.delete(id);
   persist();
 
-  // Сервер — источник правды; локальное состояние обновляем сразу, чтобы
-  // интерфейс не ждал сеть
-  (on ? api(`/api/tracked/${id}`, { method: 'DELETE' })
-    : api('/api/tracked', { method: 'POST', body: { product_id: id } })
-  ).catch(err => console.error('Не удалось сохранить отслеживание:', err));
-
   $$(`[data-fav="${escapeHTML(id)}"]`).forEach(btn => {
-    btn.classList.toggle('is-on', !on);
-    btn.setAttribute('aria-pressed', String(!on));
+    btn.classList.toggle('is-on', on);
+    btn.setAttribute('aria-pressed', String(on));
   });
 
   const sheetFav = $('#sheet-fav');
-  if (sheetFav && sheetFav.dataset.id === id) {
-    sheetFav.classList.toggle('is-on', !on);
-  }
+  if (sheetFav && sheetFav.dataset.id === id) sheetFav.classList.toggle('is-on', on);
 
   syncBadges();
-  toast(on ? t('toast.favOff') : t('toast.favOn'));
+}
+
+/* Запросы по одному товару идут строго друг за другом, и на сервер уходит
+   последнее намерение: два быстрых нажатия больше не гонятся между собой.
+   Ошибка — откат к тому, что сервер подтвердил, и честное сообщение */
+const favSync = new Map();
+
+/* Промис завершается, когда сервер принял последнее намерение или случился
+   откат. Кабинет ждёт его, прежде чем перечитать список с сервера */
+function syncFav(id, before) {
+  if (favSync.has(id)) return favSync.get(id).done; // идущий цикл сам заберёт новое состояние
+  const sync = { confirmed: before };
+  favSync.set(id, sync);
+  sync.done = (async () => {
+    try {
+      while (currentUser && state.favorites.has(id) !== sync.confirmed) {
+        const want = state.favorites.has(id);
+        await (want
+          ? api('/api/tracked', { method: 'POST', body: { product_id: id } })
+          : api(`/api/tracked/${encodeURIComponent(id)}`, { method: 'DELETE' }));
+        sync.confirmed = want;
+      }
+    } catch (err) {
+      console.error('Не удалось сохранить отслеживание:', err);
+      // После выхода откатывать нечего — данные пользователя уже стёрты
+      if (currentUser) {
+        setFavState(id, sync.confirmed);
+        toast(t('toast.saveFailed'), { error: true });
+      }
+    } finally {
+      favSync.delete(id);
+    }
+  })();
+  return sync.done;
+}
+
+/* Больше четырёх колонок таблица не вмещает, и сервер больше не примет */
+const COMPARE_LIMIT = 4;
+
+/* Сравнение вошедшего живёт на сервере — иначе после перезагрузки откатится.
+   PUT отправляет весь список, поэтому параллельные запросы перезаписывали
+   друг друга в случайном порядке. Теперь в полёте не больше одного, а изменения,
+   сделанные за это время, уходят следующим запросом — побеждает последнее.
+   Ошибка — откат к списку, который сервер подтвердил */
+let compareConfirmed = null;
+let compareSaving = false;
+let compareDirty = false;
+
+function saveCompare() {
+  persist();
+  if (!currentUser) return;
+  compareDirty = true;
+  if (!compareSaving) flushCompare();
+}
+
+async function flushCompare() {
+  compareSaving = true;
+  try {
+    while (compareDirty && currentUser) {
+      compareDirty = false;
+      const list = [...state.compare];
+      await api('/api/compare', { method: 'PUT', body: list });
+      compareConfirmed = list;
+    }
+  } catch (err) {
+    console.error('Не удалось сохранить сравнение:', err);
+    compareDirty = false;
+    if (currentUser) {
+      if (compareConfirmed) {
+        state.compare = new Set(compareConfirmed);
+        persist();
+        refreshCompareUI();
+      }
+      toast(t('toast.saveFailed'), { error: true });
+    }
+  } finally {
+    compareSaving = false;
+  }
+}
+
+/* Всё, что показывает состав сравнения */
+function refreshCompareUI() {
+  renderCompareDrawer();
+  syncBadges();
+  if (openProductId) updateSheetCompareBtn(openProductId);
+  if ($('#compare-modal').classList.contains('is-open')) renderCompareTable();
 }
 
 function toggleCompare(id) {
   const on = state.compare.has(id);
-  if (!on && state.compare.size >= 4) {
+  if (!on && state.compare.size >= COMPARE_LIMIT) {
     toast(t('toast.compareLimit'));
     return;
   }
 
   on ? state.compare.delete(id) : state.compare.add(id);
-  persist();
-
-  if (currentUser) {
-    api('/api/compare', { method: 'PUT', body: [...state.compare] })
-      .catch(err => console.error('Не удалось сохранить сравнение:', err));
-  }
+  saveCompare();
 
   updateSheetCompareBtn(id);
   renderCompareDrawer();
@@ -708,12 +991,7 @@ function toggleCompare(id) {
 
 function clearCompare() {
   state.compare.clear();
-  persist();
-
-  if (currentUser) {
-    api('/api/compare', { method: 'PUT', body: [] })
-      .catch(err => console.error('Не удалось очистить сравнение:', err));
-  }
+  saveCompare();
 
   renderCompareDrawer();
   syncBadges();
@@ -732,19 +1010,61 @@ function updateSheetCompareBtn(id) {
   label.textContent = inCompare ? t('sheet.compareRemove') : t('sheet.compareAdd');
 }
 
+/* Удаление строки из списка (сравнение, кабинет). Сначала строка гаснет и
+   чуть смещается, затем схлопывается её место вместе с зазором списка —
+   соседи подъезжают, а не прыгают. Отрицательный margin, а не height: строка
+   уже прозрачна, и её паддинги с рамкой не надо отдельно сводить в ноль.
+   При reduced-motion — только угасание, место освобождается сразу после.
+   Промис — когда строка ушла: тогда вызывающий перерисовывает список */
+function leaveRow(row) {
+  return new Promise(resolve => {
+    if (!matchMedia(REDUCED_MOTION).matches) {
+      const gap = parseFloat(getComputedStyle(row.parentElement).rowGap) || 0;
+      row.style.marginBottom = `${-(row.offsetHeight + gap)}px`;
+    }
+    row.classList.add('is-leaving');
+    setTimeout(resolve, exitDuration(row) + 20);
+  });
+}
+
+/* Фокус был на кнопке удалённой строки: после перерисовки он падал на body
+   и выпадал из окна. Ставим его на ту же позицию в новом списке */
+function refocusAfterRemoval(list, selector, index, fallback) {
+  if (document.activeElement && document.activeElement !== document.body) return;
+  const buttons = $$(selector, list);
+  (buttons[Math.min(index, buttons.length - 1)] || fallback)?.focus();
+}
+
+function removeCompareRow(row, id) {
+  if (row.classList.contains('is-leaving')) return;
+  const list = row.parentElement;
+  const hadFocus = row.contains(document.activeElement);
+  const index = $$('.compare-item', list).indexOf(row);
+  leaveRow(row).then(() => {
+    // Ушедшая строка уже ничего не занимает (margin съел высоту и зазор), её
+    // снятие ничего не сдвинет. А пока она в DOM, список считал бы, что уход идёт
+    row.remove();
+    renderCompareDrawer();
+    if (hadFocus) refocusAfterRemoval(list, '[data-del-compare]', index, $('#drawer .drawer__close'));
+  });
+  toggleCompare(id);
+}
+
 function renderCompareDrawer() {
   const list = $('#compare-list');
   const ids = [...state.compare].filter(id => byId(id));
 
-  list.innerHTML = ids.length
+  // Строка ещё уходит — список перерисует removeCompareRow, когда она уйдёт:
+  // иначе анимация оборвётся. Итоги и кнопки ниже обновляем сразу
+  const leaving = list.querySelector?.('.is-leaving');
+  if (!leaving) list.innerHTML = ids.length
     ? ids.map(id => {
       const p = byId(id);
-      const best = bestOffer(p);
       const sav = savings(p);
       const savText = sav.amount > 0 ? ` · ${formatSavings(sav.amount, sav.percent)}` : '';
       return `
           <div class="compare-item" data-id="${escapeHTML(id)}">
-            <img src="${escapeHTML(p.thumbs[0])}" alt="" loading="lazy">
+            <img src="${escapeHTML(p.thumbs[0] || p.image)}" alt="" loading="lazy">
             <div class="compare-item__meta">
               <div class="compare-item__brand">${escapeHTML(p.brand)}</div>
               <div class="compare-item__title">${escapeHTML(tr(p.title))}</div>
@@ -822,7 +1142,17 @@ let openProductId = null;
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
 function focusablesIn(root) {
-  return $$(FOCUSABLE, root).filter(el => el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+  // tabindex="-1" — неактивные вкладки: в Tab их нет, границей ловушки они быть не могут
+  return $$(FOCUSABLE, root).filter(el => el.tabIndex >= 0 && (el.offsetWidth || el.offsetHeight || el.getClientRects().length));
+}
+
+/* Возврат фокуса после закрытия окна. Поле поиска при этом не должно снова
+   раскрывать подсказки — человек их уже закрыл, выбрав вариант */
+let restoringFocus = false;
+
+function restoreFocus(el) {
+  restoringFocus = true;
+  try { el?.focus(); } finally { restoringFocus = false; }
 }
 
 function trapFocus(e, dialog) {
@@ -848,18 +1178,39 @@ function revealOverlay(overlay) {
   overlayCloseTimers.delete(overlay);
   delete overlay.dataset.closing;
   overlay.hidden = false;
+  // Закрытое состояние должно успеть посчитаться: иначе снятие hidden и .is-open
+  // попадают в один пересчёт стилей, и окно появляется без перехода — колбэк
+  // rAF выполняется до пересчёта, а не после
+  void overlay.offsetWidth;
   overlayOpenFrames.set(overlay, requestAnimationFrame(() => {
     overlayOpenFrames.delete(overlay);
     if (!overlay.hidden) overlay.classList.add('is-open');
   }));
 }
 
-function dismissOverlay(overlay, delay = 200, onHidden) {
+/* Сколько идёт выход окна — самый долгий переход у оверлея и его детей.
+   Берём из CSS, а не держим числа в JS: таймер не разойдётся с переходами
+   ни при reduced-motion, ни после жеста шторки (там длительность своя) */
+function exitDuration(overlay) {
+  const toMs = list => list.split(',').map(v => (parseFloat(v) || 0) * (/ms\s*$/.test(v) ? 1 : 1000));
+  let longest = 0;
+  for (const el of [overlay, ...overlay.children]) {
+    const style = getComputedStyle(el);
+    const durations = toMs(style.transitionDuration);
+    const delays = toMs(style.transitionDelay);
+    durations.forEach((d, i) => { longest = Math.max(longest, d + delays[i % delays.length]); });
+  }
+  return longest;
+}
+
+function dismissOverlay(overlay, onHidden) {
   cancelAnimationFrame(overlayOpenFrames.get(overlay));
   overlayOpenFrames.delete(overlay);
   clearTimeout(overlayCloseTimers.get(overlay));
   overlay.dataset.closing = 'true';
   overlay.classList.remove('is-open');
+  // Выход быстрее входа (--dur-exit). +20 мс — таймер не обгоняет последний кадр
+  const delay = exitDuration(overlay) + 20;
   overlayCloseTimers.set(overlay, setTimeout(() => {
     overlayCloseTimers.delete(overlay);
     if (overlay.classList.contains('is-open')) return;
@@ -894,7 +1245,7 @@ function closeDialog() {
   activeDialog = null;
   $('.shell')?.removeAttribute('inert');
   $('.topnav')?.removeAttribute('inert');
-  lastFocused?.focus();
+  restoreFocus(lastFocused);
 }
 
 /* Страховка: если окно закрылось в обход closeDialog, страница осталась бы
@@ -916,17 +1267,24 @@ function isOverlayActive(selector) {
 function openSheet(id, updateURL = true) {
   const p = byId(id);
   if (!p) return;
+  const wasOpen = Boolean(openProductId);
   lastFocused = document.activeElement;
   openProductId = id;
   if (updateURL) {
     const url = new URL(location.href);
     url.searchParams.set("product", id);
-    if (url.href !== location.href) history.pushState(null, "", url);
+    // Своя запись истории — одна на шторку: «назад» на телефоне её закрывает.
+    // Пометка в state говорит closeSheet, что запись наша и её можно снять
+    if (url.href !== location.href) {
+      if (wasOpen && history.state?.sheet) history.replaceState({ sheet: id }, "", url);
+      else history.pushState({ sheet: id }, "", url);
+    }
   }
 
   fillSheet(p);
 
   const overlay = $('#overlay');
+  clearSheetDrag();
   revealOverlay(overlay);
   document.body.style.overflow = 'hidden';
   openDialog(overlay);
@@ -944,24 +1302,30 @@ function openSheet(id, updateURL = true) {
 function fillSheet(p) {
   $('#sheet-image').src = p.image;
   $('#sheet-image').alt = `${p.brand} — ${tr(p.title)}`;
+  // Миниатюры — кнопки: до них доходит Tab, диктор слышит «Фото 2, нажата»
   $('#sheet-thumbs').innerHTML = [p.image, ...p.thumbs]
-    .map(src => `<img src="${escapeHTML(src)}" alt="" data-swap="${escapeHTML(src)}" loading="lazy">`).join('');
+    .map((src, i) => `
+      <button class="sheet__thumb" type="button" data-swap="${escapeHTML(src)}" aria-pressed="${i === 0}"
+              aria-label="${escapeHTML(fill('sheet.photo', { n: i + 1 }))}">
+        <img src="${escapeHTML(src)}" alt="" loading="lazy">
+      </button>`).join('');
   $('#sheet-brand').textContent = p.brand;
   $('#sheet-title').textContent = tr(p.title);
-  $('#sheet-rating').innerHTML = `${starsHTML(p.rating)}<span>${escapeHTML(p.rating)} · ${num(p.reviews)} ${t('sheet.reviews')}</span>`;
+  // Без отзывов «0 · 0 отзывов» и пустые звёзды выглядят как плохая оценка
+  $('#sheet-rating').innerHTML = p.reviews > 0
+    ? `${starsHTML(p.rating)}<span>${escapeHTML(p.rating)} · ${num(p.reviews)} ${escapeHTML(plural('sheet.reviews', p.reviews))}</span>`
+    : `<span>${escapeHTML(t('sheet.noReviews'))}</span>`;
 
   const best = bestOffer(p);
   const sav = savings(p);
 
   // Цена, выгода и график — часть закрытого блока
-  $('#sheet-price').textContent = CATALOG_UNLOCKED ? (best.inStock ? formatPriceFrom(best.price) : t('sheet.outOfStock')) : t('gate.pricesHidden');
+  $('#sheet-price').textContent = CATALOG_UNLOCKED ? (best ? formatPriceFrom(best.price) : t('sheet.outOfStock')) : t('gate.pricesHidden');
   $('#sheet-price').classList.toggle('is-hidden-price', !CATALOG_UNLOCKED);
 
   const savBadge = $('#sheet-savings');
   savBadge.hidden = !CATALOG_UNLOCKED || sav.amount <= 0;
   if (!savBadge.hidden) savBadge.textContent = formatSavings(sav.amount, sav.percent);
-
-  $('#sheet-desc').textContent = t('sheet.desc');
 
   $('#sheet-chart-box').hidden = !CATALOG_UNLOCKED;
   if (CATALOG_UNLOCKED) renderPriceChart(p);
@@ -972,24 +1336,27 @@ function fillSheet(p) {
     return a.inStock ? -1 : 1;
   });
 
-  const bestOfferItem = bestOffer(p);
-
   // Гость: цен нет в данных вообще, поэтому рисуем заглушки по offersCount
   // и накрываем их гейтом. Число строк настоящее — видно, что предложений много.
-  $('#offers-gate').hidden = CATALOG_UNLOCKED;
-  $('#sheet-offers').classList.toggle('is-locked', !CATALOG_UNLOCKED);
+  // Предложений нет совсем — так и пишем, а не рисуем три выдуманные строки.
+  const total = offersCount(p);
+  const locked = !CATALOG_UNLOCKED && total > 0;
+  $('#offers-gate').hidden = !locked;
+  $('#sheet-offers').classList.toggle('is-locked', locked);
 
-  $('#sheet-offers').innerHTML = !CATALOG_UNLOCKED
-    ? Array.from({ length: offersCount(p) || 3 }, () => `
+  $('#sheet-offers').innerHTML = !total
+    ? `<p class="offers-empty">${escapeHTML(t('sheet.noOffers'))}</p>`
+    : locked
+    ? Array.from({ length: total }, () => `
         <div class="offer-row offer-row--skeleton" aria-hidden="true">
           <div class="offer-row__platform"><span class="offer-row__dot"></span><span class="skeleton-bar" style="width:88px"></span></div>
           <div class="offer-row__meta"><span class="skeleton-bar" style="width:64px"></span></div>
           <div class="offer-row__price"><span class="skeleton-bar" style="width:104px"></span></div>
           <div class="offer-row__action"><span class="skeleton-bar" style="width:72px;height:30px"></span></div>
         </div>`).join('')
-    : sortedOffers.map(o => {
+    : sortedOffers.map((o, i) => {
       const plat = platformOf(o.platform);
-      const isBest = o.inStock && o.platform === bestOfferItem.platform && o.price === bestOfferItem.price;
+      const isBest = o === best;
       const rowClass = `offer-row ${isBest ? 'offer-row--best' : ''} ${!o.inStock ? 'offer-row--out' : ''}`;
       const bestBadge = isBest ? `<span class="offer-row__best-badge">${t('sheet.bestPrice')}</span>` : '';
       const stockStatus = o.inStock
@@ -1001,14 +1368,15 @@ function fillSheet(p) {
       const delivery = `<span class="offer-row__delivery">${t('sheet.delivery')} ${formatDelivery(deliveryDays)}</span>`;
 
       const action = o.inStock
-        ? (o.url.startsWith('#') ? `<button class="offer-row__btn" type="button" disabled>${t('demo.offer')}</button>` : `<a class="offer-row__btn" href="${escapeHTML(safeURL(o.url))}" target="_blank" rel="noopener noreferrer">${t('sheet.visit')}<svg><use href="#i-external"/></svg></a>`)
+        ? (o.url.startsWith('#') ? `<button class="offer-row__btn" type="button" disabled><span class="offer-row__btn-full">${t('demo.offer')}</span><span class="offer-row__btn-short">${t('demo.offerShort')}</span></button>` : `<a class="offer-row__btn" href="${escapeHTML(safeURL(o.url))}" target="_blank" rel="noopener noreferrer">${t('sheet.visit')}<svg><use href="#i-external"/></svg></a>`)
         : `<button class="offer-row__btn is-disabled" type="button" disabled>${t('sheet.visit')}</button>`;
 
+      // --i — место в очереди проявления после входа: цена 0, строки 1…5
       return `
-      <div class="${rowClass}">
+      <div class="${rowClass}" style="--i:${Math.min(i + 1, 5)}">
         <div class="offer-row__platform">
           <span class="offer-row__dot" style="background:${escapeHTML(plat.color)}"></span>
-          <span>${escapeHTML(plat.name)}</span>
+          <span class="offer-row__name">${escapeHTML(plat.name)}</span>
           ${bestBadge}
         </div>
         <div class="offer-row__meta">
@@ -1074,7 +1442,63 @@ async function toggleSheetAi() {
 
   // На невысоких экранах разбор не помещается целиком — подводим его к глазам,
   // чтобы не пришлось искать прокруткой то, что только что раскрыли
-  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  panel.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
+}
+
+/* --------------------------------------------------------------------------
+   График истории цен. Рисуется в настоящих пикселях ширины блока: во viewBox
+   340 подписи на телефоне ужимались до 9px. Ширину знает только видимый блок,
+   поэтому ResizeObserver перерисовывает график, когда шторка показалась или
+   блок поменял ширину. Подписи: максимум и минимум — над и под пунктиром
+   уровней слева, текущая цена — у последней точки, даты — без наложений
+   -------------------------------------------------------------------------- */
+
+const CHART_H = 124;
+let chartObserver = null;
+let chartDrawnWidth = 0;
+let chartMeasure = null;
+
+/* Дата точки: история помесячная («2025-09») или по дням («2025-09-26»).
+   Короткая — для оси («сент.», «26 сент.»), полная — для подсказки и диктора.
+   UTC — иначе пояс устройства сдвигал бы первое число в прошлый месяц */
+const UZ_MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+const UZ_MONTHS_SHORT = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'];
+
+function chartDate(raw, full = false) {
+  const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(String(raw ?? ''));
+  if (!m) return String(raw ?? '');
+  // Узбекские месяцы — свои: в браузерах с урезанными данными ICU (Android,
+  // Electron) Intl отдаёт «M09 26». Формат — как в CLDR: «26-sen», «sentabr, 2025»
+  if (LANG === 'uz') {
+    const month = (full ? UZ_MONTHS : UZ_MONTHS_SHORT)[+m[2] - 1];
+    const head = m[3] ? `${+m[3]}-${month}` : month;
+    return full ? `${head}, ${m[1]}` : head;
+  }
+  const date = new Date(Date.UTC(+m[1], +m[2] - 1, m[3] ? +m[3] : 1));
+  const month = full ? 'long' : 'short';
+  const parts = m[3] ? { day: 'numeric', month } : { month };
+  if (full) parts.year = 'numeric';
+  return new Intl.DateTimeFormat(LANG, { ...parts, timeZone: 'UTC' }).format(date);
+}
+
+/* Ширина подписи 12px — чтобы подписи не налезали друг на друга на 320px.
+   Запас 6%: canvas не знает tabular-nums, а табличные цифры чуть шире */
+function chartTextWidth(text, weight, family) {
+  chartMeasure ??= document.createElement('canvas').getContext('2d');
+  if (!chartMeasure) return [...text].length * 7.2;
+  chartMeasure.font = `${weight} 12px ${family}`;
+  return chartMeasure.measureText(text).width * 1.06;
+}
+
+function watchChartWidth(box) {
+  if (chartObserver || typeof ResizeObserver === 'undefined') return;
+  chartObserver = new ResizeObserver(entries => {
+    const w = Math.round(entries[0].contentRect.width);
+    if (!w || w === chartDrawnWidth || !openProductId || !CATALOG_UNLOCKED) return;
+    const p = byId(openProductId);
+    if (p) renderPriceChart(p);
+  });
+  chartObserver.observe(box);
 }
 
 function renderPriceChart(p) {
@@ -1102,59 +1526,245 @@ function renderPriceChart(p) {
     return;
   }
 
-  const width = 340;
-  const height = 80;
-  const padX = 24;
-  const padY = 16;
+  watchChartWidth(chartBox);
+  // Скрытая шторка ещё без ширины — рисуем по запасной, observer перерисует
+  // до первого кадра
+  chartDrawnWidth = Math.round(chartBox.clientWidth);
+  const W = chartDrawnWidth || 320;
+  const H = CHART_H;
+  const PAD_X = 6;
+  const TOP = 24;          // над уровнем максимума — его подпись
+  const BOTTOM = H - 42;   // под уровнем минимума — его подпись, ниже ряд дат
+  const GAP = 8;           // наименьший зазор между подписями
+  const family = getComputedStyle(chartBox).fontFamily;
+  const textW = (text, weight = 400) => chartTextWidth(text, weight, family);
 
+  const n = history.length;
   const prices = history.map(h => h.price);
   const minP = Math.min(...prices);
   const maxP = Math.max(...prices);
-  const rangeP = Math.max(1, maxP - minP);
+  const flat = minP === maxP;
+  const pts = history.map((h, i) => ({
+    x: PAD_X + (i / (n - 1)) * (W - PAD_X * 2),
+    y: flat ? (TOP + BOTTOM) / 2 : BOTTOM - ((h.price - minP) / (maxP - minP)) * (BOTTOM - TOP),
+    price: h.price,
+    date: h.date,
+  }));
+  const last = pts[n - 1];
+  const f = v => v.toFixed(1);
+  const label = (text, x, y, anchor, mod = '') =>
+    `<text class="chart__label${mod}" x="${f(x)}" y="${f(y)}" text-anchor="${anchor}">${escapeHTML(text)}</text>`;
 
-  const points = history.map((h, i) => {
-    const x = padX + (i / (history.length - 1)) * (width - padX * 2);
-    const y = height - padY - ((h.price - minP) / rangeP) * (height - padY * 2);
-    return { x, y, price: h.price, date: h.date };
+  // Текущая цена: над последней точкой, если линия пришла снизу, и под ней,
+  // если сверху, — так подпись не ложится на последний отрезок
+  const nowText = money(last.price);
+  const nowY = pts[n - 2].price > last.price ? last.y + 17 : last.y - 9;
+  const nowBox = { left: last.x - textW(nowText, 600), right: last.x, top: nowY - 12, bottom: nowY };
+
+  // Максимум и минимум — у пунктира своего уровня слева. Совпадает с текущей
+  // ценой — не повторяем; не помещается рядом с ней — уступает
+  const levels = flat ? [] : [
+    { key: 'chart.max', price: maxP, y: TOP - 9 },
+    { key: 'chart.min', price: minP, y: BOTTOM + 17 },
+  ];
+  const levelLabels = levels
+    .filter(l => l.price !== last.price)
+    .map(l => ({ ...l, text: `${t(l.key)} ${money(l.price)}` }))
+    .filter(l => {
+      const right = PAD_X + textW(l.text);
+      const overlaps = right + GAP > nowBox.left && l.y > nowBox.top - 3 && l.y - 12 < nowBox.bottom + 3;
+      return !overlaps;
+    })
+    .map(l => label(l.text, PAD_X, l.y, 'start'))
+    .join('');
+
+  // Даты — каждая k-я с наименьшим k, при котором подписи не налезают друг
+  // на друга; первая и последняя — всегда (последней уступает соседняя)
+  const dates = pts.map((pt, i) => {
+    const text = chartDate(pt.date);
+    const w = textW(text);
+    const anchor = i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle';
+    const left = anchor === 'start' ? pt.x : anchor === 'end' ? pt.x - w : pt.x - w / 2;
+    return { i, text, x: pt.x, anchor, left, right: left + w };
   });
+  const apart = (a, b) => b.left >= a.right + GAP;
+  const pickDates = k => {
+    const picks = dates.filter(d => d.i % k === 0 && d.i !== n - 1);
+    while (picks.length > 1 && !apart(picks[picks.length - 1], dates[n - 1])) picks.pop();
+    return [...picks, dates[n - 1]];
+  };
+  let shown = [dates[0]];
+  for (let k = 1; k < n; k++) {
+    const picks = pickDates(k);
+    if (picks.every((d, j) => !j || apart(picks[j - 1], d))) { shown = picks; break; }
+  }
 
-  const pathD = 'M ' + points.map(pt => `${pt.x},${pt.y}`).join(' L ');
-  const areaD = `${pathD} L ${points[points.length - 1].x},${height} L ${points[0].x},${height} Z`;
+  const series = pts.map(pt => `${chartDate(pt.date, true)}: ${money(pt.price)}`);
+  const line = pts.map((pt, i) => `${i ? 'L' : 'M'}${f(pt.x)},${f(pt.y)}`).join(' ');
+  const area = `${line} L${f(last.x)},${BOTTOM} L${f(pts[0].x)},${BOTTOM} Z`;
 
+  // Числа — в aria-label целиком: точки не в Tab, а подсказки <title> видны
+  // только мыши. Зона наведения точки — невидимый круг r=12
   chartBox.innerHTML = `
-    <svg viewBox="0 0 ${width} ${height}">
-      <defs>
-        <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="var(--color-shop-violet)" stop-opacity="0.28"/>
-          <stop offset="100%" stop-color="var(--color-shop-violet)" stop-opacity="0.0"/>
-        </linearGradient>
-      </defs>
-      <path d="${areaD}" fill="url(#chartGrad)"/>
-      <path d="${pathD}" fill="none" stroke="var(--color-shop-violet)" stroke-width="2.5" stroke-linecap="round"/>
-      ${points.map(pt => `
-        <circle cx="${pt.x}" cy="${pt.y}" r="3.5" fill="var(--surface-surface)" stroke="var(--color-shop-violet)" stroke-width="2">
-          <title>${escapeHTML(pt.date)}: ${money(pt.price)}</title>
-        </circle>
-        <text x="${pt.x}" y="${height - 2}" font-size="8" fill="var(--color-muted-gray)" text-anchor="middle">${escapeHTML(pt.date.slice(5))}</text>
-      `).join('')}
-    </svg>
-  `;
+    <svg class="chart" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img"
+         aria-label="${escapeHTML(`${t('chart.title')}. ${series.join('; ')}`)}">
+      ${flat ? '' : `<path class="chart__level" d="M${PAD_X},${TOP} H${W - PAD_X} M${PAD_X},${BOTTOM} H${W - PAD_X}"/>`}
+      <path class="chart__area" d="${area}"/>
+      <path class="chart__line" d="${line}"/>
+      ${levelLabels}
+      ${label(nowText, last.x, nowY, 'end', ' chart__label--now')}
+      ${shown.map(d => label(d.text, d.x, H - 4, d.anchor)).join('')}
+      ${pts.map((pt, i) => `
+        <g class="chart__pt">
+          <circle class="chart__hit" cx="${f(pt.x)}" cy="${f(pt.y)}" r="12"><title>${escapeHTML(series[i])}</title></circle>
+          <circle class="chart__dot${i === n - 1 ? ' chart__dot--now' : ''}" cx="${f(pt.x)}" cy="${f(pt.y)}" r="3.5"/>
+        </g>`).join('')}
+    </svg>`;
 }
 
 function closeSheet(updateURL = true) {
   if (updateURL) {
-    const url = new URL(location.href);
-    url.searchParams.delete("product");
-    history.replaceState(null, "", url);
+    if (history.state?.sheet) {
+      // Запись открыл openSheet — снимаем её, иначе «назад» после крестика
+      // попадал на ту же страницу без шторки и как будто ничего не делал.
+      // popstate придёт, когда шторка уже закрыта, и ничего не тронет
+      history.back();
+    } else {
+      // Пришли по ссылке с ?product= — своей записи нет, просто чистим адрес
+      const url = new URL(location.href);
+      url.searchParams.delete("product");
+      history.replaceState(null, "", url);
+    }
   }
   const overlay = $('#overlay');
-  dismissOverlay(overlay, 240);
+  dismissOverlay(overlay);
   document.body.style.overflow = '';
   openProductId = null;
   closeDialog();
 
   renderAssistantContext();
   renderAssistantPrompts();
+}
+
+/* --------------------------------------------------------------------------
+   Шторка товара на телефоне: смахивание вниз
+
+   Ручка — полоса с грэббером над содержимым (56px, touch-action: none), там
+   жест не спорит с прокруткой. Шторка идёт за пальцем 1:1 от того места, где
+   её взяли, и её можно поймать на лету. Решает скорость на отпускании, а не
+   только путь: бросок закрывает, медленно на четверть высоты — тоже, иначе
+   шторка возвращается. Вверх не едет — резиновое сопротивление.
+   Закрытие идёт через closeSheet(): та же запись истории, что у крестика
+   -------------------------------------------------------------------------- */
+
+const SHEET_FLICK = 0.4;          // px/мс: быстрее — это бросок, закрываем
+const SHEET_CLOSE_SHARE = 0.25;   // доля высоты, после которой закрывает и медленное движение
+const DRAWER_SLOPE = 0.72 / 0.32; // начальный наклон --ease-drawer: во сколько раз кривая быстрее средней скорости в первый миг
+
+// Чем дальше за границу, тем меньше шторка следует за пальцем
+const rubberband = (over, size, k = 0.55) => (over * size * k) / (size + k * Math.abs(over));
+const clampMs = (ms, min, max) => Math.round(Math.min(Math.max(ms, min), max));
+const cssMs = name => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+
+/* Жест оставляет на шторке свои transform и transition — до следующего
+   открытия или до конца возврата. Дальше снова решает CSS */
+function clearSheetDrag() {
+  for (const el of [$('#sheet'), $('#sheet-backdrop')]) {
+    if (!el) continue;
+    el.style.transition = '';
+    el.style.transform = '';
+    el.style.opacity = '';
+  }
+}
+
+function initSheetDrag() {
+  const overlay = $('#overlay');
+  const sheet = $('#sheet');
+  const handle = $('#sheet-grabber');
+  const backdrop = $('#sheet-backdrop');
+  if (!handle || !backdrop) return;
+  let drag = null;
+
+  handle.addEventListener('pointerdown', e => {
+    // Второй палец во время жеста не перехватывает шторку — иначе она прыгнет
+    if (drag || !e.isPrimary || e.button !== 0 || !overlay.classList.contains('is-open')) return;
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    // Шторку могли поймать, пока она ещё ехала: продолжаем с того места,
+    // где она на экране, а не с конечной точки перехода
+    const from = new DOMMatrixReadOnly(getComputedStyle(sheet).transform).m42;
+    const shade = getComputedStyle(backdrop).opacity;
+    sheet.style.transition = 'none';
+    backdrop.style.transition = 'none';
+    sheet.style.transform = `translateY(${from}px)`;
+    backdrop.style.opacity = shade;
+    drag = { id: e.pointerId, grab: e.clientY - from, size: sheet.offsetHeight, offset: from, trail: [[e.timeStamp, from]] };
+  });
+
+  handle.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const raw = e.clientY - drag.grab;
+    const offset = raw >= 0 ? raw : -rubberband(-raw, drag.size);
+    drag.offset = offset;
+    // Скорость — только по хвосту движения (~50 мс): по нему видно, куда палец
+    // шёл в момент отпускания, даже если до этого он долго тянул в другую сторону
+    drag.trail.push([e.timeStamp, offset]);
+    while (drag.trail.length > 2 && e.timeStamp - drag.trail[0][0] > 50) drag.trail.shift();
+    sheet.style.transform = `translateY(${offset}px)`;
+    backdrop.style.opacity = String(1 - Math.min(Math.max(offset, 0) / drag.size, 1));
+  });
+
+  const release = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { offset, size, trail } = drag;
+    drag = null;
+
+    const [t0, y0] = trail[0];
+    const lastMove = trail[trail.length - 1][0];
+    // Палец остановился и только потом поднялся — броска не было
+    const velocity = e.timeStamp - lastMove > 80 || e.timeStamp <= t0 ? 0 : (offset - y0) / (e.timeStamp - t0);
+    const open = overlay.classList.contains('is-open');
+    // Направление на отпускании важнее пройденного пути: потянули вниз
+    // и повели обратно вверх — человек передумал
+    const close = !open || (e.type === 'pointerup' && velocity > -0.05
+      && (velocity > SHEET_FLICK || offset > size * SHEET_CLOSE_SHARE));
+
+    if (matchMedia(REDUCED_MOTION).matches || (!close && Math.abs(offset) < 0.5)) {
+      // Без движения: закрытие гасит шторку там, где её отпустили (transform
+      // остаётся, прозрачность ведёт CSS), возврат — мгновенный.
+      // То же для касания без сдвига: возвращать нечего
+      if (close) {
+        sheet.style.transition = '';
+        backdrop.style.transition = '';
+        backdrop.style.opacity = '';
+      } else {
+        clearSheetDrag();
+      }
+    } else {
+      // Скорость пальца переходит в шторку: длительность подобрана так, чтобы
+      // кривая стартовала с той же скоростью, с какой шторку отпустили
+      const distance = close ? size - offset : Math.abs(offset);
+      const speed = close ? velocity : velocity * -Math.sign(offset);
+      const ms = close
+        ? clampMs(speed > 0 ? DRAWER_SLOPE * distance / speed : Infinity, 120, cssMs('--dur-drawer-exit'))
+        : clampMs(speed > 0 ? DRAWER_SLOPE * distance / speed : Infinity, 160, cssMs('--dur-drawer'));
+      sheet.style.transition = `transform ${ms}ms var(--ease-drawer)`;
+      backdrop.style.transition = `opacity ${ms}ms var(--ease-out)`;
+      sheet.style.transform = '';
+      backdrop.style.opacity = '';
+    }
+    if (close && open) closeSheet();
+  };
+  handle.addEventListener('pointerup', release);
+  handle.addEventListener('pointercancel', release);
+  handle.addEventListener('lostpointercapture', release);
+
+  // Вернулась на место — дальше переходами снова управляет CSS
+  const settle = e => {
+    if (e.target === sheet && e.propertyName === 'transform' && !drag && overlay.classList.contains('is-open')) clearSheetDrag();
+  };
+  sheet.addEventListener('transitionend', settle);
+  sheet.addEventListener('transitioncancel', settle);
 }
 
 /* --------------------------------------------------------------------------
@@ -1165,27 +1775,53 @@ let authMode = 'register';
 
 let authOpener = null;
 
-function openAuthModal(mode = 'register') {
+/* Режим окна без переоткрытия: вкладки переключаются, введённая почта остаётся */
+function setAuthMode(mode) {
   authMode = mode;
-  const modal = $('#auth-modal');
-  authOpener = document.activeElement;
-
-  $('#auth-title').textContent = t(mode === 'register' ? 'auth.registerTitle' : 'auth.loginTitle');
-  $('#auth-subtitle').textContent = t(mode === 'register' ? 'auth.registerSub' : 'auth.loginSub');
-  $('#auth-submit-label').textContent = t(mode === 'register' ? 'auth.register' : 'auth.login');
-
   const isReg = mode === 'register';
-  $('#tab-auth-login')?.classList.toggle('is-active', !isReg);
-  $('#tab-auth-register')?.classList.toggle('is-active', isReg);
+
+  $('#auth-title').textContent = t(isReg ? 'auth.registerTitle' : 'auth.loginTitle');
+  $('#auth-subtitle').textContent = t(isReg ? 'auth.registerSub' : 'auth.loginSub');
+  if ($('#auth-form').getAttribute('aria-busy') !== 'true') {
+    $('#auth-submit-label').textContent = t(isReg ? 'auth.register' : 'auth.login');
+  }
+
+  [['#tab-auth-login', !isReg], ['#tab-auth-register', isReg]].forEach(([sel, on]) => {
+    const tab = $(sel);
+    tab.classList.toggle('is-active', on);
+    tab.setAttribute('aria-selected', String(on));
+    tab.tabIndex = on ? 0 : -1;
+  });
+  $('#auth-form').setAttribute('aria-labelledby', isReg ? 'tab-auth-register' : 'tab-auth-login');
+  // Плашка активной вкладки (.auth-tabs::before) едет к выбранной
+  $('.auth-tabs').dataset.mode = mode;
 
   $('#auth-switch').innerHTML = isReg
     ? `${t('auth.haveAccount')} <button type="button" class="link-btn" data-auth="login">${t('auth.login')}</button>`
     : `${t('auth.noAccount')} <button type="button" class="link-btn" data-auth="register">${t('auth.register')}</button>`;
 
-  $('#auth-name-row').hidden = !isReg;
+  // Поле имени разворачивается, а не появляется рывком: карточка росла на
+  // ~60px за кадр. Свёрнутое — visibility: hidden, до него не дойти Tab
+  $('#auth-name-row').classList.toggle('is-collapsed', !isReg);
   $('#auth-error').hidden = true;
+  // Менеджер паролей предлагает новый пароль только при регистрации
+  $('#auth-password').autocomplete = isReg ? 'new-password' : 'current-password';
+}
+
+function setPasswordVisible(visible) {
+  $('#auth-password').type = visible ? 'text' : 'password';
+  const eye = $('#toggle-auth-pw');
+  eye.setAttribute('aria-label', t(visible ? 'auth.hidePassword' : 'auth.showPassword'));
+  $('use', eye).setAttribute('href', visible ? '#i-eye-off' : '#i-eye');
+}
+
+function openAuthModal(mode = 'register') {
+  const modal = $('#auth-modal');
+  authOpener = document.activeElement;
+
   $('#auth-form').reset();
-  $('#auth-password').type = 'password';
+  setAuthMode(mode);
+  setPasswordVisible(false);
 
   revealOverlay(modal);
   document.body.style.overflow = 'hidden';
@@ -1194,14 +1830,14 @@ function openAuthModal(mode = 'register') {
 
 function closeAuthModal() {
   const modal = $('#auth-modal');
-  dismissOverlay(modal, 260);
+  dismissOverlay(modal);
 
   // Под входом может лежать открытая карточка товара: тогда фон остаётся
   // заблокированным, а активным диалогом снова становится она
   if (openProductId) {
     activeDialog = $('#overlay');
     document.body.style.overflow = 'hidden';
-    authOpener?.focus();
+    restoreFocus(authOpener);
   } else {
     document.body.style.overflow = '';
     lastFocused = authOpener;
@@ -1209,12 +1845,26 @@ function closeAuthModal() {
   }
 }
 
+/* Форма ждёт ответа: кнопка заблокирована и словами говорит, что происходит,
+   повторная отправка (двойной клик, Enter) ничего не делает */
+function setFormBusy(form, button, busy) {
+  form.setAttribute('aria-busy', String(busy));
+  button.disabled = busy;
+  button.classList.toggle('is-busy', busy);
+}
+
+const isFormBusy = form => form.getAttribute('aria-busy') === 'true';
+
 async function submitAuth(e) {
   e.preventDefault();
+  const form = $('#auth-form');
+  if (isFormBusy(form)) return;
   const btn = $('#auth-submit');
+  const label = $('#auth-submit-label');
   const err = $('#auth-error');
-  err.hidden = true;
-  btn.disabled = true;
+  hideFormMessage(err);
+  setFormBusy(form, btn, true);
+  label.textContent = t(authMode === 'register' ? 'auth.busyRegister' : 'auth.busyLogin');
 
   const payload = {
     email: $('#auth-email').value.trim(),
@@ -1230,7 +1880,8 @@ async function submitAuth(e) {
     err.textContent = ex.message;
     err.hidden = false;
   } finally {
-    btn.disabled = false;
+    setFormBusy(form, btn, false);
+    label.textContent = t(authMode === 'register' ? 'auth.register' : 'auth.login');
   }
 }
 
@@ -1244,7 +1895,9 @@ function openAlertModal(productId) {
 
   const p = byId(productId);
   const best = bestOffer(p);
-  $('#alert-target-price').value = Math.round(best.price * 0.9);
+  // Нет в наличии — подсказать цель не от чего, человек назовёт её сам
+  $('#alert-target-price').value = best ? Math.round(best.price * 0.9) : '';
+  $('#alert-error').hidden = true;
   const modal = $('#alert-modal');
   revealOverlay(modal);
   // подписка открывается поверх карточки товара — запоминаем, куда вернуть фокус
@@ -1259,10 +1912,10 @@ let alertOpener = null;
 
 function closeAlertModal() {
   const modal = $('#alert-modal');
-  dismissOverlay(modal, 240);
+  dismissOverlay(modal);
   // возвращаемся в карточку товара, если она ещё открыта
   activeDialog = openProductId ? $('#overlay') : null;
-  alertOpener?.focus();
+  restoreFocus(alertOpener);
 }
 
 /* --------------------------------------------------------------------------
@@ -1301,7 +1954,7 @@ function openCompareModal() {
 
 function closeCompareModal() {
   const modal = $('#compare-modal');
-  dismissOverlay(modal, 240);
+  dismissOverlay(modal);
   document.body.style.overflow = '';
   closeDialog();
 }
@@ -1335,7 +1988,7 @@ function renderCompareTable() {
                   <button class="matrix-remove-btn" type="button" data-del-compare="${escapeHTML(p.id)}" aria-label="${t('compare.remove')}">
                     <svg><use href="#i-close"/></svg>
                   </button>
-                  <img src="${escapeHTML(p.thumbs[0])}" alt="" loading="lazy">
+                  <img src="${escapeHTML(p.thumbs[0] || p.image)}" alt="" loading="lazy">
                   <div class="matrix-product-brand">${escapeHTML(p.brand)}</div>
                   <div class="matrix-product-title">${escapeHTML(tr(p.title))}</div>
                 </div>
@@ -1346,28 +1999,35 @@ function renderCompareTable() {
           <tr>
             <td>${t('compare.param.bestPrice')}</td>
             ${products.map(p => {
+    if (!CATALOG_UNLOCKED) return `<td class="matrix-col"><span class="matrix-val-price">${t('gate.pricesHidden')}</span></td>`;
+    // Площадку показываем только у настоящей цены: под «Нет в наличии» её быть не должно
     const best = bestOffer(p);
-    const plat = platformOf(best.platform);
-    return `<td class="matrix-col"><span class="matrix-val-price">${CATALOG_UNLOCKED ? (best.inStock ? money(best.price) : t('sheet.outOfStock')) : t('gate.pricesHidden')}</span><br><small style="color:var(--color-muted-gray)">${escapeHTML(plat.name)}</small></td>`;
+    return best
+      ? `<td class="matrix-col"><span class="matrix-val-price">${money(best.price)}</span><br><small style="color:var(--color-muted-gray)">${escapeHTML(platformOf(best.platform).name)}</small></td>`
+      : `<td class="matrix-col"><span class="matrix-val-price">${t('sheet.outOfStock')}</span></td>`;
   }).join('')}
           </tr>
           <tr>
             <td>${t('compare.param.range')}</td>
             ${products.map(p => {
     const range = priceRange(p);
-    return `<td class="matrix-col"><span class="matrix-val-text">${CATALOG_UNLOCKED && range.min > 0 ? `${money(range.min)} – ${money(range.max)}` : t('gate.pricesHidden')}</span></td>`;
+    const text = !CATALOG_UNLOCKED ? t('gate.pricesHidden')
+      : range.min === null ? '—' : `${money(range.min)} – ${money(range.max)}`;
+    return `<td class="matrix-col"><span class="matrix-val-text">${text}</span></td>`;
   }).join('')}
           </tr>
           <tr>
             <td>${t('compare.param.savings')}</td>
             ${products.map(p => {
     const sav = savings(p);
-    return `<td class="matrix-col"><span class="matrix-val-savings">${CATALOG_UNLOCKED ? formatSavings(sav.amount, sav.percent) : t('gate.pricesHidden')}</span></td>`;
+    const text = !CATALOG_UNLOCKED ? t('gate.pricesHidden')
+      : bestOffer(p) ? formatSavings(sav.amount, sav.percent) : '—';
+    return `<td class="matrix-col"><span class="matrix-val-savings">${text}</span></td>`;
   }).join('')}
           </tr>
           <tr>
             <td>${t('compare.param.platforms')}</td>
-            ${products.map(p => `<td class="matrix-col"><span class="matrix-val-text">${offersCount(p)} ${t('sheet.offersTitle').toLowerCase()}</span></td>`).join('')}
+            ${products.map(p => `<td class="matrix-col"><span class="matrix-val-text">${offersCount(p)} ${escapeHTML(plural('offers.count', offersCount(p)))}</span></td>`).join('')}
           </tr>
           <tr>
             <td>${t('compare.param.inStock')}</td>
@@ -1393,12 +2053,12 @@ function renderCompareTable() {
       </table>
     </div>
     ${CATALOG_UNLOCKED && ids.length >= 2 ? `
-      <div style="margin-top:20px;padding:16px 20px;background:var(--color-success-bg);border:1px solid rgba(26,127,78,0.2);border-radius:var(--radius-2xl-2);display:flex;justify-content:space-between;align-items:center;">
+      <div class="compare-total">
         <div>
           <strong>${t('compare.totalBundle')}:</strong>
           <span style="margin-left:8px;color:var(--color-muted-gray)">${t('compare.totalBest')} ${money(bundle.bestTotal)}</span>
         </div>
-        <div style="font-size:16px;font-weight:600;color:var(--color-success-green);">
+        <div class="compare-total__saved">
           ${t('compare.totalSaved')} ${money(bundle.savedAmount)} (${bundle.savedPercent}%)
         </div>
       </div>
@@ -1414,13 +2074,39 @@ function renderCompareTable() {
    Toast
    -------------------------------------------------------------------------- */
 
-let toastTimer;
-function toast(message) {
+/* Время показа — по длине текста: не меньше 2,2 с и ~60 мс на знак, ошибка —
+   5 с. Таймер стоит, пока вкладка скрыта и пока на тосте курсор или фокус:
+   holds — причины паузы, left — сколько осталось показывать */
+const toastClock = { timer: 0, left: 0, since: 0, holds: new Set() };
+
+function toast(message, { error = false } = {}) {
   const el = $('#toast');
   el.textContent = message;
   el.classList.add('is-open');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('is-open'), 2200);
+  toastClock.left = error ? 5000 : Math.max(2200, String(message).length * 60);
+  // Вкладка могла открыться в фоне: visibilitychange тогда ещё не приходил
+  if (document.hidden) toastClock.holds.add('hidden');
+  tickToast();
+}
+
+function tickToast() {
+  clearTimeout(toastClock.timer);
+  toastClock.timer = 0;
+  if (toastClock.holds.size || !$('#toast').classList.contains('is-open')) return;
+  toastClock.since = Date.now();
+  // После паузы — хотя бы 400 мс: тост не исчезает в миг, когда ушёл курсор
+  toastClock.timer = setTimeout(() => {
+    toastClock.timer = 0;
+    $('#toast').classList.remove('is-open');
+  }, Math.max(400, toastClock.left));
+}
+
+function holdToast(reason, on) {
+  if (on === toastClock.holds.has(reason)) return;
+  if (toastClock.timer) toastClock.left -= Date.now() - toastClock.since;
+  if (on) toastClock.holds.add(reason);
+  else toastClock.holds.delete(reason);
+  tickToast();
 }
 
 /* --------------------------------------------------------------------------
@@ -1451,7 +2137,7 @@ const AI_COPY = {
     noBonus: 'Hozir katalogda bonuslar haqida ma’lumot yo‘q. Men narx, mavjudlik, yetkazish va sharhlar bo‘yicha maslahat bera olaman.',
     offline: 'AI serveri javob bermadi — katalog ma’lumotlari asosida javob berdim.',
     rateLimit: 'Juda ko‘p so‘rov yubordingiz. Bir necha daqiqadan so‘ng urinib ko‘ring.',
-    reviews: 'Eng ko‘p sharh yig‘gan tovar', best: 'eng arzon taklif', save: 'tejam', delivery: 'yetkazish', days: 'kun', reviewsLabel: 'sharh', allTime: 'Bu mahsulotdagi hozirgi eng past narx.',
+    reviews: 'Eng ko‘p sharh yig‘gan tovar', best: 'eng arzon taklif', save: 'tejam', delivery: 'yetkazish', allTime: 'Bu mahsulotdagi hozirgi eng past narx.',
   },
   ru: {
     title: 'ArzonOL AI', status: 'Помощник покупателя', typing: 'печатает…', placeholder: 'Например: Где дешевле Samsung?',
@@ -1476,7 +2162,7 @@ const AI_COPY = {
     noBonus: 'В каталоге пока нет данных о бонусах. Я могу подсказать по цене, наличию, доставке и отзывам.',
     offline: 'AI-сервер не ответил — отвечаю по данным каталога.',
     rateLimit: 'Слишком много запросов. Попробуйте через несколько минут.',
-    reviews: 'Больше всего отзывов у товара', best: 'лучшее предложение', save: 'экономия', delivery: 'доставка', days: 'дн.', reviewsLabel: 'отзывов', allTime: 'Это минимальная текущая цена для товара.',
+    reviews: 'Больше всего отзывов у товара', best: 'лучшее предложение', save: 'экономия', delivery: 'доставка', allTime: 'Это минимальная текущая цена для товара.',
   },
   en: {
     title: 'ArzonOL AI', status: 'Shopping advisor', typing: 'typing…', placeholder: 'For example: Where is Samsung cheaper?',
@@ -1501,7 +2187,7 @@ const AI_COPY = {
     noBonus: 'The catalog does not include bonus data yet. I can advise on price, availability, delivery, and reviews.',
     offline: 'The AI server did not respond — answering from catalog data.',
     rateLimit: 'Too many requests. Please try again in a few minutes.',
-    reviews: 'The product with the most reviews is', best: 'best offer', save: 'savings', delivery: 'delivery', days: 'days', reviewsLabel: 'reviews', allTime: 'This is the product’s current lowest price.',
+    reviews: 'The product with the most reviews is', best: 'best offer', save: 'savings', delivery: 'delivery', allTime: 'This is the product’s current lowest price.',
   }
 };
 
@@ -1525,20 +2211,24 @@ function assistantMessage(text, type = 'bot') {
   box.scrollTop = box.scrollHeight;
 }
 
+/* «12 отзывов» / «1 review» — число и согласованное слово */
+const reviewsText = n => `${num(n)} ${plural('sheet.reviews', n)}`;
+
 function assistantProductAdvice(product) {
   if (!product) return aiText('askProduct');
   if (!product.offers?.length) {
-    return `${product.brand} ${tr(product.title)}: ${product.rating.toFixed(1)} / 5, ${product.reviews.toLocaleString('ru-RU')} ${aiText('reviewsLabel')}. ${aiText('signIn')}`;
+    return `${product.brand} ${tr(product.title)}: ${product.rating.toFixed(1)} / 5, ${reviewsText(product.reviews)}. ${aiText('signIn')}`;
   }
 
   const best = bestOffer(product);
+  if (!best) return `${product.brand} ${tr(product.title)}: ${t('sheet.outOfStock')}.`;
   const gain = savings(product);
   const platform = platformOf(best.platform);
   const trend = priceTrend(product);
   const parts = [
     `${product.brand} ${tr(product.title)}: ${aiText('best')} — ${platform.name}, ${money(best.price)}.`,
     gain.amount ? `${aiText('save')}: ${money(gain.amount)} (${gain.percent}%).` : '',
-    `${aiText('delivery')}: ${calcDeliveryDays(best, state.region)} ${aiText('days')}; ${product.reviews.toLocaleString('ru-RU')} ${aiText('reviewsLabel')}.`,
+    `${aiText('delivery')}: ${formatDelivery(calcDeliveryDays(best, state.region))}; ${reviewsText(product.reviews)}.`,
     trend.isAllTimeLow ? aiText('allTime') : '',
   ];
   return parts.filter(Boolean).join(' ');
@@ -1556,7 +2246,7 @@ function assistantReply(question) {
 
   if (/sharh|komment|review|rating/i.test(query) && !product) {
     const top = [...PRODUCTS].sort((left, right) => right.reviews - left.reviews)[0];
-    return `${aiText('reviews')} ${top.brand} ${tr(top.title)} — ${top.reviews.toLocaleString('ru-RU')} ${aiText('reviewsLabel')}.`;
+    return `${aiText('reviews')} ${top.brand} ${tr(top.title)} — ${reviewsText(top.reviews)}.`;
   }
 
   if (/tejam|savings|эконом|save/i.test(query) && !product) {
@@ -1626,7 +2316,32 @@ function openAssistant() {
     // Карточка товара открыта — совет по нему нужен сразу, без вопроса
     if (openProductId) assistantMessage(assistantProductAdvice(byId(openProductId)));
   }
-  $('#ai-assistant-input').focus();
+  // На телефоне фокус в поле сразу поднимал клавиатуру и закрывал готовые
+  // вопросы-подсказки. Касанием — ждём, пока человек сам тронет поле;
+  // с клавиатуры или мышью — фокус в поле, как раньше
+  if (!(openedByPointer && matchMedia('(pointer: coarse)').matches)) $('#ai-assistant-input').focus();
+}
+
+/* Клавиатура телефона. Android с interactive-widget=resizes-content сам сжимает
+   раскладку; iOS кладёт клавиатуру поверх, и поле ввода помощника уходило под неё.
+   Отдаём панели высоту, которую клавиатура отняла у видимой области.
+   Переменная ставится на саму панель — пересчёт стилей не задевает страницу */
+function watchKeyboard() {
+  const vv = window.visualViewport;
+  const panel = $('#ai-assistant');
+  if (!vv || !panel) return;
+
+  const update = () => {
+    const inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    const open = inset > 80; // меньше — это панель браузера, а не клавиатура
+    panel.classList.toggle('is-kb', open);
+    panel.style.setProperty('--kb-inset', open ? `${inset}px` : '0px');
+    panel.style.setProperty('--vv-top', `${Math.round(vv.offsetTop)}px`);
+  };
+
+  vv.addEventListener('resize', update);
+  vv.addEventListener('scroll', update);
+  update();
 }
 
 function closeAssistant() {
@@ -1718,8 +2433,13 @@ function switchLang(lang) {
   renderCompareDrawer();
   renderAssistantUI();
 
-  // Открытая модалка входа сохраняет режим, но меняет язык подписей
-  if (!$('#auth-modal').hidden) openAuthModal(authMode);
+  fitSearchPlaceholders();
+
+  // Открытая модалка входа сохраняет режим и введённое, но меняет язык подписей
+  if (!$('#auth-modal').hidden) {
+    setAuthMode(authMode);
+    setPasswordVisible($('#auth-password').type === 'text');
+  }
   if ($('#compare-modal').classList.contains('is-open')) renderCompareTable();
   if (openProductId) fillSheet(byId(openProductId));
   if (!$('#results').hidden) {
@@ -1769,7 +2489,15 @@ function clearFavorites() {
   persist();
   if (currentUser) {
     Promise.all(ids.map(id => api(`/api/tracked/${encodeURIComponent(id)}`, { method: 'DELETE' })))
-      .catch(err => console.error('Не удалось очистить отслеживание:', err));
+      .catch(async err => {
+        console.error('Не удалось очистить отслеживание:', err);
+        // Часть удалений могла пройти — берём фактический список с сервера
+        if (!currentUser) return;
+        await pullUserData();
+        syncBadges();
+        if (!$('#results').hidden && !state.filter && !state.query) showFavorites();
+        toast(t('toast.saveFailed'), { error: true });
+      });
   }
   syncBadges();
   showFavorites();
@@ -1780,6 +2508,14 @@ function clearFavorites() {
    Личный кабинет: отслеживаемые товары с назначенными порогами цен
    -------------------------------------------------------------------------- */
 
+/* Где цена относительно цели. Без наличия текущей цены нет — и цель
+   не может считаться достигнутой (раньше «0 сум» её «достигал») */
+function trackStatus(product, target) {
+  const current = bestOffer(product)?.price ?? null;
+  const gap = target != null && current !== null ? current - target : null;
+  return { current, gap, reached: gap !== null && gap <= 0 };
+}
+
 async function showCabinet() {
   if (!currentUser) { openAuthModal('login'); return; }
 
@@ -1787,47 +2523,16 @@ async function showCabinet() {
   try {
     ({ tracked } = await api('/api/tracked'));
   } catch (err) {
-    toast(err.message);
+    toast(err.message, { error: true });
     return;
   }
 
-  const rows = tracked.map(r => {
-    const p = byId(r.product_id);
-    if (!p) return null;
-    const current = bestOffer(p).price;
-    const target = r.target_price;
-    // Насколько цена ещё должна упасть, чтобы дойти до названной
-    const gap = target ? current - target : null;
-    return { p, current, target, gap, reached: target !== null && gap <= 0 };
-  }).filter(Boolean).sort((a, b) => (a.gap ?? Infinity) - (b.gap ?? Infinity));
+  renderTracked(tracked);
 
-  const initial = (currentUser.name || currentUser.email)[0].toUpperCase();
   const avatar = $('#cabinet-avatar');
-  if (avatar) avatar.textContent = initial;
+  if (avatar) avatar.innerHTML = avatarHTML(currentUser);
   $('#cabinet-name').textContent = currentUser.name || currentUser.email.split('@')[0];
   $('#cabinet-email').textContent = currentUser.email;
-  $('#cabinet-count').textContent = String(rows.length);
-  $('#cabinet-reached').textContent = String(rows.filter(r => r.reached).length);
-
-  $('#cabinet-list').innerHTML = rows.length ? rows.map(r => `
-    <div class="cab-row${r.reached ? ' is-reached' : ''}">
-      <button class="cab-row__open" type="button" data-open="${escapeHTML(r.p.id)}">
-        <img src="${escapeHTML(r.p.thumbs[0] || r.p.image)}" alt="" loading="lazy">
-        <span class="cab-row__main">
-          <span class="cab-row__name">${escapeHTML(r.p.brand)} — ${escapeHTML(tr(r.p.title))}</span>
-          <span class="cab-row__meta">${t('cabinet.now')} ${money(r.current)}</span>
-        </span>
-      </button>
-      <span class="cab-row__target">
-        ${r.target
-      ? `<span class="cab-row__goal">${t('cabinet.goal')} ${money(r.target)}</span>
-             <span class="cab-row__gap${r.reached ? ' is-ok' : ''}">${r.reached ? t('cabinet.reached') : `${t('cabinet.left')} ${money(r.gap)}`}</span>`
-      : `<span class="cab-row__gap">${t('cabinet.noGoal')}</span>`}
-      </span>
-      <button class="cab-row__del" type="button" data-untrack="${escapeHTML(r.p.id)}" aria-label="${t('compare.remove')}">
-        <svg><use href="#i-trash"/></svg>
-      </button>
-    </div>`).join('') : `<p class="empty">${t('cabinet.empty')}</p>`;
 
   // Админ-панель показывается только тому, у кого есть права
   $('#cabinet-admin').hidden = !currentUser.isAdmin;
@@ -1852,10 +2557,72 @@ async function showCabinet() {
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
+/* Список отслеживаемых и счётчики над ним. Отдельно от showCabinet: после
+   удаления строки перерисовываем только список — без прокрутки наверх
+   и без сброса формы профиля */
+function renderTracked(tracked) {
+  const rows = tracked.map(r => {
+    const p = byId(r.product_id);
+    if (!p) return null;
+    const target = r.target_price;
+    // gap — насколько цена ещё должна упасть, чтобы дойти до названной
+    return { p, target, ...trackStatus(p, target) };
+  }).filter(Boolean).sort((a, b) => {
+    const x = a.gap ?? Infinity, y = b.gap ?? Infinity;
+    return x === y ? 0 : x - y;
+  });
+
+  $('#cabinet-count').textContent = String(rows.length);
+  $('#cabinet-reached').textContent = String(rows.filter(r => r.reached).length);
+
+  $('#cabinet-list').innerHTML = rows.length ? rows.map(r => `
+    <div class="cab-row${r.reached ? ' is-reached' : ''}">
+      <button class="cab-row__open" type="button" data-open="${escapeHTML(r.p.id)}">
+        <img src="${escapeHTML(r.p.thumbs[0] || r.p.image)}" alt="" loading="lazy">
+        <span class="cab-row__main">
+          <span class="cab-row__name">${escapeHTML(r.p.brand)} — ${escapeHTML(tr(r.p.title))}</span>
+          <span class="cab-row__meta">${r.current === null ? t('sheet.outOfStock') : `${t('cabinet.now')} ${money(r.current)}`}</span>
+        </span>
+      </button>
+      <span class="cab-row__target">
+        ${r.target
+      ? `<span class="cab-row__goal">${t('cabinet.goal')} ${money(r.target)}</span>
+             ${r.gap === null ? '' : `<span class="cab-row__gap${r.reached ? ' is-ok' : ''}">${r.reached ? t('cabinet.reached') : `${t('cabinet.left')} ${money(r.gap)}`}</span>`}`
+      : `<span class="cab-row__gap">${t('cabinet.noGoal')}</span>`}
+      </span>
+      <button class="cab-row__del" type="button" data-untrack="${escapeHTML(r.p.id)}" aria-label="${t('compare.remove')}">
+        <svg><use href="#i-trash"/></svg>
+      </button>
+    </div>`).join('') : `<p class="empty">${t('cabinet.empty')}</p>`;
+}
+
 function switchCabTab(tab) {
-  $$('.cab-tab').forEach(b => b.classList.toggle('is-active', b.dataset.tab === tab));
+  $$('.cab-tab').forEach(b => {
+    const on = b.dataset.tab === tab;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-selected', String(on));
+    b.tabIndex = on ? 0 : -1;
+  });
   ['tracked', 'activity', 'settings'].forEach(name => {
     $(`#pane-${name}`).hidden = name !== tab;
+  });
+  // Итог сохранения — ответ на только что сделанное. Вернувшись на вкладку,
+  // человек не должен видеть его снова, да ещё и проявляющимся заново
+  if (tab !== 'settings') ['#profile-msg', '#password-msg'].forEach(sel => { $(sel).hidden = true; });
+}
+
+/* Вкладки по схеме APG: в Tab только активная, стрелки и Home/End переключают */
+function wireTablist(list, activate) {
+  list?.addEventListener('keydown', e => {
+    const tabs = $$('[role="tab"]', list);
+    const i = tabs.indexOf(document.activeElement);
+    if (i < 0) return;
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    const tab = tabs[(to + tabs.length) % tabs.length];
+    activate(tab);
+    tab.focus();
   });
 }
 
@@ -1867,6 +2634,17 @@ function fillProfileForm() {
   $('#password-msg').hidden = true;
 }
 
+/* Сервер отдаёт время в UTC без пояса («2026-09-26 06:25:12»). Показываем
+   дату на языке интерфейса и в поясе устройства, год — только если не текущий */
+function formatDate(value) {
+  if (!value) return '';
+  const raw = String(value);
+  const date = new Date(/^\d{4}-\d{2}-\d{2} \d/.test(raw) ? `${raw.replace(' ', 'T')}Z` : raw);
+  if (Number.isNaN(date.getTime())) return raw;
+  const sameYear = date.getFullYear() === new Date().getFullYear();
+  return new Intl.DateTimeFormat(LANG, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) }).format(date);
+}
+
 async function loadActivity() {
   let data;
   try { data = await api('/api/profile/activity'); } catch { return; }
@@ -1876,8 +2654,8 @@ async function loadActivity() {
         <button class="cab-mini" type="button" data-open="${escapeHTML(v.id)}">
           <img src="${escapeHTML(v.image)}" alt="" loading="lazy">
           <span class="cab-mini__text">
-            <span class="cab-mini__name">${escapeHTML(v.brand)} — ${escapeHTML(v.title)}</span>
-            <span class="cab-mini__date">${escapeHTML(v.at.slice(0, 10))}</span>
+            <span class="cab-mini__name">${escapeHTML(v.brand)} — ${escapeHTML(tr(v.title))}</span>
+            <span class="cab-mini__date">${escapeHTML(formatDate(v.at))}</span>
           </span>
         </button>`).join('')
     : `<p class="cab-msg">${t('cabinet.noActivity')}</p>`;
@@ -1885,14 +2663,24 @@ async function loadActivity() {
   $('#cabinet-searches').innerHTML = data.searches.length
     ? data.searches.map(sq => `
         <button class="cab-query" type="button" data-requery="${escapeHTML(sq.query)}">
-          <span>${escapeHTML(sq.query)}</span><span class="cab-mini__date">${escapeHTML(sq.at.slice(0, 10))}</span>
+          <span class="cab-query__text">${escapeHTML(sq.query)}</span><span class="cab-mini__date">${escapeHTML(formatDate(sq.at))}</span>
         </button>`).join('')
     : `<p class="cab-msg">${t('cabinet.noActivity')}</p>`;
+}
+
+/* Сообщение формы прячем на время запроса: ответ появится заново (переход
+   из @starting-style), даже если текст тот же — «Сохранено» дважды подряд.
+   Скрытое состояние должно посчитаться до ответа, иначе быстрый ответ
+   уложится в тот же кадр и появление не сработает */
+function hideFormMessage(el) {
+  el.hidden = true;
+  void el.offsetWidth;
 }
 
 async function saveProfile(e) {
   e.preventDefault();
   const msg = $('#profile-msg');
+  hideFormMessage(msg);
   try {
     const { user } = await api('/api/profile', {
       method: 'PUT',
@@ -1916,6 +2704,7 @@ async function saveProfile(e) {
 async function changePassword(e) {
   e.preventDefault();
   const msg = $('#password-msg');
+  hideFormMessage(msg);
   try {
     await api('/api/profile/password', {
       method: 'POST',
@@ -1931,18 +2720,35 @@ async function changePassword(e) {
   msg.hidden = false;
 }
 
-async function untrack(id) {
+/* Удаление сразу видно: строка уходит, не дожидаясь ответа на DELETE.
+   Запрос — тот же последовательный syncFav, что у ♡; при ошибке он откатывает
+   отметку и пишет тост, а перечитанный с сервера список вернёт строку */
+const untracking = new Set();
+
+async function untrack(id, row) {
+  if (row.classList.contains('is-leaving')) return;
+  const list = row.parentElement;
+  const hadFocus = row.contains(document.activeElement);
+  const index = $$('.cab-row', list).indexOf(row);
+
+  setFavState(id, false);
+  untracking.add(id);
+  await Promise.all([leaveRow(row).then(() => row.remove()), syncFav(id, true)]);
+  untracking.delete(id);
+  if (!state.favorites.has(id)) checkNotifications();
+
+  // Список перечитываем, когда ушла последняя строка: иначе соседняя,
+  // ещё уходящая, вернулась бы с сервера посреди своего ухода
+  if (untracking.size || $('#cabinet').hidden) return;
   try {
-    await api(`/api/tracked/${id}`, { method: 'DELETE' });
-    state.favorites.delete(id);
-    persist();
-    syncBadges();
-    renderSections();
-    showCabinet();
-    checkNotifications();
+    const { tracked } = await api('/api/tracked');
+    if (untracking.size || $('#cabinet').hidden) return;
+    renderTracked(tracked);
   } catch (err) {
-    toast(err.message);
+    toast(err.message, { error: true });
+    return;
   }
+  if (hadFocus) refocusAfterRemoval(list, '[data-untrack]', index, $('#tab-tracked'));
 }
 
 function goHome() {
@@ -1960,7 +2766,7 @@ function goHome() {
   $('#cabinet').hidden = true;
 
   applyView();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: scrollBehavior() });
 }
 
 /* --------------------------------------------------------------------------
@@ -1976,7 +2782,24 @@ function clearSearchInputs() {
   SEARCH_FIELDS.forEach(f => {
     $(f.input).value = '';
     $(f.clear).hidden = true;
-    $(f.suggest).hidden = true;
+    setSuggestOpen($(f.suggest), false);
+  });
+}
+
+/* Полный плейсхолдер обрезался на телефоне («Какой товар или бренд вы и…»).
+   Не помещается в поле — показываем короткий. Меряем текстом, а не шириной
+   экрана: у языков разная длина, у двух полей — разная ширина */
+let placeholderCtx = null;
+
+function fitSearchPlaceholders() {
+  SEARCH_FIELDS.forEach(({ input }) => {
+    const el = $(input);
+    if (!el.clientWidth) return; // поле не отрисовано — мерить не по чему
+    placeholderCtx ??= document.createElement('canvas').getContext('2d');
+    const style = getComputedStyle(el);
+    placeholderCtx.font = style.font || `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const full = t('search.placeholder');
+    el.placeholder = placeholderCtx.measureText(full).width <= el.clientWidth - 2 ? full : t('search.placeholderShort');
   });
 }
 
@@ -1987,18 +2810,58 @@ function syncSearchInputs(value) {
   });
 }
 
-const hideSuggests = () => SEARCH_FIELDS.forEach(f => $(f.suggest).hidden = true);
+const hideSuggests = () => SEARCH_FIELDS.forEach(f => setSuggestOpen($(f.suggest), false));
 const activeSearchInput = () => $('#topnav-search').classList.contains('is-visible') ? $('#q-top') : $('#q');
 
 function wireSearch({ form, input, clear, suggest }) {
   const el = $(input), box = $(suggest);
+  const wrap = box.parentElement; // .search или .topnav__search: поле + подсказки
+
+  // Esc в type="search" сам стирает текст и шлёт input — подсказки
+  // в ответ на «закрыть» открываться не должны
+  let clearedByEscape = false;
 
   el.addEventListener('input', () => {
     syncSearchInputs(el.value);
+    if (clearedByEscape) { clearedByEscape = false; return; }
     renderSuggest(el.value, box);
   });
 
-  el.addEventListener('focus', () => renderSuggest(el.value, box));
+  el.addEventListener('focus', () => {
+    if (!restoringFocus) renderSuggest(el.value, box);
+  });
+
+  // Клавиатура комбобокса. Набор иероглифов/IME тоже шлёт Enter — его не трогаем
+  el.addEventListener('keydown', e => {
+    clearedByEscape = false;
+    if (e.isComposing) return;
+    if (e.key === 'Escape' && box.hidden) {
+      clearedByEscape = el.value !== ''; // второй Esc — браузер очистит поле
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (box.hidden) renderSuggest(el.value, box);
+      moveActiveOption(box, e.key === 'ArrowDown' ? 1 : -1);
+    } else if (e.key === 'Enter' && !box.hidden) {
+      const active = $('[role="option"].is-active', box);
+      if (active) { e.preventDefault(); active.click(); }
+      // без активного варианта Enter ищет набранное — обычной отправкой формы
+    } else if (e.key === 'Escape' && !box.hidden) {
+      // Закрываем только подсказки: окно под ними (если есть) остаётся,
+      // набранный текст — тоже (первый Esc не стирает поле)
+      e.preventDefault();
+      e.stopPropagation();
+      setSuggestOpen(box, false);
+    }
+  });
+
+  // Клик по варианту не должен уводить фокус из поля — иначе focusout ниже
+  // закрыл бы список раньше, чем до варианта дойдёт click
+  box.addEventListener('mousedown', e => e.preventDefault());
+
+  // Tab увёл фокус из поиска — подсказки больше не нужны
+  wrap.addEventListener('focusout', e => {
+    if (!wrap.contains(e.relatedTarget)) setSuggestOpen(box, false);
+  });
 
   $(clear).addEventListener('click', () => {
     state.query = '';
@@ -2010,12 +2873,14 @@ function wireSearch({ form, input, clear, suggest }) {
   $(form).addEventListener('submit', e => {
     e.preventDefault();
     state.query = el.value.trim();
-    box.hidden = true;
+    setSuggestOpen(box, false);
     applyView();
+    revealResults();
 
-    // Аналитика спроса пишется и для гостей — регистрация для неё не нужна
-    if (state.query) {
-      rememberSearch(state.query);
+    // Аналитика спроса пишется и для гостей — регистрация для неё не нужна.
+    // До загрузки каталога число результатов неизвестно — аналитику не пишем
+    if (state.query) rememberSearch(state.query);
+    if (state.query && PRODUCTS.length) {
       api('/api/analytics/search', {
         method: 'POST',
         body: { query: state.query, results: search(state.query).length, lang: LANG },
@@ -2116,7 +2981,7 @@ async function loadAiPriceAdvisor(productId) {
     </div>
     <p class="ai-advisor__text">${escapeHTML(data.advice)}</p>
     ${data.target_price ? `
-      <button class="ai-advisor__action" type="button" data-alert-target="${data.target_price}">
+      <button class="ai-advisor__action" type="button" data-alert-target="${escapeHTML(data.target_price)}">
         <svg><use href="#i-bell"/></svg>
         ${t('ai.setTargetPrice')}: ${money(Number(data.target_price))}
       </button>` : ''}
@@ -2153,7 +3018,7 @@ async function loadAiReviewsSummary(productId) {
   container.innerHTML = `
     <div class="ai-reviews__header">
       <h3 class="ai-reviews__title"><svg><use href="#i-spark"/></svg>${t('ai.reviewsSummary')}</h3>
-      <span class="ai-reviews__satisfaction">${t('ai.satisfaction')} ${data.rating ?? '—'} / 5.0</span>
+      <span class="ai-reviews__satisfaction">${t('ai.satisfaction')} ${escapeHTML(data.rating ?? '—')} / 5.0</span>
     </div>
     <div class="ai-reviews__grid">
       <div class="ai-reviews__col ai-reviews__col--pros">
@@ -2314,7 +3179,7 @@ async function submitBundleBuilder(e) {
           <span class="bundle-summary-bar__total-val">${data.total_price == null ? t('gate.pricesHidden') : money(data.total_price)}</span>
           ${data.total_savings > 0 ? `<span class="bundle-summary-bar__savings">${t('ai.bundleSavings')} ${money(data.total_savings)}</span>` : ''}
         </div>
-        <button class="btn btn--primary" type="button" data-bundle-add-compare="${itemIds.join(',')}">
+        <button class="btn btn--primary" type="button" data-bundle-add-compare="${escapeHTML(itemIds.join(','))}">
           <svg><use href="#i-compare"/></svg>
           <span>${t('ai.bundleAddCompare')}</span>
         </button>
@@ -2361,10 +3226,31 @@ function fitPhoto(img) {
   img.parentElement.style.background = letterboxed ? edgeFill(img) : '';
 }
 
+/* Заглушка вместо битого фото: нейтральная рамка, видна и в светлой, и в тёмной теме */
+const IMG_FALLBACK = 'data:image/svg+xml,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><g fill="none" stroke="#9aa0a6" stroke-width="3" '
+  + 'stroke-linecap="round" stroke-linejoin="round" opacity=".7"><rect x="38" y="42" width="44" height="36" rx="4"/>'
+  + '<circle cx="51" cy="54" r="4"/><path d="M40 74l13-13 9 9 6-6 12 12"/></g></svg>');
+
 function wireEvents() {
+  // Тост ждёт, пока его читают (курсор, фокус) и пока вкладка скрыта
+  const toastEl = $('#toast');
+  toastEl.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') holdToast('hover', true); });
+  toastEl.addEventListener('pointerleave', () => holdToast('hover', false));
+  toastEl.addEventListener('focusin', () => holdToast('focus', true));
+  toastEl.addEventListener('focusout', () => holdToast('focus', false));
+  document.addEventListener('visibilitychange', () => holdToast('hidden', document.hidden));
+
   // load не всплывает, поэтому ловим его на фазе перехвата
   document.addEventListener('load', e => {
     if (e.target instanceof HTMLImageElement && e.target.matches(PHOTO_SELECTOR)) fitPhoto(e.target);
+  }, true);
+
+  // Битое или пустое фото: вместо него браузер рисовал alt, и текст наезжал на ♡
+  document.addEventListener('error', e => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement) || img.getAttribute('src') === IMG_FALLBACK) return;
+    img.src = IMG_FALLBACK;
   }, true);
 
   document.addEventListener('pointerdown', () => { openedByPointer = true; }, true);
@@ -2419,7 +3305,10 @@ function wireEvents() {
     // Удаление из сравнения
     const delComp = e.target.closest('[data-del-compare]');
     if (delComp) {
-      toggleCompare(delComp.dataset.delCompare);
+      // В панели строка уходит с анимацией; в таблице сравнения — перерисовка
+      const row = delComp.closest('.compare-item');
+      if (row) removeCompareRow(row, delComp.dataset.delCompare);
+      else toggleCompare(delComp.dataset.delCompare);
       return;
     }
 
@@ -2431,6 +3320,7 @@ function wireEvents() {
       syncCatState();
       applyView();
       closeCatalogModal();
+      revealResults();
       return;
     }
 
@@ -2454,6 +3344,11 @@ function wireEvents() {
       return;
     }
 
+    if (e.target.closest('[data-reset-filters]')) {
+      resetQuickFilters();
+      return;
+    }
+
     if (e.target.closest('[data-reset]') || e.target.closest('[data-nav="home"]')) {
       goHome();
       return;
@@ -2461,6 +3356,7 @@ function wireEvents() {
 
     if (e.target.closest('[data-nav="favorites"]')) {
       showFavorites();
+      revealResults();
       return;
     }
 
@@ -2485,20 +3381,24 @@ function wireEvents() {
 
     const suggest = e.target.closest('[data-suggest]');
     if (suggest) {
-      suggest.closest('.search__suggest').hidden = true;
+      setSuggestOpen(suggest.closest('.search__suggest'), false);
       openSheet(suggest.dataset.suggest);
       return;
     }
 
     const swap = e.target.closest('[data-swap]');
-    if (swap) { $('#sheet-image').src = swap.dataset.swap; return; }
+    if (swap) {
+      $('#sheet-image').src = swap.dataset.swap;
+      $$('[data-swap]', $('#sheet-thumbs')).forEach(b => b.setAttribute('aria-pressed', String(b === swap)));
+      return;
+    }
 
     // Модалка подписки на цену
     if (e.target.closest('#sheet-alert-btn')) {
       openAlertModal(openProductId);
       return;
     }
-    if (e.target.closest('[data-close-notif]')) { $('#notifications').hidden = true; return; }
+    if (e.target.closest('[data-close-notif]')) { dismissNotifications(); return; }
 
     if (e.target.closest('#user-menu-btn')) { showCabinet(); return; }
 
@@ -2510,18 +3410,28 @@ function wireEvents() {
       syncSearchInputs(rq.dataset.requery);
       state.query = rq.dataset.requery;
       applyView();
+      revealResults();
       return;
     }
 
     const un = e.target.closest('[data-untrack]');
-    if (un) { untrack(un.dataset.untrack); return; }
+    if (un) { untrack(un.dataset.untrack, un.closest('.cab-row')); return; }
 
     const authBtn = e.target.closest('[data-auth]');
-    if (authBtn) { openAuthModal(authBtn.dataset.auth); return; }
+    if (authBtn) {
+      // Внутри открытого окна это вкладки и ссылка-переключатель: меняем режим,
+      // не переоткрывая окно (иначе фокус улетал на крестик, а почта стиралась)
+      if (isOverlayActive('#auth-modal')) {
+        setAuthMode(authBtn.dataset.auth);
+        if (!authBtn.isConnected) $(`#tab-auth-${authMode}`).focus(); // ссылка перерисовалась
+      } else {
+        openAuthModal(authBtn.dataset.auth);
+      }
+      return;
+    }
 
     if (e.target.closest('#toggle-auth-pw')) {
-      const pwInput = $('#auth-password');
-      pwInput.type = pwInput.type === 'password' ? 'text' : 'password';
+      setPasswordVisible($('#auth-password').type === 'password');
       return;
     }
 
@@ -2566,13 +3476,17 @@ function wireEvents() {
     // Добавление всех товаров комплекта в сравнение
     const bundleAddBtn = e.target.closest('[data-bundle-add-compare]');
     if (bundleAddBtn) {
-      const ids = bundleAddBtn.dataset.bundleAddCompare.split(',').filter(Boolean);
-      ids.forEach(id => state.compare.add(id));
-      persist();
+      // Тот же лимит, что и у кнопки в карточке: лишнее не добавляем, а говорим об этом
+      const fresh = bundleAddBtn.dataset.bundleAddCompare.split(',')
+        .filter(id => id && byId(id) && !state.compare.has(id));
+      const room = Math.max(0, COMPARE_LIMIT - state.compare.size);
+      fresh.slice(0, room).forEach(id => state.compare.add(id));
+      saveCompare();
       syncBadges();
       renderCompareDrawer();
+      if (openProductId) updateSheetCompareBtn(openProductId);
       closeBundleModal();
-      toast(t('ai.bundleAdded'));
+      toast(t(fresh.length > room ? 'toast.compareLimit' : 'ai.bundleAdded'));
       return;
     }
 
@@ -2590,7 +3504,7 @@ function wireEvents() {
     if (e.target.closest('[data-open-catalog]')) { openCatalogModal(); return; }
     if (e.target.closest('[data-close-catalog]') || e.target.id === 'catalog-modal') { closeCatalogModal(); return; }
     if (e.target.closest('[data-open-compare]')) { openCompareDrawer(); return; }
-    if (e.target.closest('[data-close-compare]')) { closeCompareDrawer(); return; }
+    if (e.target.closest('[data-close-compare]') || e.target.id === 'scrim') { closeCompareDrawer(); return; }
     if (e.target.closest('[data-close-compare-modal]')) { closeCompareModal(); return; }
     if (e.target.closest('[data-close-sheet]') || e.target.id === 'overlay') { closeSheet(); return; }
 
@@ -2611,9 +3525,16 @@ function wireEvents() {
   // Подписка на снижение цены: пишем цель в БД, а не показываем тост в пустоту
   $('#alert-form').addEventListener('submit', async e => {
     e.preventDefault();
+    const form = e.currentTarget;
+    if (isFormBusy(form)) return;
+    const btn = $('.alert-box__submit', form);
+    const errorBox = $('#alert-error');
     const productId = $('#sheet-alert-btn').dataset.id;
     const target = parseInt($('#alert-target-price').value, 10);
 
+    hideFormMessage(errorBox);
+    setFormBusy(form, btn, true);
+    btn.textContent = t('alert.busy');
     try {
       await api('/api/tracked', {
         method: 'POST',
@@ -2631,7 +3552,12 @@ function wireEvents() {
       toast(t('alert.success'));
       checkNotifications();
     } catch (err) {
-      toast(err.message);
+      // Ошибка остаётся у формы, а не исчезает тостом через две секунды
+      errorBox.textContent = err.message;
+      errorBox.hidden = false;
+    } finally {
+      setFormBusy(form, btn, false);
+      btn.textContent = t('alert.submit');
     }
   });
 
@@ -2654,6 +3580,26 @@ function wireEvents() {
 
   SEARCH_FIELDS.forEach(wireSearch);
   watchHeroSearch();
+  watchKeyboard();
+  initSheetDrag();
+
+  wireTablist($('.cabinet__tabs'), tab => switchCabTab(tab.dataset.tab));
+  wireTablist($('.auth-tabs'), tab => setAuthMode(tab.dataset.auth));
+
+  // Ширина полей поиска меняется с окном, шрифтом и составом шапки —
+  // пересчитываем, влезает ли плейсхолдер
+  if (typeof ResizeObserver === 'function') {
+    let fitFrame = 0;
+    const fitObserver = new ResizeObserver(() => {
+      cancelAnimationFrame(fitFrame);
+      fitFrame = requestAnimationFrame(fitSearchPlaceholders);
+    });
+    SEARCH_FIELDS.forEach(f => fitObserver.observe($(f.input)));
+  }
+
+  document.querySelectorAll('footer a[href="#"], #cookie a[href="#"]').forEach(link => {
+    link.addEventListener('click', event => { event.preventDefault(); toast(t('demo.notice')); });
+  });
 
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
@@ -2709,6 +3655,7 @@ function renderAll() {
   renderCompareDrawer();
   renderAssistantUI();
   syncBadges();
+  fitSearchPlaceholders(); // после шапки: кнопки входа и меню меняют ширину поля
   if (!CATALOG_UNLOCKED && ['priceAsc', 'savingsDesc'].includes(state.sort)) state.sort = 'ratingDesc';
   for (const opt of $('#sort-select').options) opt.disabled = !CATALOG_UNLOCKED && ['priceAsc', 'savingsDesc'].includes(opt.value);
   $('#sort-select').value = state.sort;
@@ -2723,25 +3670,31 @@ function renderAll() {
 async function boot() {
   document.documentElement.lang = t('html.lang');
   applyStaticI18n();
-  applyTheme(state.theme);
+  applyTheme();
+  // Без явного выбора тема следует за системной и после загрузки
+  matchMedia(DARK_QUERY).addEventListener?.('change', () => { if (!state.theme) applyTheme(); });
+
+  // Обработчики — до запросов: раньше поиск, отправленный до ответа API,
+  // делал обычную отправку формы и перезагружал страницу
+  wireEvents();
+  document.fonts?.ready.then(fitSearchPlaceholders); // Golos шире запасного шрифта
 
   try {
-    await restoreSession();
-    await loadCatalog();
-    await pullUserData();
+    // Сессия и каталог — параллельно: цены каталогу открывает cookie, а не
+    // ответ /me. Данные пользователя ждут только сессию
+    await Promise.all([loadCatalog(), restoreSession().then(pullUserData)]);
   } catch (err) {
     // Без каталога показывать нечего — говорим прямо, а не оставляем пустой экран
     $('#boot-error').hidden = false;
-    $('#boot-error-detail').textContent = String(err.message || err);
+    // Здесь нужна техническая причина, а не переведённая фраза: её пришлют в поддержку
+    $('#boot-error-detail').textContent = String(err.detail || err.message || err);
+    $('#sections').innerHTML = ''; // скелет обещал загрузку, которой не будет
     console.error('Не удалось загрузить каталог:', err);
     return;
   }
 
   renderAll();
-  wireEvents();
-  document.querySelectorAll('footer a[href="#"], #cookie a[href="#"]').forEach(link => {
-    link.addEventListener('click', event => { event.preventDefault(); toast(t('demo.notice')); });
-  });
+  $('#sections').removeAttribute('aria-busy');
   checkNotifications();
   primeAssistantHint();
   const restoreProductURL = () => {

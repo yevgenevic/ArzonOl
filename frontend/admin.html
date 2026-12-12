@@ -7,9 +7,11 @@
 <link rel="icon" type="image/png" href="/assets/img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/styles.css?v=2">
-<link rel="stylesheet" href="/assets/css/admin.css?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Sofia+Sans+Extra+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/styles.css?v=25">
+<!-- Тема витрины: цвета, шрифты, радиусы — админка в том же визуальном языке -->
+<link rel="stylesheet" href="/assets/css/theme-tsennik.css?v=25">
+<link rel="stylesheet" href="/assets/css/admin.css?v=5">
 </head>
 <body>
 
@@ -59,7 +61,7 @@
         <div class="tile-stat__label" data-i18n="kpi.offers">Narx va takliflar</div>
       </div>
       <div class="tile-stat">
-        <div class="tile-stat__value" id="kpi-last-sync" style="font-size: 18px; margin-top: 6px;">—</div>
+        <div class="tile-stat__value tile-stat__value--text" id="kpi-last-sync">—</div>
         <div class="tile-stat__label" data-i18n="kpi.lastSync">Oxirgi Sync</div>
       </div>
     </div>
@@ -83,7 +85,7 @@
     <!-- Sync Logs -->
     <div class="logs-panel">
       <div class="section-toolbar" style="margin-bottom: 14px;">
-        <h2 class="section-title" style="font-size: 16px;" data-i18n="section.logs">Sinxronizatsiya jurnali (Live Logs)</h2>
+        <h2 class="section-title section-title--sm" data-i18n="section.logs">Sinxronizatsiya jurnali (Live Logs)</h2>
         <button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" id="btn-refresh-logs">
           <span data-i18n="btn.refreshLogs">🔄 Yangilash</span>
         </button>
@@ -151,13 +153,13 @@
 
       <div class="form-group">
         <label class="form-label" for="form-api-key" data-i18n="modal.apiKey">API Kaliti / Bearer Token</label>
-        <input class="form-input" id="form-api-key" type="text" placeholder="sec_live_..." autocomplete="off">
+        <input class="form-input" id="form-api-key" type="text" placeholder="sec_live_..." autocomplete="off" maxlength="2048">
         <div class="form-hint" data-i18n="modal.apiKeyHint">Marketpleys APIsi uchun maxfiy avtorizatsiya kaliti</div>
       </div>
 
       <div class="form-group">
         <label class="form-label" for="form-feed-url" data-i18n="modal.feedUrl">Endpoint URL / Feed URL</label>
-        <input class="form-input" id="form-feed-url" type="url" placeholder="https://marketplace.uz/feed.xml" required>
+        <input class="form-input" id="form-feed-url" type="url" placeholder="https://marketplace.uz/feed.xml" required maxlength="2048">
         <div class="form-hint" data-i18n="modal.feedUrlHint">XML/YML/JSON tovarlar katalogi yoki API endpoint havolasi</div>
       </div>
 
@@ -205,26 +207,26 @@
     <form id="add-platform-form">
       <div class="form-group">
         <label class="form-label" for="new-platform-name" data-i18n="modal.nameLabel">Do‘kon / Maydon nomi</label>
-        <input class="form-input" id="new-platform-name" type="text" placeholder="Masalan: Sello Market" required>
+        <input class="form-input" id="new-platform-name" type="text" placeholder="Masalan: Sello Market" required minlength="2" maxlength="50">
       </div>
 
       <div class="form-group">
         <label class="form-label" for="new-platform-id" data-i18n="modal.idLabel">Noyob ID (lotincha)</label>
-        <input class="form-input" id="new-platform-id" type="text" placeholder="sello" required pattern="[a-z0-9_-]+">
+        <input class="form-input" id="new-platform-id" type="text" placeholder="sello" required minlength="2" maxlength="30" pattern="[a-z0-9][a-z0-9_-]*">
         <div class="form-hint" data-i18n="modal.idHint">Kichik lotin harflari va raqamlar, probellarsiz</div>
       </div>
 
       <div class="form-group">
         <label class="form-label" for="new-platform-color" data-i18n="modal.colorLabel">Brend rangi (HEX)</label>
         <div style="display: flex; gap: 8px;">
-          <input class="form-input" id="new-platform-color" type="text" value="#5b3bf5" required style="flex: 1;">
+          <input class="form-input" id="new-platform-color" type="text" value="#5b3bf5" required pattern="#[0-9a-fA-F]{6}" maxlength="7" style="flex: 1;">
           <input type="color" id="new-platform-color-picker" value="#5b3bf5" style="width: 44px; height: 42px; border: 0; padding: 0; cursor: pointer; border-radius: 8px;">
         </div>
       </div>
 
       <div class="form-group">
         <label class="form-label" for="new-platform-site" data-i18n="modal.siteLabel">Do‘kon veb-sayti</label>
-        <input class="form-input" id="new-platform-site" type="url" placeholder="https://sello.uz">
+        <input class="form-input" id="new-platform-site" type="url" placeholder="https://sello.uz" maxlength="2048">
       </div>
 
       <div class="form-group">
@@ -238,7 +240,7 @@
 
       <div class="form-group">
         <label class="form-label" for="new-platform-feed" data-i18n="modal.feedLabel">Feed URL / API Endpoint</label>
-        <input class="form-input" id="new-platform-feed" type="url" placeholder="https://sello.uz/export/feed.xml">
+        <input class="form-input" id="new-platform-feed" type="url" placeholder="https://sello.uz/export/feed.xml" maxlength="2048">
       </div>
 
       <div style="margin-top: 24px;">
@@ -250,9 +252,9 @@
   </div>
 </div>
 
-<div class="toast-notify" id="admin-toast"></div>
+<div class="toast-notify" id="admin-toast" role="status" aria-live="polite"></div>
 
-<script src="/assets/js/api.js?v=2"></script>
-<script src="/assets/js/admin.js?v=2"></script>
+<script src="/assets/js/api.js?v=4"></script>
+<script src="/assets/js/admin.js?v=4"></script>
 </body>
 </html>

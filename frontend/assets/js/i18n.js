@@ -20,6 +20,7 @@ const TRANSLATIONS = {
     'ai.question': 'Вопрос помощнику ArzonOL',
     'ai.send': 'Отправить вопрос',
     "demo.offer": "Демо-предложение",
+    "demo.offerShort": "Демо",
     "chart.noHistory": "Недостаточно истории для графика",
     "boot.retry": "Повторить загрузку",
 
@@ -46,8 +47,8 @@ const TRANSLATIONS = {
     'suggest.recent': 'Вы искали',
     'suggest.popular': 'Чаще всего покупают',
     'suggest.nothing': 'По запросу «{q}» ничего нет. Проверьте написание или посмотрите популярное:',
-    'tag.gap': 'разница до {n}%',
-    'tag.inStock': 'В наличии: {n} из {m}',
+    'tag.gap': 'разница до\u00a0{n}%',
+    'tag.inStock': 'В наличии: {n}\u00a0из\u00a0{m}',
 
     'sort.label': 'Сортировка:',
     'sort.priceAsc': 'Сначала выгодные',
@@ -65,6 +66,8 @@ const TRANSLATIONS = {
     'chart.trendUp': 'Цена выросла на',
     'chart.allTimeLow': 'Минимальная цена за всё время',
     'chart.bestTime': 'Выгодный момент для покупки',
+    'chart.max': 'макс.',
+    'chart.min': 'мин.',
 
     'alert.btn': 'Уведомить о скидке',
     'alert.title': 'Подписка на снижение цены',
@@ -78,6 +81,8 @@ const TRANSLATIONS = {
     'results.favorites': 'Отслеживаемые цены',
     'empty.search': 'Ничего не нашлось. Попробуйте другой бренд или категорию.',
     'empty.favorites': 'Список отслеживаемых цен пуст. Нажмите ♡ на любой карточке, чтобы следить за изменением цены.',
+    'empty.filtered': 'С выбранными фильтрами ничего не нашлось.',
+    'empty.resetFilters': 'Сбросить фильтры',
 
     'cats.title': 'Категории',
     'cats.sub': 'Выберите раздел — откроется каталог',
@@ -90,8 +95,10 @@ const TRANSLATIONS = {
     'partners.sub': 'Примеры площадок и брендов для демонстрации сравнения',
 
     'sheet.close': 'Закрыть',
-    'sheet.reviews': 'отзывов',
-    'sheet.desc': 'Сравните демонстрационные цены и предложения разных площадок.',
+    'sheet.reviews': { one: 'отзыв', few: 'отзыва', many: 'отзывов', other: 'отзыва' },
+    'sheet.noReviews': 'Пока нет отзывов',
+    'sheet.noOffers': 'Предложений пока нет',
+    'offers.count': { one: 'предложение', few: 'предложения', many: 'предложений', other: 'предложения' },
     'sheet.bestPrice': 'Лучшая цена',
     'sheet.savingsPrefix': 'выгода до',
     'sheet.inStock': 'В наличии',
@@ -200,6 +207,34 @@ const TRANSLATIONS = {
     'cabinet.buyer': 'Покупатель',
     'sheet.close': 'Закрыть',
     'auth.secureNote': 'Пароль хранится в защищённом виде',
+    'search.placeholderShort': 'Товар или бренд',
+    'search.keyhint': 'Нажмите / для поиска',
+    'search.suggestions': 'Подсказки поиска',
+    'auth.modeAria': 'Вход или регистрация',
+    'auth.showPassword': 'Показать пароль',
+    'auth.hidePassword': 'Скрыть пароль',
+    'auth.busyLogin': 'Входим…',
+    'auth.busyRegister': 'Создаём аккаунт…',
+    'alert.contactPlaceholder': '@username или name@mail.uz',
+    'alert.busy': 'Сохраняем…',
+    'toast.saveFailed': 'Не удалось сохранить. Проверьте соединение и попробуйте ещё раз',
+    'error.network': 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз',
+    'error.credentials': 'Неверный email или пароль',
+    'error.session': 'Сессия закончилась — войдите снова',
+    'error.forbidden': 'Недостаточно прав для этого действия',
+    'error.notFound': 'Не найдено — возможно, это уже удалено',
+    'error.emailTaken': 'Этот email уже зарегистрирован — войдите',
+    'error.conflict': 'Сейчас это действие недоступно',
+    'error.email': 'Проверьте email — в адресе ошибка',
+    'error.password': 'Пароль — от 6 до 128 символов',
+    'error.currentPassword': 'Текущий пароль указан неверно',
+    'error.validation': 'Проверьте введённые данные',
+    'error.rateLimit': 'Слишком много попыток. Подождите немного и повторите',
+    'error.server': 'Сервер не отвечает. Попробуйте через минуту',
+    'error.generic': 'Что-то пошло не так. Попробуйте ещё раз',
+    'sheet.photos': 'Фото товара',
+    'sheet.photo': 'Фото {n}',
+    'cabinet.tabsAria': 'Разделы кабинета',
     'gate.pricesHidden': 'Цены скрыты',
     'boot.error': 'Не удалось загрузить каталог.',
     'boot.hint': 'Сервис временно недоступен. Попробуйте загрузить страницу ещё раз.',
@@ -242,7 +277,7 @@ const TRANSLATIONS = {
 
     'lang.aria': 'Язык интерфейса',
     'currency': 'сум',
-    'count': ['товар', 'товара', 'товаров']
+    'count': { one: 'товар', few: 'товара', many: 'товаров', other: 'товара' }
   },
 
   uz: {
@@ -254,6 +289,7 @@ const TRANSLATIONS = {
     'ai.question': 'ArzonOL yordamchisiga savol',
     'ai.send': 'Savolni yuborish',
     "demo.offer": "Demo taklif",
+    "demo.offerShort": "Demo",
     "chart.noHistory": "Grafik uchun tarix yetarli emas",
     "boot.retry": "Qayta yuklash",
 
@@ -280,7 +316,7 @@ const TRANSLATIONS = {
     'suggest.recent': 'Siz qidirgansiz',
     'suggest.popular': 'Eng ko‘p sotib olinadi',
     'suggest.nothing': '«{q}» bo‘yicha hech narsa topilmadi. Yozilishini tekshiring yoki ommabop tovarlarni ko‘ring:',
-    'tag.gap': '{n}% gacha farq',
+    'tag.gap': '{n}%\u00a0gacha farq',
     'tag.inStock': 'Mavjud: {n}/{m}',
 
     'sort.label': 'Saralash:',
@@ -299,6 +335,8 @@ const TRANSLATIONS = {
     'chart.trendUp': 'Narx oshdi:',
     'chart.allTimeLow': 'Barcha davrlardagi eng past narx',
     'chart.bestTime': 'Xarid uchun ayni qulay fursat',
+    'chart.max': 'maks.',
+    'chart.min': 'min.',
 
     'alert.btn': 'Chegirma haqida bildirish',
     'alert.title': 'Narx pasayishi bildirishnomasi',
@@ -312,6 +350,8 @@ const TRANSLATIONS = {
     'results.favorites': 'Kuzatilayotgan narxlar',
     'empty.search': "Hech narsa topilmadi. Boshqa brend yoki kategoriyani sinab ko\'ring.",
     'empty.favorites': "Kuzatilayotgan narxlar ro\'yxati bo\'sh. Narxni kuzatish uchun istalgan kartadagi ♡ belgisini bosing.",
+    'empty.filtered': 'Tanlangan filtrlar bo‘yicha hech narsa topilmadi.',
+    'empty.resetFilters': 'Filtrlarni tozalash',
 
     'cats.title': 'Kategoriyalar',
     'cats.sub': "Bo\'limni tanlang — katalog ochiladi",
@@ -324,8 +364,10 @@ const TRANSLATIONS = {
     'partners.sub': 'Taqqoslash uchun namunaviy savdo maydonchalari va brendlar',
 
     'sheet.close': 'Yopish',
-    'sheet.reviews': 'sharh',
-    'sheet.desc': 'Turli savdo maydonchalarining namuna narxlari va takliflarini taqqoslang.',
+    'sheet.reviews': 'ta sharh',
+    'sheet.noReviews': 'Hozircha sharhlar yo‘q',
+    'sheet.noOffers': 'Hozircha takliflar yo‘q',
+    'offers.count': 'ta taklif',
     'sheet.bestPrice': 'Eng yaxshi narx',
     'sheet.savingsPrefix': 'foyda',
     'sheet.inStock': 'Mavjud',
@@ -434,6 +476,34 @@ const TRANSLATIONS = {
     'cabinet.buyer': 'Xaridor',
     'sheet.close': 'Yopish',
     'auth.secureNote': 'Parol himoyalangan holda saqlanadi',
+    'search.placeholderShort': 'Tovar yoki brend',
+    'search.keyhint': 'Qidirish uchun / tugmasini bosing',
+    'search.suggestions': 'Qidiruv takliflari',
+    'auth.modeAria': 'Kirish yoki ro‘yxatdan o‘tish',
+    'auth.showPassword': 'Parolni ko‘rsatish',
+    'auth.hidePassword': 'Parolni yashirish',
+    'auth.busyLogin': 'Kirilmoqda…',
+    'auth.busyRegister': 'Hisob yaratilmoqda…',
+    'alert.contactPlaceholder': '@username yoki name@mail.uz',
+    'alert.busy': 'Saqlanmoqda…',
+    'toast.saveFailed': 'Saqlab bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring',
+    'error.network': 'Server bilan aloqa yo‘q. Internetni tekshirib, qayta urinib ko‘ring',
+    'error.credentials': 'Email yoki parol noto‘g‘ri',
+    'error.session': 'Sessiya tugadi — qaytadan kiring',
+    'error.forbidden': 'Bu amal uchun huquqingiz yetarli emas',
+    'error.notFound': 'Topilmadi — ehtimol, allaqachon o‘chirilgan',
+    'error.emailTaken': 'Bu email allaqachon ro‘yxatdan o‘tgan — kiring',
+    'error.conflict': 'Bu amal hozir mavjud emas',
+    'error.email': 'Emailni tekshiring — manzilda xato bor',
+    'error.password': 'Parol 6 tadan 128 tagacha belgi bo‘lsin',
+    'error.currentPassword': 'Joriy parol noto‘g‘ri',
+    'error.validation': 'Kiritilgan ma’lumotlarni tekshiring',
+    'error.rateLimit': 'Urinishlar juda ko‘p. Biroz kutib, qayta urinib ko‘ring',
+    'error.server': 'Server javob bermayapti. Bir daqiqadan so‘ng urinib ko‘ring',
+    'error.generic': 'Nimadir xato ketdi. Qayta urinib ko‘ring',
+    'sheet.photos': 'Tovar rasmlari',
+    'sheet.photo': '{n}-rasm',
+    'cabinet.tabsAria': 'Kabinet bo‘limlari',
     'gate.pricesHidden': 'Narxlar yopiq',
     'boot.error': "Katalogni yuklab bo'lmadi.",
     'boot.hint': 'Xizmat vaqtincha mavjud emas. Sahifani qayta yuklab ko‘ring.',
@@ -476,7 +546,7 @@ const TRANSLATIONS = {
 
     'lang.aria': 'Interfeys tili',
     'currency': "so'm",
-    'count': ['ta tovar']
+    'count': 'ta tovar'
   },
 
   en: {
@@ -488,6 +558,7 @@ const TRANSLATIONS = {
     'ai.question': 'Question for the ArzonOL assistant',
     'ai.send': 'Send question',
     "demo.offer": "Demo offer",
+    "demo.offerShort": "Demo",
     "chart.noHistory": "Not enough history to draw a chart",
     "boot.retry": "Retry loading",
 
@@ -514,8 +585,8 @@ const TRANSLATIONS = {
     'suggest.recent': 'Your searches',
     'suggest.popular': 'Bought most often',
     'suggest.nothing': 'Nothing matches “{q}”. Check the spelling or browse what’s popular:',
-    'tag.gap': 'up to {n}% apart',
-    'tag.inStock': 'In stock: {n} of {m}',
+    'tag.gap': 'up to\u00a0{n}%\u00a0apart',
+    'tag.inStock': 'In stock: {n}\u00a0of\u00a0{m}',
 
     'sort.label': 'Sort by:',
     'sort.priceAsc': 'Lowest price',
@@ -533,6 +604,8 @@ const TRANSLATIONS = {
     'chart.trendUp': 'Price increased by',
     'chart.allTimeLow': 'All-time lowest price',
     'chart.bestTime': 'Great time to buy',
+    'chart.max': 'high',
+    'chart.min': 'low',
 
     'alert.btn': 'Price Drop Alert',
     'alert.title': 'Get Price Drop Alerts',
@@ -546,6 +619,8 @@ const TRANSLATIONS = {
     'results.favorites': 'Tracked prices',
     'empty.search': 'Nothing found. Try another brand or category.',
     'empty.favorites': 'Your price tracking list is empty. Tap ♡ on any card to track prices.',
+    'empty.filtered': 'Nothing matches the selected filters.',
+    'empty.resetFilters': 'Reset filters',
 
     'cats.title': 'Categories',
     'cats.sub': 'Pick a section — the catalog opens',
@@ -558,14 +633,16 @@ const TRANSLATIONS = {
     'partners.sub': 'Example marketplaces and brands for comparing offers',
 
     'sheet.close': 'Close',
-    'sheet.reviews': 'reviews',
-    'sheet.desc': 'Compare sample prices and offers from different marketplaces.',
+    'sheet.reviews': { one: 'review', other: 'reviews' },
+    'sheet.noReviews': 'No reviews yet',
+    'sheet.noOffers': 'No offers yet',
+    'offers.count': { one: 'offer', other: 'offers' },
     'sheet.bestPrice': 'Best price',
     'sheet.savingsPrefix': 'save up to',
     'sheet.inStock': 'In stock',
     'sheet.outOfStock': 'Out of stock',
     'sheet.delivery': 'delivery',
-    'sheet.days': 'days',
+    'sheet.days': { one: 'day', other: 'days' },
     'sheet.visit': 'Go to store',
     'sheet.trackPrice': 'Track price',
     'sheet.compareAdd': 'Compare',
@@ -668,6 +745,34 @@ const TRANSLATIONS = {
     'cabinet.buyer': 'Buyer',
     'sheet.close': 'Close',
     'auth.secureNote': 'Your password is stored securely',
+    'search.placeholderShort': 'Product or brand',
+    'search.keyhint': 'Press / to search',
+    'search.suggestions': 'Search suggestions',
+    'auth.modeAria': 'Log in or sign up',
+    'auth.showPassword': 'Show password',
+    'auth.hidePassword': 'Hide password',
+    'auth.busyLogin': 'Logging in…',
+    'auth.busyRegister': 'Creating account…',
+    'alert.contactPlaceholder': '@username or name@mail.uz',
+    'alert.busy': 'Saving…',
+    'toast.saveFailed': 'Couldn’t save. Check your connection and try again',
+    'error.network': 'Can’t reach the server. Check your connection and try again',
+    'error.credentials': 'Wrong email or password',
+    'error.session': 'Your session has ended — please log in again',
+    'error.forbidden': 'You don’t have permission to do this',
+    'error.notFound': 'Not found — it may have been removed',
+    'error.emailTaken': 'This email is already registered — log in instead',
+    'error.conflict': 'This action isn’t available right now',
+    'error.email': 'Check the email address — it looks incorrect',
+    'error.password': 'Password must be 6 to 128 characters',
+    'error.currentPassword': 'Current password is incorrect',
+    'error.validation': 'Please check the details you entered',
+    'error.rateLimit': 'Too many attempts. Wait a moment and try again',
+    'error.server': 'The server isn’t responding. Try again in a minute',
+    'error.generic': 'Something went wrong. Please try again',
+    'sheet.photos': 'Product photos',
+    'sheet.photo': 'Photo {n}',
+    'cabinet.tabsAria': 'Account sections',
     'gate.pricesHidden': 'Prices hidden',
     'boot.error': 'Could not load the catalog.',
     'boot.hint': 'The service is temporarily unavailable. Please try loading the page again.',
@@ -710,7 +815,7 @@ const TRANSLATIONS = {
 
     'lang.aria': 'Interface language',
     'currency': 'UZS',
-    'count': ['product', 'products']
+    'count': { one: 'product', other: 'products' }
   }
 };
 
@@ -727,14 +832,16 @@ let LANG = detectLang();
 const t = key => TRANSLATIONS[LANG][key] ?? TRANSLATIONS.ru[key] ?? key;
 const tr = field => (typeof field === 'string' ? field : field[LANG] ?? field.ru);
 
-function plural(n) {
-  const forms = t('count');
-  if (forms.length === 1) return forms[0];
-  if (forms.length === 2) return forms[n === 1 ? 0 : 1];
-  const mod10 = n % 10, mod100 = n % 100;
-  if (mod10 === 1 && mod100 !== 11) return forms[0];
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return forms[1];
-  return forms[2];
+/* Форма слова для числа: «1 отзыв», «2 отзыва», «5 отзывов», «1 day».
+   Значение ключа — строка (одна форма на все числа, как в узбекском)
+   или объект с категориями Intl.PluralRules: one / few / many / other. */
+const pluralRules = {};
+
+function plural(key, n) {
+  const forms = t(key);
+  if (typeof forms === 'string') return forms;
+  pluralRules[LANG] ??= new Intl.PluralRules(LANG);
+  return forms[pluralRules[LANG].select(n)] ?? forms.other;
 }
 
 const money = n => `${n.toLocaleString('ru-RU').replace(/ /g, ' ').replace(/ /g, ' ')}\u00A0${t('currency')}`;
@@ -751,7 +858,7 @@ function formatSavings(amount, percent) {
 }
 
 function formatDelivery(days) {
-  return `${days} ${t('sheet.days')}`;
+  return `${days} ${plural('sheet.days', days)}`;
 }
 
 function setLang(lang) {

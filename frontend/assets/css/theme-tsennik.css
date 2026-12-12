@@ -311,7 +311,7 @@ body {
 
 .card {
   box-shadow: none;
-  transition: border-color 140ms ease;
+  transition: border-color 140ms ease, transform 160ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -403,11 +403,12 @@ body {
   border-radius: var(--radius-md);
 }
 
-/* Ценник: главный блок карточки */
+/* Ценник: главный блок карточки. Контейнер — чтобы цифры мерились по его ширине */
 .tag {
   margin: var(--spacing-12) var(--spacing-16) var(--spacing-16);
   padding-top: var(--spacing-12);
   border-top: 1px dashed var(--color-cool-stone);
+  container-type: inline-size;
 }
 
 .tag__price {
@@ -418,9 +419,13 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Сумму не сокращаем и не обрезаем — ужимаем шрифт. --len (число символов)
+   ставит tagHTML; 0.41em — средняя ширина символа «1 250 000 000» в этом шрифте
+   с запасом. Короткие цены упираются в --num-max и остаются крупными. */
 .tag__num {
+  --num-max: 38px;
   font-family: var(--font-display);
-  font-size: 38px;
+  font-size: min(var(--num-max), calc(100cqi / (var(--len, 7) * 0.41)));
   font-weight: 800;
   line-height: 1;
   letter-spacing: 0;
@@ -469,39 +474,49 @@ body {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 2px var(--spacing-8);
-  font-size: 12.5px;
+  font-size: var(--text-body-sm);
   line-height: 1.4;
   color: var(--color-muted-gray);
+}
+
+/* У гостя наличие — единственный факт на ценнике, поэтому чёрным */
+.tag--locked .tag__legend {
+  color: var(--color-ink-black);
 }
 
 .tag__legend b {
   color: var(--color-ink-black);
   font-weight: 600;
-  white-space: nowrap;
+  /* Длинное название площадки переносится, а не срезается краем карточки */
+  overflow-wrap: anywhere;
 }
 
+/* Переносится по словам: при 13px «разница до 12%» не влезала в узкую
+   карточку на 320px. Число и «до» склеены неразрывным пробелом в i18n */
 .tag__gap {
   color: var(--color-success-green);
   font-weight: 600;
-  white-space: nowrap;
 }
 
-/* Гость: вместо цены — наличие по площадкам */
+/* Гость: вместо цены — наличие по площадкам. «Цены после входа» повторяется
+   в каждой карточке, поэтому это спокойная подпись текстовым шрифтом, а не
+   самый крупный текст карточки (было 28px дисплейным) */
 .tag__lock {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1;
+  /* 17px, а в узкой карточке карусели (~110px) — до 14px: там «Цены после
+     входа» ломалось в столбик из трёх строк. Замок — в строке текста */
+  font-size: clamp(14px, 12cqi, 17px);
+  font-weight: 600;
+  line-height: 1.25;
   color: var(--color-muted-gray);
+  text-wrap: balance;
 }
 
 .tag__lock svg {
-  width: 18px;
-  height: 18px;
-  flex: none;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.3em;
+  vertical-align: -0.15em;
 }
 
 .tag__avail {
@@ -516,7 +531,7 @@ body {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   line-height: 1;
   color: #ffffff;
@@ -553,6 +568,17 @@ body {
   color: var(--color-muted-gray);
 }
 
+/* Вариант, выбранный стрелками: фон, как при наведении, плюс рамка —
+   с клавиатуры должно быть видно, что откроет Enter */
+.suggest__item.is-active {
+  box-shadow: inset 0 0 0 1.5px var(--color-ink-black);
+}
+
+.suggest__chip.is-active {
+  border-color: var(--color-ink-black);
+  background: var(--color-canvas-mist);
+}
+
 .suggest__chips {
   display: flex;
   flex-wrap: wrap;
@@ -561,6 +587,11 @@ body {
 }
 
 .suggest__chip {
+  /* Длинный запрос — с многоточием, полный текст в title */
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   min-height: 36px;
   padding: 0 var(--spacing-12);
   border: 1px solid var(--color-faint-border);
@@ -641,7 +672,7 @@ body {
   background: var(--saffron);
   color: var(--on-saffron);
   font-weight: 600;
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 
 /* Пик пути: одна подсветка лучшего предложения в момент открытия карточки */
@@ -651,7 +682,9 @@ body {
 }
 
 .overlay.is-open .offer-row--best {
-  animation: best-found 900ms 300ms ease-out both;
+  /* backwards, не both: после подсветки фон снова свой — иначе заливка
+     из последнего кадра перебивала наведение на лучшую строку */
+  animation: best-found 900ms 300ms var(--ease-out) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -660,8 +693,89 @@ body {
   }
 }
 
+/* Цены открылись после входа (класс на <html> ставит playUnlock на 900 мс):
+   цена, выгода, график и строки предложений проявляются по очереди. 140 мс —
+   пока гаснет окно входа; строки на 45 мс друг за другом (--i: цена 0,
+   строки 1…5). График — только прозрачность: данные не должны ехать.
+   Лучшая строка — своя анимация плюс прежняя подсветка best-found.
+   Ценники в каталоге — разом, без лесенки: вход мог быть и не из карточки */
+@keyframes unlock-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes unlock-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.is-unlocking #sheet-price,
+.is-unlocking #sheet-savings,
+.is-unlocking #sheet-offers .offer-row {
+  animation: unlock-in 280ms var(--ease-out) calc(140ms + var(--i, 0) * 45ms) backwards;
+}
+
+html.is-unlocking .overlay.is-open #sheet-offers .offer-row--best {
+  animation: unlock-in 280ms var(--ease-out) calc(140ms + var(--i, 0) * 45ms) backwards,
+    best-found 900ms 300ms var(--ease-out) backwards;
+}
+
+.is-unlocking #sheet-chart-box {
+  animation: unlock-fade 280ms var(--ease-out) 140ms backwards;
+}
+
+.is-unlocking .tag {
+  animation: unlock-fade 240ms var(--ease-out) 140ms backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-unlocking #sheet-price,
+  .is-unlocking #sheet-savings,
+  .is-unlocking #sheet-offers .offer-row,
+  html.is-unlocking .overlay.is-open #sheet-offers .offer-row--best,
+  .is-unlocking #sheet-chart-box,
+  .is-unlocking .tag {
+    animation: unlock-fade 120ms var(--ease-out) backwards;
+  }
+}
+
 .sheet__close {
   box-shadow: none;
+}
+
+/* Плоская тема: наведение не увеличивает, не поднимает и не вращает —
+   отвечают рамка или тон. Нажатие по-прежнему сжимает (блок «Отклик на
+   нажатие» в styles.css; у его правил специфичность выше) */
+@media (hover: hover) and (pointer: fine) {
+  .orbit:hover,
+  .search__submit:hover,
+  .scroller__arrow:hover,
+  .sheet__thumbs img:hover,
+  .offer-row__btn:hover,
+  .ai-fab:not(:active):hover,
+  .ai-assistant__send:hover {
+    transform: none;
+  }
+
+  .orbit:hover,
+  .scroller__arrow:hover {
+    border-color: var(--color-ink-black);
+  }
+
+  .sheet__thumb:not([aria-pressed="true"]):hover {
+    box-shadow: 0 0 0 1px var(--color-ink-black);
+  }
+
+  /* Залитые кнопки — на тон светлее */
+  .search__submit:hover,
+  .offer-row__btn:hover,
+  .ai-fab:hover,
+  .ai-assistant__send:hover {
+    filter: brightness(1.08);
+  }
 }
 
 
@@ -676,8 +790,14 @@ body {
   --shadow-xl: var(--shadow-lg);
 }
 
-:focus-visible {
+:focus-visible,
+.select:focus-visible,
+.card:has(> .card__open:focus-visible) {
   outline-color: var(--color-ink-black);
+}
+
+.sheet__thumb[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--color-ink-black);
 }
 
 /* Окно, открытое касанием, получает фокус само — обводка ему не нужна */
@@ -1062,7 +1182,14 @@ body {
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease,
+    transform 160ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section__clear {
+    transition: none;
+  }
 }
 
 .section__clear[hidden] {
@@ -1260,7 +1387,7 @@ body {
   }
 
   .tag__num {
-    font-size: 32px;
+    --num-max: 32px;
   }
 }
 
@@ -1292,8 +1419,8 @@ body {
   }
 
   .rail {
-    left: var(--dock-gap);
-    right: var(--dock-gap);
+    left: calc(var(--dock-gap) + env(safe-area-inset-left, 0px));
+    right: calc(var(--dock-gap) + env(safe-area-inset-right, 0px));
     bottom: calc(var(--dock-gap) + env(safe-area-inset-bottom, 0px));
     width: auto;
     height: var(--dock-h);
@@ -1381,7 +1508,7 @@ body {
   /* Помощник — над панелью, в зоне большого пальца, в том же чёрном стиле */
   .ai-fab {
     top: auto;
-    right: var(--dock-gap);
+    right: calc(var(--dock-gap) + env(safe-area-inset-right, 0px));
     bottom: calc(var(--dock-h) + var(--dock-gap) * 2 + env(safe-area-inset-bottom, 0px));
     width: 52px;
     height: 52px;
@@ -1405,6 +1532,14 @@ body {
   .cookie,
   .toast {
     bottom: calc(var(--dock-h) + var(--dock-gap) * 2 + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Кнопка помощника стоит ровно над правым краем баннера: тап по «Принять всё»
+     открывал чат. Пока баннер на экране, кнопки нет */
+  body:has(#cookie:not([hidden])) .ai-fab {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
   }
 
   /* Шапка: логотип слева, справа один блок настроек вместо россыпи кружков */
@@ -1467,6 +1602,24 @@ body {
   }
 }
 
+/* 320px: вкладка ~57px, и «Сравнение», «Bosh sahifa», «Comparison»
+   обрезались многоточием («Сравне…»). Чуть меньше кегль и без полей — влезают */
+@media (max-width: 360px) {
+  .rail__link {
+    padding: 0;
+  }
+
+  /* На 320px иконка у «К сравнению» отнимает место у подписи */
+  .sheet__actions .btn--primary > svg {
+    display: none;
+  }
+
+  .rail__link > span:not(.rail__badge) {
+    font-size: 10px;
+    letter-spacing: -0.02em;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rail,
   .rail__link > svg {
@@ -1477,9 +1630,32 @@ body {
 /* Телефон: карточка товара — нижняя шторка. Порядок блоков по важности:
    фото → название → цена → динамика → предложения; действия у большого пальца */
 @media (max-width: 768px) {
+  /* Оверлей шторки сам не гаснет: гаснет только затемнение (.sheet-backdrop),
+     а шторка остаётся непрозрачной и выезжает от нижнего края целиком.
+     Выход быстрее входа; кривая — iOS-шторки (--ease-drawer) */
   .overlay:has(> .sheet) {
     padding: 0;
     place-items: end stretch;
+    opacity: 1;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .sheet-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    transition: opacity var(--dur-drawer-exit) var(--ease-out);
+  }
+
+  .overlay.is-open > .sheet-backdrop {
+    opacity: 1;
+    transition: opacity var(--dur-drawer) var(--ease-out);
   }
 
   .sheet {
@@ -1489,7 +1665,12 @@ body {
     max-height: 94dvh;
     border-radius: 20px 20px 0 0;
     border-bottom: 0;
-    transform: translateY(32px);
+    transform: translateY(100%);
+    transition: transform var(--dur-drawer-exit) var(--ease-drawer);
+  }
+
+  .overlay.is-open .sheet {
+    transition: transform var(--dur-drawer) var(--ease-drawer);
   }
 
   .sheet__media,
@@ -1497,15 +1678,47 @@ body {
     display: contents;
   }
 
+  /* Липкая полоса под крестиком — она же ручка шторки. Раньше крестик висел
+     поверх содержимого и при прокрутке наезжал на рейтинг; теперь содержимое
+     уходит под полосу. За всю полосу шторку тянут вниз (initSheetDrag):
+     touch-action: none — здесь жест не превращается в прокрутку */
+  .sheet__grabber {
+    display: block;
+    order: 0;
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    flex: none;
+    height: 56px;
+    background: var(--surface-surface);
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .sheet__grabber:active {
+    cursor: grabbing;
+  }
+
+  .sheet__grabber::before {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 5px;
+    margin: 8px auto 0;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--color-ink-black) 22%, transparent);
+  }
+
   .sheet__close {
     order: 0;
     position: sticky;
-    top: var(--spacing-12);
+    top: 6px;
+    z-index: 5; /* над полосой */
     flex: none;
     align-self: flex-end;
     width: 44px;
     height: 44px;
-    margin: var(--spacing-12) var(--spacing-12) -56px auto;
+    margin: -50px var(--spacing-12) 6px auto;
   }
 
   .sheet__photo {
@@ -1513,14 +1726,13 @@ body {
     flex: none;
     width: auto;
     aspect-ratio: 1 / 1;
-    margin: var(--spacing-12) var(--spacing-12) 0;
+    margin: 0 var(--spacing-12);
   }
 
   .sheet__thumbs      { order: 2; padding: var(--spacing-8) var(--spacing-12) 0; }
   .sheet__header      { order: 3; padding: var(--spacing-16) var(--spacing-16) 0; }
   .sheet__price-panel { order: 4; margin: var(--spacing-12) var(--spacing-16) 0; }
   .sheet__chart-box   { order: 5; margin: var(--spacing-12) var(--spacing-16) 0; }
-  .sheet__desc        { order: 6; margin: var(--spacing-12) var(--spacing-16) 0; }
   .sheet__offers-section { order: 7; padding: var(--spacing-16) var(--spacing-16) 0; }
   .sheet__ai-section  { order: 8; padding: var(--spacing-16); }
   .sheet__footer      { order: 9; }
@@ -1547,6 +1759,19 @@ body {
     justify-content: center;
   }
 
+  /* Длинная подпись («Taqqoslanmoqda») выталкивала 🔔 и ♡ за край шторки:
+     кнопка может сжиматься, а последнее средство — многоточие */
+  .sheet__actions .btn--primary {
+    min-width: 0;
+    padding: 0 var(--spacing-12);
+  }
+
+  .sheet__actions .btn--primary > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   /* Нижняя кнопка «Закрыть» дублирует крестик и уводит действия из зоны пальца */
   .sheet__footer {
     display: none;
@@ -1559,6 +1784,34 @@ body {
 
   .sheet__trend-badge {
     white-space: normal;
+  }
+}
+
+/* Без движения шторка не выезжает, а проявляется вместе с затемнением.
+   Правило базы (transform: none) проигрывало translateY(100%) выше — тема
+   подключена позже, поэтому повторяем его здесь */
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+  .sheet {
+    transform: none;
+    opacity: 0;
+    transition: opacity 120ms var(--ease-out);
+  }
+
+  .overlay.is-open .sheet {
+    opacity: 1;
+    transition: opacity 120ms var(--ease-out);
+  }
+
+  .sheet-backdrop,
+  .overlay.is-open > .sheet-backdrop {
+    transition: opacity 120ms var(--ease-out);
+  }
+}
+
+@media (max-width: 768px) and (prefers-reduced-transparency: reduce) {
+  .sheet-backdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }
 
@@ -1580,10 +1833,52 @@ body {
   }
 
   .tag__num {
-    font-size: 27px;
+    --num-max: 27px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Cookie-баннер на десктопе — в левом нижнем углу и не шире 560px:
+   по центру он закрывал чипы категорий героя, справа стоит кнопка помощника
+   -------------------------------------------------------------------------- */
+
+@media (min-width: 769px) {
+  .cookie {
+    left: calc(var(--spacing-24) + env(safe-area-inset-left, 0px));
+    width: min(560px, calc(100% - var(--spacing-48)));
+    flex-wrap: wrap;
+    gap: var(--spacing-12) var(--spacing-16);
+    transform: none;
   }
 
-  .tag__lock {
-    font-size: 22px;
+  .cookie__text {
+    flex: 1 1 100%;
+    margin: 0;
+  }
+
+  .cookie__actions {
+    margin-left: auto;
+  }
+
+  .cookie.is-hiding {
+    transform: translateY(12px);
+  }
+
+  @starting-style {
+    .cookie:not([hidden]) {
+      transform: translateY(12px);
+    }
+  }
+}
+
+@media (min-width: 769px) and (prefers-reduced-motion: reduce) {
+  .cookie.is-hiding {
+    transform: none;
+  }
+
+  @starting-style {
+    .cookie:not([hidden]) {
+      transform: none;
+    }
   }
 }

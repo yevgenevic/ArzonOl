@@ -37,8 +37,8 @@ const ADMIN_I18N = {
     'card.interval': 'Oraliq:',
     'card.lastSync': 'Oxirgi Sync:',
     'card.every': 'har',
+    'card.everyOne': 'har',
     'card.min': 'daq',
-    'card.hour': 'soat',
     'card.hours': 'soat',
     'card.day': '1 kunda 1 marta',
     'card.active': 'Faol',
@@ -71,6 +71,7 @@ const ADMIN_I18N = {
     'an.wantedTitle': 'Xaridorlar kutayotgan narxlar',
     'an.empty': 'Hozircha bo‘sh',
     'an.now': 'hozir',
+    'an.outOfStock': 'mavjud emas',
     'an.waiting': 'kutilmoqda',
     'an.currency': 'so‘m',
     'an.notice': 'Qidiruv so‘rovlari va ko‘rishlar barcha foydalanuvchilar (mehmonlar ham) uchun yoziladi: talab tahlili akkaunt talab qilmaydi.',
@@ -142,9 +143,9 @@ const ADMIN_I18N = {
     'card.interval': 'Интервал:',
     'card.lastSync': 'Последний Sync:',
     'card.every': 'каждые',
+    'card.everyOne': 'каждый',
     'card.min': 'мин',
-    'card.hour': 'час',
-    'card.hours': 'часов',
+    'card.hours': { one: 'час', few: 'часа', many: 'часов', other: 'часа' },
     'card.day': 'Раз в сутки',
     'card.active': 'Активен',
     'card.paused': 'Пауза',
@@ -174,6 +175,7 @@ const ADMIN_I18N = {
     'an.wantedTitle': 'За какую цену готовы купить',
     'an.empty': 'Пока пусто',
     'an.now': 'сейчас',
+    'an.outOfStock': 'нет в наличии',
     'an.waiting': 'ждут',
     'an.currency': 'сум',
     'an.notice': 'Поисковые запросы и просмотры пишутся и для незарегистрированных пользователей: аналитика спроса не требует аккаунта.',
@@ -227,7 +229,7 @@ const ADMIN_I18N = {
     'time.justNow': 'Just now',
     'time.minAgo': 'min ago',
     'time.hourAgo': 'hr ago',
-    'time.dayAgo': 'days ago',
+    'time.dayAgo': { one: 'day ago', other: 'days ago' },
 
     'section.sources': 'Connected Price Sources',
     'btn.syncAll': 'Demo run: all',
@@ -242,9 +244,9 @@ const ADMIN_I18N = {
     'card.interval': 'Interval:',
     'card.lastSync': 'Last Sync:',
     'card.every': 'every',
+    'card.everyOne': 'every',
     'card.min': 'min',
-    'card.hour': 'hour',
-    'card.hours': 'hours',
+    'card.hours': { one: 'hour', other: 'hours' },
     'card.day': 'Once a day',
     'card.active': 'Active',
     'card.paused': 'Paused',
@@ -274,6 +276,7 @@ const ADMIN_I18N = {
     'an.wantedTitle': 'Target Prices Demanded',
     'an.empty': 'Nothing yet',
     'an.now': 'now',
+    'an.outOfStock': 'out of stock',
     'an.waiting': 'target',
     'an.currency': 'UZS',
     'an.notice': 'Search queries and views are recorded for guest visitors as well: demand analytics does not require an account.',
@@ -322,6 +325,23 @@ const fmt = n => Number(n || 0).toLocaleString('ru-RU');
 const esc = value => String(value ?? '').replace(/[&<>'"]/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[c]);
 
+/* Форма слова для числа: «каждые 2 часа», «5 часов», «1 day ago».
+   Значение — строка (одна форма) или объект с категориями Intl.PluralRules */
+const adminPluralRules = {};
+const pl = (key, n) => {
+  const forms = t(key);
+  if (typeof forms === 'string') return forms;
+  adminPluralRules[ADMIN_LANG] ??= new Intl.PluralRules(ADMIN_LANG);
+  return forms[adminPluralRules[ADMIN_LANG].select(n)] ?? forms.other;
+};
+
+/* Названия товаров и регионов приходят словарём { ru, uz, en } */
+const trField = field => (field && typeof field === 'object' ? field[ADMIN_LANG] ?? field.ru : field);
+
+/* Текст ошибки API. На 422 FastAPI отдаёт detail массивом — раньше в тосте было «[object Object]» */
+const errorText = (data, status) => (typeof data?.detail === 'string' ? data.detail
+  : Array.isArray(data?.detail) ? data.detail.map(e => e.msg).join('; ') : `HTTP ${status}`);
+
 let currentIntegrations = [];
 
 function applyLanguage(lang) {
@@ -359,11 +379,15 @@ document.querySelectorAll('.admin-lang-btn').forEach(btn => {
   });
 });
 
+// Новый тост продлевает показ: раньше таймер первого прятал второй раньше срока
+let toastTimer = 0;
+
 function toast(msg) {
   const el = document.getElementById('admin-toast');
   el.textContent = msg;
-  el.style.display = 'block';
-  setTimeout(() => { el.style.display = 'none'; }, 3200);
+  el.classList.add('is-open');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('is-open'), 3200);
 }
 
 function authHeaders() { return { 'Content-Type': 'application/json' }; }
@@ -374,7 +398,8 @@ function timeAgo(dateStr) {
   if (diff < 60) return t('time.justNow');
   if (diff < 3600) return `${Math.floor(diff / 60)} ${t('time.minAgo')}`;
   if (diff < 86400) return `${Math.floor(diff / 3600)} ${t('time.hourAgo')}`;
-  return `${Math.floor(diff / 86400)} ${t('time.dayAgo')}`;
+  const days = Math.floor(diff / 86400);
+  return `${days} ${pl('time.dayAgo', days)}`;
 }
 
 function formatInterval(mins) {
@@ -382,7 +407,10 @@ function formatInterval(mins) {
   if (m === 1440) return t('card.day');
   if (m >= 60) {
     const hrs = Math.round(m / 60);
-    return `${t('card.every')} ${hrs} ${hrs > 1 ? t('card.hours') : t('card.hour')}`;
+    // «каждый час», а не «каждые 1 час»; дальше «каждые 2 часа», «каждые 6 часов»
+    return hrs === 1
+      ? `${t('card.everyOne')} ${pl('card.hours', 1)}`
+      : `${t('card.every')} ${hrs} ${pl('card.hours', hrs)}`;
   }
   return `${t('card.every')} ${m} ${t('card.min')}`;
 }
@@ -414,7 +442,7 @@ function renderIntegrationCards(platforms) {
           <div class="marketplace-card__header">
             <div class="marketplace-card__brand">
               <div class="marketplace-card__avatar" style="background: ${esc(p.color)}">
-                ${esc(p.name[0])}
+                ${esc(firstGrapheme(p.name))}
               </div>
               <div>
                 <h3 class="marketplace-card__title">${esc(p.name)}</h3>
@@ -478,7 +506,7 @@ async function loadIntegrations() {
       return;
     }
     const data = await res.json();
-    if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : `HTTP ${res.status}`);
+    if (!res.ok) throw new Error(errorText(data, res.status));
     currentIntegrations = data.platforms || [];
 
     // Summary
@@ -537,7 +565,7 @@ async function syncOne(platformId, btn) {
       headers: authHeaders(),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : `HTTP ${res.status}`);
+    if (!res.ok) throw new Error(errorText(data, res.status));
     toast(`✅ ${data.message || t('toast.syncSuccess')}`);
     await loadIntegrations();
   } catch (err) {
@@ -560,7 +588,7 @@ document.getElementById('btn-sync-all').addEventListener('click', async function
       headers: authHeaders(),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : `HTTP ${res.status}`);
+    if (!res.ok) throw new Error(errorText(data, res.status));
     toast(`✅ ${data.message || t('toast.syncSuccess')}`);
     await loadIntegrations();
   } catch (err) {
@@ -582,7 +610,7 @@ function openSettings(platformId) {
   document.getElementById('modal-platform-name').textContent = `${t('modal.settingsTitle')}: «${p.name}»`;
   const avatar = document.getElementById('modal-brand-avatar');
   avatar.style.background = p.color;
-  avatar.textContent = p.name[0];
+  avatar.textContent = firstGrapheme(p.name);
 
   document.getElementById('form-api-key').value = '';
   document.getElementById('form-api-key').placeholder = p.has_api_key ? '•••••••• (leave blank to keep)' : '';
@@ -628,7 +656,7 @@ document.getElementById('btn-test-connection').addEventListener('click', async (
       body: JSON.stringify({ platform_id: platformId, api_key: apiKey, feed_url: feedUrl, integration_type: type })
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : `HTTP ${res.status}`);
+    if (!res.ok) throw new Error(errorText(data, res.status));
     if (data.success) {
       resBox.className = 'test-result-box is-success';
       resBox.textContent = `✅ ${t('test.success')} ${data.message || ''}`;
@@ -658,7 +686,7 @@ async function testOne(platformId) {
       })
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : `HTTP ${res.status}`);
+    if (!res.ok) throw new Error(errorText(data, res.status));
     toast(data.success ? `ℹ️ ${data.message}` : `❌ ${t('test.error')} ${data.message}`);
   } catch (err) {
     toast(`❌ ${t('test.error')} ${err.message}`);
@@ -688,7 +716,7 @@ document.getElementById('settings-form').addEventListener('submit', async e => {
       })
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : `HTTP ${res.status}`);
+    if (!res.ok) throw new Error(errorText(data, res.status));
     toast('✅ ' + t('toast.saved'));
     document.getElementById('settings-modal').hidden = true;
     await loadIntegrations();
@@ -729,12 +757,8 @@ document.getElementById('add-platform-form').addEventListener('submit', async e 
         api_key: ''
       })
     });
-    if (!res.ok) {
-      const errData = await res.json();
-      throw new Error(errData.detail || 'Xatolik');
-    }
-    const data = await res.json();
-    if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : `HTTP ${res.status}`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(errorText(data, res.status));
     toast('✅ ' + t('toast.added'));
     document.getElementById('add-platform-modal').hidden = true;
     document.getElementById('add-platform-form').reset();
@@ -770,16 +794,16 @@ async function loadAnalytics() {
       + tile(d.offers, t('an.offers'));
 
     const topQ = d.topQueries.map(q => ({ label: q.query, count: q.count }));
-    const topV = d.topViewed.map(p => ({ label: p.title, count: p.views }));
-    const reg  = d.byRegion.map(r => ({ label: r.region, count: r.count }));
+    const topV = d.topViewed.map(p => ({ label: trField(p.title), count: p.views }));
+    const reg  = d.byRegion.map(r => ({ label: trField(r.region), count: r.count }));
 
     const wanted = d.mostWanted.length
       ? d.mostWanted.map(p => `
           <div class="list-row">
             <img src="${esc(p.image)}" alt="" loading="lazy">
             <div class="list-row__main">
-              <div class="list-row__name">${esc(p.title)}</div>
-              <div class="list-row__meta">${esc(p.brand)} · ${t('an.now')}: ${fmt(p.current)} ${t('an.currency')}</div>
+              <div class="list-row__name">${esc(trField(p.title))}</div>
+              <div class="list-row__meta">${esc(p.brand)} · ${p.current == null ? t('an.outOfStock') : `${t('an.now')}: ${fmt(p.current)} ${t('an.currency')}`}</div>
             </div>
             <div class="list-row__value">${t('an.waiting')}: ${fmt(p.avgTarget)} ${t('an.currency')}</div>
           </div>`).join('')
