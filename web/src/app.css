@@ -234,6 +234,48 @@ a.rail__link {
 	justify-content: center;
 }
 
+/* Длинный бренд («Shenzhen Hongxing Home Furnishing») занимал три строки и сдвигал
+   название и цену: карточки в ряду вставали вразнобой. Бренд — одна строка,
+   целиком он в подсказке и на странице товара */
+.card__brand {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.card__rating {
+	flex: none;
+}
+
+.card__rating:not(:has(svg)) {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--color-muted-gray);
+}
+
+/* Узкий телефон: рядом с тремя значками кнопке покупки оставалось 88px, и цена
+   обрезалась многоточием. Покупка — своей строкой во всю ширину, значки под ней */
+@media (max-width: 480px) {
+	.sheet__actions.has-buy {
+		flex-wrap: wrap;
+	}
+
+	.sheet__actions.has-buy .sheet__buy {
+		flex-basis: 100%;
+	}
+
+	.sheet__actions.has-buy .btn--ghost {
+		flex: 1 1 0;
+		width: auto;
+		min-height: 44px;
+		height: 44px;
+	}
+}
+
 /* Телефон: товары на первом экране. Логотип уже есть в верхней панели, поэтому
    большой заголовок остаётся только для поиска и чтения с экрана. Плитки
    категорий повторяют кнопки под поиском и занимали почти экран. Фильтры
