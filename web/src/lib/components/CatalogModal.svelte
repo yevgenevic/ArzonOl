@@ -38,7 +38,7 @@
 	<div class="catalog-drawer">
 		<div class="catalog-drawer__head">
 			<div class="catalog-drawer__title-wrap">
-				<svg class="catalog-drawer__icon"><use href="#i-grid" /></svg>
+				<svg class="catalog-drawer__icon" aria-hidden="true"><use href="#i-grid" /></svg>
 				<h2 class="catalog-drawer__title" id="catalog-modal-title">{t('nav.catalog')}</h2>
 			</div>
 			<button class="catalog-drawer__close" type="button" data-close-catalog aria-label={t('sheet.close')} onclick={() => dialogs.closeCatalog()}><Icon name="close" /></button>
@@ -52,7 +52,7 @@
 						<span class="catalog-drawer__item-name">{tr(c.label)}</span>
 						<span class="catalog-drawer__item-meta">{count} {plural('count', count)} · {tr(c.hint)}</span>
 					</div>
-					<svg class="catalog-drawer__item-arrow"><use href="#i-chevron-right" /></svg>
+					<svg class="catalog-drawer__item-arrow" aria-hidden="true"><use href="#i-chevron-right" /></svg>
 				</a>
 			{/each}
 		</div>

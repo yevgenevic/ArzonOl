@@ -138,3 +138,6 @@ temp/
 
 # SvelteKit: исходники новой витрины лежат в web/src/lib
 !web/src/lib/
+
+# Hallmark design-skill working files
+.hallmark/

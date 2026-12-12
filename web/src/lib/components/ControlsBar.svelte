@@ -19,13 +19,13 @@
 					<option value={key} disabled={key === 'savingsDesc' && !catalog.unlocked}>{t(`sort.${key}`)}</option>
 				{/each}
 			</select>
-			<svg class="select-arrow"><use href="#i-chevron-down" /></svg>
+			<svg class="select-arrow" aria-hidden="true"><use href="#i-chevron-down" /></svg>
 		</div>
 	</div>
 
 	<div class="controls-bar__filters">
 		<button class={['filter-pill', filters.inStockOnly && 'is-active']} type="button" id="filter-stock" aria-pressed={filters.inStockOnly} onclick={() => filters.toggleStock()}>
-			<svg class="filter-pill__icon"><use href="#i-check" /></svg>
+			<svg class="filter-pill__icon" aria-hidden="true"><use href="#i-check" /></svg>
 			<span>{t('filter.inStock')}</span>
 		</button>
 		<div class="platform-chips" id="platform-chips">

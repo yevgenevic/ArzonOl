@@ -81,7 +81,7 @@
 <aside class="drawer" id="drawer" aria-label={t('compare.drawerTitle')} aria-hidden="true" bind:this={node}>
 	<div class="drawer__head">
 		<div class="drawer__title-wrap">
-			<svg class="drawer__title-icon"><use href="#i-compare" /></svg>
+			<svg class="drawer__title-icon" aria-hidden="true"><use href="#i-compare" /></svg>
 			<h2 class="drawer__title">{t('compare.drawerTitle')}</h2>
 		</div>
 		<button class="drawer__close" type="button" data-close-compare aria-label={t('sheet.close')} onclick={() => dialogs.closeDrawer()}><Icon name="close" /></button>
@@ -100,7 +100,7 @@
 					</div>
 				</div>
 				<button class="compare-item__del" type="button" data-del-compare={p.id} aria-label={t('compare.remove')} onclick={(e) => remove(p.id, e)}>
-					<svg><use href="#i-trash" /></svg>
+					<svg aria-hidden="true"><use href="#i-trash" /></svg>
 				</button>
 			</div>
 		{:else}

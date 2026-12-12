@@ -34,8 +34,8 @@
 
 <button class={['ai-fab', hinting && 'is-hinting']} id="ai-assistant-toggle" type="button" aria-controls="ai-assistant" aria-expanded={assistant.open} aria-label={t('ai.open')} title={t('ai.open')} onclick={toggle}>
 	<span class="ai-fab__glyph" aria-hidden="true">
-		<svg class="ai-fab__spark"><use href="#i-spark" /></svg>
-		<svg class="ai-fab__close"><use href="#i-close" /></svg>
+		<svg class="ai-fab__spark" aria-hidden="true"><use href="#i-spark" /></svg>
+		<svg class="ai-fab__close" aria-hidden="true"><use href="#i-close" /></svg>
 	</span>
 	<span class="ai-fab__hint" id="ai-fab-hint">{aiText(i18n, 'hint')}</span>
 </button>

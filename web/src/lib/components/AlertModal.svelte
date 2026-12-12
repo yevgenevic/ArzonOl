@@ -59,9 +59,9 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (клавиатура: Esc закрывает окно в overlay.svelte.ts) -->
 <div class="overlay overlay--alert" id="alert-modal" role="dialog" aria-modal="true" aria-labelledby="alert-modal-title" tabindex="-1" hidden bind:this={node} onclick={(e) => e.target === node && dialogs.closeAlert()}>
 	<div class="alert-box">
-		<button class="alert-box__close" type="button" data-close-alert aria-label={t('sheet.close')} onclick={() => dialogs.closeAlert()}><svg><use href="#i-close" /></svg></button>
+		<button class="alert-box__close" type="button" data-close-alert aria-label={t('sheet.close')} onclick={() => dialogs.closeAlert()}><svg aria-hidden="true"><use href="#i-close" /></svg></button>
 		<div class="alert-box__head">
-			<div class="alert-box__icon"><svg><use href="#i-bell" /></svg></div>
+			<div class="alert-box__icon"><svg aria-hidden="true"><use href="#i-bell" /></svg></div>
 			<h2 class="alert-box__title" id="alert-modal-title">{t('alert.title')}</h2>
 			<p class="alert-box__subtitle">{t('alert.subtitle')}</p>
 		</div>

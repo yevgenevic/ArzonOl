@@ -116,13 +116,13 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role (разметка старой витрины: немодальная панель-диалог) -->
 <aside class={['ai-assistant', assistant.open && ready && 'is-open']} id="ai-assistant" role="dialog" aria-label={t('ai.panelTitle')} aria-hidden={!assistant.open} inert={!assistant.open} bind:this={panel}>
 	<header class="ai-assistant__head">
-		<span class="ai-assistant__avatar" aria-hidden="true"><svg><use href="#i-spark" /></svg></span>
+		<span class="ai-assistant__avatar" aria-hidden="true"><svg aria-hidden="true"><use href="#i-spark" /></svg></span>
 		<div class="ai-assistant__id">
 			<strong id="ai-assistant-title">{aiText(i18n, 'title')}</strong>
 			<span class="ai-assistant__status" id="ai-assistant-status">{aiText(i18n, assistant.busy ? 'typing' : 'status')}</span>
 		</div>
-		<button class="ai-assistant__act" id="ai-assistant-reset" type="button" aria-label={t('ai.clear')} onclick={reset}><svg><use href="#i-trash" /></svg></button>
-		<button class="ai-assistant__act" id="ai-assistant-close" type="button" aria-label={t('ai.close')} onclick={hide}><svg><use href="#i-close" /></svg></button>
+		<button class="ai-assistant__act" id="ai-assistant-reset" type="button" aria-label={t('ai.clear')} onclick={reset}><svg aria-hidden="true"><use href="#i-trash" /></svg></button>
+		<button class="ai-assistant__act" id="ai-assistant-close" type="button" aria-label={t('ai.close')} onclick={hide}><svg aria-hidden="true"><use href="#i-close" /></svg></button>
 	</header>
 
 	<div class="ai-context" id="ai-assistant-context" hidden={!product}>
@@ -143,7 +143,7 @@
 	</div>
 
 	<button class="ai-assistant__bundle" type="button" id="ai-bundle-trigger" onclick={openBundle}>
-		<svg><use href="#i-spark" /></svg>
+		<svg aria-hidden="true"><use href="#i-spark" /></svg>
 		<span>{t('ai.bundleBuilder')}</span>
 	</button>
 
@@ -156,6 +156,6 @@
 	<form class="ai-assistant__form" id="ai-assistant-form" onsubmit={submit}>
 		<label class="visually-hidden" for="ai-assistant-input">{t('ai.question')}</label>
 		<input id="ai-assistant-input" type="text" maxlength="500" autocomplete="off" enterkeyhint="send" placeholder={aiText(i18n, 'placeholder')} bind:value={question} bind:this={input} />
-		<button class="ai-assistant__send" type="submit" aria-label={t('ai.send')} disabled={assistant.busy}><svg><use href="#i-arrow-right" /></svg></button>
+		<button class="ai-assistant__send" type="submit" aria-label={t('ai.send')} disabled={assistant.busy}><svg aria-hidden="true"><use href="#i-arrow-right" /></svg></button>
 	</form>
 </aside>

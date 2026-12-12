@@ -49,7 +49,7 @@
 	</div>
 
 	<div class="footer__base">
-		<span>© 2026 ArzonOL — <span>{t('footer.tagline')}</span></span>
+		<span>© 2026 ArzonOL. <span>{t('footer.tagline')}</span></span>
 		<span>{t('footer.legal')}</span>
 	</div>
 </footer>

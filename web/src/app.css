@@ -1,3 +1,6 @@
+/* Hallmark · checked: 2026-12-12 · genre: editorial (inferred) · theme: tsennik (the project's own)
+ * floor: fixed 33, 48, 34, 7a, 54, 67, 50, 39a, 19, 11 (emoji) · structural: printed (F15 two containers, search results under the hero)
+ * built: the project · redesign: polish · v2.0.0 */
 /* Правила, которые у старой витрины лежат в блоке <style> страницы
    (frontend/index.html). Общие файлы стилей подключены в app.html и не
    копируются; всё новое для SvelteKit-витрины — только здесь. */

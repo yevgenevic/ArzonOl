@@ -27,9 +27,9 @@
 
 <div class="region-select" id="region-select-wrap" bind:this={wrap}>
 	<button class="region-select__btn" type="button" id="region-btn" aria-haspopup="listbox" aria-expanded={open} onclick={() => (open = !open)}>
-		<svg class="region-select__icon"><use href="#i-map-pin" /></svg>
+		<svg class="region-select__icon" aria-hidden="true"><use href="#i-map-pin" /></svg>
 		<span id="region-current-label">{current ? tr(current.name) : ''}</span>
-		<svg class="region-select__chevron"><use href="#i-chevron-down" /></svg>
+		<svg class="region-select__chevron" aria-hidden="true"><use href="#i-chevron-down" /></svg>
 	</button>
 	<div class="region-select__dropdown" id="region-dropdown" hidden={!open} role="listbox">
 		{#each regions as r (r.id)}

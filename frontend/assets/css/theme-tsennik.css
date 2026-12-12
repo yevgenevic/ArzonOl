@@ -5,14 +5,14 @@
 
 :root {
   --color-canvas-mist: #e3e7e5;
-  --color-ink-black: #000000;
+  --color-ink-black: #0a0f0d;
   --color-faint-border: #d6dbd8;
   --color-muted-gray: #565a58;
   --color-cool-stone: #bfc5c2;
   --color-warm-fog: #9aa19d;
   --color-shop-violet: #0b6b4b;
   --accent-rgb: 11 107 75;
-  --color-pure-white: #ffffff;
+  --color-pure-white: #fdfefd;
   --color-violet-wash: #cfe5db;
   --color-slate-ink: #1e2120;
   --color-ash-veil: #565a58;
@@ -204,7 +204,9 @@ body {
 
 .search__field:focus-within {
   border-color: var(--color-ink-black);
-  box-shadow: 0 0 0 4px rgb(var(--accent-rgb) / 0.22);
+  box-shadow: none;
+  outline: 2px solid var(--color-shop-violet);
+  outline-offset: 2px;
 }
 
 .search__field--top {
@@ -534,7 +536,7 @@ body {
   font-size: var(--text-caption);
   font-weight: 700;
   line-height: 1;
-  color: #ffffff;
+  color: var(--color-on-accent);
   background: var(--shop);
 }
 
@@ -677,7 +679,7 @@ body {
 
 /* Пик пути: одна подсветка лучшего предложения в момент открытия карточки */
 @keyframes best-found {
-  0% { background-color: rgb(240 160 32 / 0.28); }
+  0% { background-color: color-mix(in srgb, var(--saffron) 28%, transparent); }
   100% { background-color: var(--surface-surface); }
 }
 
@@ -944,12 +946,12 @@ html.is-unlocking .overlay.is-open #sheet-offers .offer-row--best {
 .btn-cab-logout {
   background: transparent;
   border: 1px solid var(--color-faint-border);
-  color: #b3261e;
+  color: var(--color-danger);
   font-size: var(--text-body-sm);
 }
 
 [data-theme="dark"] .btn-cab-logout {
-  color: #f2887f;
+  color: var(--color-danger);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1208,15 +1210,15 @@ html.is-unlocking .overlay.is-open #sheet-offers .offer-row--best {
 }
 
 .section__clear.is-armed {
-  border-color: #b3261e;
-  background: rgb(179 38 30 / 0.06);
-  color: #b3261e;
+  border-color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 6%, transparent);
+  color: var(--color-danger);
 }
 
 [data-theme="dark"] .section__clear.is-armed {
-  border-color: #f2887f;
-  background: rgb(242 136 127 / 0.1);
-  color: #f2887f;
+  border-color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 6%, transparent);
+  color: var(--color-danger);
 }
 
 /* --------------------------------------------------------------------------
@@ -1306,7 +1308,7 @@ html.is-unlocking .overlay.is-open #sheet-offers .offer-row--best {
 }
 
 [data-theme="dark"] .brand-chip__mark {
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink-black) 16%, transparent);
 }
 
 .brand-chip__name {
@@ -1646,7 +1648,7 @@ html.is-unlocking .overlay.is-open #sheet-offers .offer-row--best {
     display: block;
     position: absolute;
     inset: 0;
-    background: rgba(0, 0, 0, 0.45);
+    background: var(--color-scrim);
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
     opacity: 0;

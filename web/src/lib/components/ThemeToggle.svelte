@@ -7,6 +7,6 @@
 
 <!-- Какой значок виден — решает CSS по атрибуту data-theme у <html> -->
 <button class="topnav__btn" type="button" id="theme-toggle" title={t('theme.toggle')} aria-label={t('theme.toggle')} onclick={theme.toggle}>
-	<svg class="icon-theme icon-moon"><use href="#i-moon" /></svg>
-	<svg class="icon-theme icon-sun"><use href="#i-sun" /></svg>
+	<svg class="icon-theme icon-moon" aria-hidden="true"><use href="#i-moon" /></svg>
+	<svg class="icon-theme icon-sun" aria-hidden="true"><use href="#i-sun" /></svg>
 </button>

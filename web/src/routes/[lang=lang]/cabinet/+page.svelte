@@ -193,11 +193,11 @@
 		<section class="cabinet-page" id="cabinet" aria-labelledby="cabinet-name">
 			<div class="cabinet-page__nav">
 				<a class="cabinet-page__back-btn" href={home} data-nav="home">
-					<svg><use href="#i-arrow-left" /></svg>
+					<svg aria-hidden="true"><use href="#i-arrow-left" /></svg>
 					<span>{t('cabinet.back')}</span>
 				</a>
 				<div class="cabinet-page__badge">
-					<svg><use href="#i-shield" /></svg>
+					<svg aria-hidden="true"><use href="#i-shield" /></svg>
 					<span>{t('cabinet.title')}</span>
 				</div>
 			</div>
@@ -229,7 +229,7 @@
 					<!-- Админ-панель — только тому, у кого есть права -->
 					<a class="btn btn--ghost cab-profile-card__admin" id="cabinet-admin" href="/admin" hidden={!user.isAdmin} data-sveltekit-reload>{t('cabinet.admin')}</a>
 					<button class="btn-cab-logout" type="button" id="cab-logout-btn" onclick={logout}>
-						<svg><use href="#i-close" /></svg>
+						<svg aria-hidden="true"><use href="#i-close" /></svg>
 						<span>{t('auth.logout')}</span>
 					</button>
 				</div>
@@ -238,7 +238,7 @@
 			<div class="cabinet__tabs" role="tablist" aria-label={t('cabinet.tabsAria')} tabindex="-1" onkeydown={tabKeys}>
 				{#each TABS as x (x.id)}
 					<button class={['cab-tab', tab === x.id && 'is-active']} type="button" role="tab" id="tab-{x.id}" data-tab={x.id} aria-selected={tab === x.id} aria-controls="pane-{x.id}" tabindex={tab === x.id ? 0 : -1} onclick={() => switchTab(x.id)}>
-						<svg><use href="#i-{x.icon}" /></svg>
+						<svg aria-hidden="true"><use href="#i-{x.icon}" /></svg>
 						<span>{t(x.label)}</span>
 					</button>
 				{/each}
@@ -251,7 +251,7 @@
 							<button class="cab-row__open" type="button" data-open={r.p.id} onclick={(e) => productSheet.open(r.p, i18n.lang, e.currentTarget, e.detail > 0)}>
 								<img src={r.p.thumbs[0] || r.p.image} alt="" loading="lazy" />
 								<span class="cab-row__main">
-									<span class="cab-row__name">{r.p.brand} — {tr(r.p.title)}</span>
+									<span class="cab-row__name">{r.p.brand}, {tr(r.p.title)}</span>
 									<span class="cab-row__meta">{r.current === null ? t('sheet.outOfStock') : `${t('cabinet.now')} ${money(r.current)}`}</span>
 								</span>
 							</button>
@@ -266,7 +266,7 @@
 								{/if}
 							</span>
 							<button class="cab-row__del" type="button" data-untrack={r.p.id} aria-label={t('compare.remove')} onclick={(e) => untrack(r.p.id, e)}>
-								<svg><use href="#i-trash" /></svg>
+								<svg aria-hidden="true"><use href="#i-trash" /></svg>
 							</button>
 						</div>
 					{:else}
@@ -285,7 +285,7 @@
 								<button class="cab-mini" type="button" data-open={v.id} onclick={(e) => p && productSheet.open(p, i18n.lang, e.currentTarget, e.detail > 0)}>
 									<img src={v.image} alt="" loading="lazy" />
 									<span class="cab-mini__text">
-										<span class="cab-mini__name">{v.brand} — {tr(v.title as never)}</span>
+										<span class="cab-mini__name">{v.brand}, {tr(v.title as never)}</span>
 										<span class="cab-mini__date">{formatDate(v.at)}</span>
 									</span>
 								</button>
@@ -323,7 +323,7 @@
 								<select class="select" id="prof-region" bind:value={profRegion}>
 									{#each catalog.refs.regions as r (r.id)}<option value={r.id}>{tr(r.name)}</option>{/each}
 								</select>
-								<svg class="select-arrow"><use href="#i-chevron-down" /></svg>
+								<svg class="select-arrow" aria-hidden="true"><use href="#i-chevron-down" /></svg>
 							</div>
 						</div>
 						<p class={['cab-msg', profileMsg?.ok && 'is-ok', profileMsg && !profileMsg.ok && 'is-error']} id="profile-msg" hidden={!profileMsg}>{profileMsg?.text}</p>

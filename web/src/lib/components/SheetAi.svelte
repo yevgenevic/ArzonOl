@@ -61,9 +61,9 @@
 
 <div class="sheet__ai-section">
 	<button class={['sheet__ai-toggle', expanded && 'is-open']} type="button" id="sheet-ai-toggle" aria-expanded={expanded} aria-controls="sheet-ai-panel" onclick={toggle}>
-		<svg class="sheet__ai-toggle-spark"><use href="#i-spark" /></svg>
+		<svg class="sheet__ai-toggle-spark" aria-hidden="true"><use href="#i-spark" /></svg>
 		<span>{t('ai.sheetToggle')}</span>
-		<svg class="sheet__ai-chevron"><use href="#i-chevron-down" /></svg>
+		<svg class="sheet__ai-chevron" aria-hidden="true"><use href="#i-chevron-down" /></svg>
 	</button>
 
 	<div class="sheet__ai-panel" id="sheet-ai-panel" hidden={!expanded} bind:this={panel}>
