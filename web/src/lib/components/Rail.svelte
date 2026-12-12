@@ -7,15 +7,16 @@
 	const { t } = i18n;
 	const home = $derived(`/${i18n.lang}`);
 	const path = $derived(page.url.pathname);
+	const inCategory = $derived(path.startsWith(home + '/category/'));
 </script>
 
 <!-- Нижний бар — только на телефоне (5 вкладок) -->
 <nav class="rail" id="rail" aria-label={t('categories.aria')}>
-	<a class={['rail__link', path === home && 'is-active']} href={home} data-nav="home">
+	<a class={['rail__link', path === home && 'is-active']} href={home} data-nav="home" aria-current={path === home ? 'page' : undefined}>
 		<Icon name="house" />
 		<span>{t('nav.home')}</span>
 	</a>
-	<button class={['rail__link', path.startsWith(home + '/category/') && 'is-active']} type="button" data-open-catalog>
+	<button class={['rail__link', inCategory && 'is-active']} type="button" data-open-catalog aria-current={inCategory ? 'page' : undefined}>
 		<Icon name="grid" />
 		<span>{t('nav.catalog')}</span>
 	</button>
