@@ -1,6 +1,8 @@
 import { expect, test, type Page } from './fixtures.ts';
 
 const OLD = 'http://127.0.0.1:8100/';
+/* Запасные шрифты с метриками (app.css) — намеренное отличие от старой витрины:
+   из font-family их имя убирается, остальное сравнивается как есть */
 const STYLE = ['font-family', 'font-size', 'font-weight', 'line-height', 'color', 'background-color',
 	'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'text-decoration-line', 'border-radius'];
 // у шапки и нижней панели сверяем положение, у подвала — только размеры: над ним у старой витрины есть содержимое
@@ -16,7 +18,7 @@ async function measure(page: Page, selector: string, withPosition: boolean) {
 	const el = page.locator(selector);
 	if (!(await el.isVisible())) return 'hidden';
 	const box = (await el.boundingBox())!;
-	const style = await el.evaluate((node, props) => props.map((p) => getComputedStyle(node).getPropertyValue(p)), STYLE);
+	const style = await el.evaluate((node, props) => props.map((p) => getComputedStyle(node).getPropertyValue(p).replace(/"(?:Golos|Sofia) Fallback", /g, '')), STYLE);
 	const round = (n: number) => Math.round(n);
 	return { size: [round(box.width), round(box.height)], at: withPosition ? [round(box.x), round(box.y)] : null, style };
 }

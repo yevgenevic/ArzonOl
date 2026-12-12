@@ -1,6 +1,8 @@
 import { expect, test, type Page } from './fixtures.ts';
 
 const OLD = 'http://127.0.0.1:8100/';
+/* Запасные шрифты с метриками (app.css) — намеренное отличие от старой витрины:
+   из font-family их имя убирается, остальное сравнивается как есть */
 const STYLE = ['font-family', 'font-size', 'font-weight', 'line-height', 'color', 'background-color', 'border-radius',
 	'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'text-decoration-line'];
 // Цена и гейт изменены по замыслу (гость): их не сверяем
@@ -13,7 +15,7 @@ async function look(page: Page, selector: string, height = true) {
 	const el = page.locator(selector);
 	if (!(await el.isVisible())) return 'hidden';
 	const rect = (await el.boundingBox())!;
-	const style = await el.evaluate((node, props) => props.map((p) => getComputedStyle(node).getPropertyValue(p)), STYLE);
+	const style = await el.evaluate((node, props) => props.map((p) => getComputedStyle(node).getPropertyValue(p).replace(/"(?:Golos|Sofia) Fallback", /g, '')), STYLE);
 	return { size: height ? [Math.round(rect.width), Math.round(rect.height)] : [Math.round(rect.width)], style };
 }
 
