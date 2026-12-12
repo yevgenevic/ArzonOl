@@ -1,0 +1,38 @@
+<script lang="ts">
+	import { useCatalog } from '#lib/catalog/context.svelte.ts';
+	import ProductView from '#lib/components/ProductView.svelte';
+	import Seo from '#lib/components/Seo.svelte';
+	import { useI18n } from '#lib/i18n/context.svelte.ts';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+
+	const i18n = useI18n();
+	const { tr, fill, money } = i18n;
+	const catalog = useCatalog();
+
+	const product = $derived(data.product);
+	const name = $derived(tr(product.title));
+	const category = $derived(catalog.refs.categories.find((c) => c.id === product.cat));
+	const description = $derived(
+		product.minPrice == null
+			? fill('meta.product.descriptionNoPrice', { brand: product.brand, name })
+			: fill('meta.product.description', {
+					brand: product.brand,
+					name,
+					price: money(product.minPrice),
+					n: product.offersCount
+				})
+	);
+</script>
+
+<Seo title={fill('meta.product.title', { name })} {description} />
+
+{#if category}
+	<nav class="product-page__crumbs"><a href="/{i18n.lang}/category/{category.id}">{tr(category.label)}</a></nav>
+{/if}
+<article class="product-page">
+	<div class="sheet">
+		<ProductView {product} heading="h1" />
+	</div>
+</article>

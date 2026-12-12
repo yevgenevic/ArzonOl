@@ -1,13 +1,18 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 
-	let { images, alt }: { images: string[]; alt: string } = $props();
+	/* children — то, что в старой разметке лежит в этой же колонке под миниатюрами (график цен) */
+	let { images, alt, children }: { images: string[]; alt: string; children?: Snippet } = $props();
 
 	const { t, fill } = useI18n();
 
-	// Выбранное фото; при смене списка выбранным становится первое
-	let picked = $state<{ images: string[]; src: string } | null>(null);
-	const current = $derived(picked && picked.images === images ? picked.src : images[0]);
+	// $state.raw: иначе массив в состоянии станет прокси и не совпадёт с images
+	// Выбранное фото — по номеру: одинаковые адреса не должны «нажиматься» вместе.
+	// При смене списка выбранным снова становится первое
+	let picked = $state.raw<{ images: string[]; index: number } | null>(null);
+	const index = $derived(picked && picked.images === images ? picked.index : 0);
+	const current = $derived(images[index]);
 </script>
 
 <div class="sheet__media">
@@ -18,12 +23,13 @@
 			<button
 				class="sheet__thumb"
 				type="button"
-				aria-pressed={src === current}
+				aria-pressed={i === index}
 				aria-label={fill('sheet.photo', { n: i + 1 })}
-				onclick={() => (picked = { images, src })}
+				onclick={() => (picked = { images, index: i })}
 			>
 				<img {src} alt="" loading="lazy" />
 			</button>
 		{/each}
 	</div>
+	{@render children?.()}
 </div>
