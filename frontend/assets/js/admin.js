@@ -64,6 +64,9 @@ const ADMIN_I18N = {
     'an.withTarget': 'Kutilgan narx bilan',
     'an.searches': 'Qidiruv so‘rovlari',
     'an.views': 'Tovar ko‘rishlari',
+    'an.clicks30': 'Do‘konga o‘tishlar, 30 kun',
+    'an.clicksByShop': 'Do‘konlar bo‘yicha o‘tishlar (30 kun)',
+    'an.topClicked': 'Eng ko‘p o‘tilgan tovarlar (30 kun)',
     'an.offers': 'Bazadagi takliflar',
     'an.topQueries': 'Eng ko‘p qidirilgan so‘rovlar',
     'an.topViewed': 'Eng ko‘p ko‘rilgan tovarlar',
@@ -83,6 +86,8 @@ const ADMIN_I18N = {
     'modal.apiKeyHint': 'Marketpleys APIsi uchun maxfiy avtorizatsiya kaliti',
     'modal.feedUrl': 'Endpoint URL / Feed URL',
     'modal.feedUrlHint': 'XML/YML/JSON tovarlar katalogi yoki API endpoint havolasi',
+    'modal.affiliate': 'Hamkorlik havolasi parametrlari',
+    'modal.affiliateHint': 'Do‘konga o‘tish havolasiga qo‘shiladi. {click_id} — o‘tish raqami. Bo‘sh bo‘lsa — utm belgilari',
     'modal.interval': 'Avtomatik yangilanish oralig‘i',
     'modal.status': 'Kanal holati',
     'modal.activeOpt': '🟢 Faol (Avto-sinxronizatsiyaga ulangan)',
@@ -168,6 +173,9 @@ const ADMIN_I18N = {
     'an.withTarget': 'С названной ценой',
     'an.searches': 'Поисковых запросов',
     'an.views': 'Просмотров товаров',
+    'an.clicks30': 'Переходов в магазины за 30 дней',
+    'an.clicksByShop': 'Переходы по магазинам (30 дней)',
+    'an.topClicked': 'Товары с наибольшим числом переходов (30 дней)',
     'an.offers': 'Предложений в базе',
     'an.topQueries': 'Что ищут чаще всего',
     'an.topViewed': 'Самые просматриваемые товары',
@@ -186,6 +194,8 @@ const ADMIN_I18N = {
     'modal.apiKeyHint': 'Секретный ключ авторизации для API маркетплейса',
     'modal.feedUrl': 'Endpoint URL / Feed URL',
     'modal.feedUrlHint': 'Ссылка на XML/YML/JSON фид каталога или API endpoint',
+    'modal.affiliate': 'Параметры партнёрской ссылки',
+    'modal.affiliateHint': 'Добавляются к ссылке перехода в магазин. {click_id} — номер перехода. Пусто — метки utm',
     'modal.interval': 'Интервал обновления (демо-настройка)',
     'modal.status': 'Статус канала',
     'modal.activeOpt': '🟢 Активен в демо-режиме',
@@ -269,6 +279,9 @@ const ADMIN_I18N = {
     'an.withTarget': 'With Target Price',
     'an.searches': 'Search Queries',
     'an.views': 'Product Views',
+    'an.clicks30': 'Shop clicks, 30 days',
+    'an.clicksByShop': 'Clicks by shop (30 days)',
+    'an.topClicked': 'Most clicked products (30 days)',
     'an.offers': 'Database Offers',
     'an.topQueries': 'Top Search Queries',
     'an.topViewed': 'Most Viewed Products',
@@ -287,6 +300,8 @@ const ADMIN_I18N = {
     'modal.apiKeyHint': 'Secret authorization token for marketplace API',
     'modal.feedUrl': 'Endpoint URL / Feed URL',
     'modal.feedUrlHint': 'XML/YML/JSON product feed or API endpoint URL',
+    'modal.affiliate': 'Affiliate link parameters',
+    'modal.affiliateHint': 'Added to the link to the shop. {click_id} is the click number. Empty means utm tags',
     'modal.interval': 'Sync interval (demo setting)',
     'modal.status': 'Channel Status',
     'modal.activeOpt': '🟢 Active in demo mode',
@@ -615,6 +630,7 @@ function openSettings(platformId) {
   document.getElementById('form-api-key').value = '';
   document.getElementById('form-api-key').placeholder = p.has_api_key ? '•••••••• (leave blank to keep)' : '';
   document.getElementById('form-feed-url').value = p.feed_url || '';
+  document.getElementById('form-affiliate').value = p.affiliate_params || '';
   document.getElementById('form-interval').value = String(p.sync_interval || 60);
   document.getElementById('form-status').value = p.status || 'active';
 
@@ -712,7 +728,8 @@ document.getElementById('settings-form').addEventListener('submit', async e => {
         feed_url: feedUrl,
         integration_type: type,
         sync_interval: interval,
-        status: status
+        status: status,
+        affiliate_params: document.getElementById('form-affiliate').value.trim()
       })
     });
     const data = await res.json();
@@ -786,13 +803,16 @@ async function loadAnalytics() {
     const d = await res.json();
 
     document.getElementById('analytics-tiles').innerHTML =
-        tile(d.users, t('an.users'))
+        tile(d.clicks30, t('an.clicks30'))
+      + tile(d.users, t('an.users'))
       + tile(d.tracked, t('an.tracked'))
       + tile(d.withTarget, t('an.withTarget'))
       + tile(d.searches, t('an.searches'))
       + tile(d.views, t('an.views'))
       + tile(d.offers, t('an.offers'));
 
+    const byShop = d.clicksByPlatform.map(r => ({ label: r.platform, count: r.count }));
+    const topC = d.topClicked.map(p => ({ label: trField(p.title), count: p.clicks }));
     const topQ = d.topQueries.map(q => ({ label: q.query, count: q.count }));
     const topV = d.topViewed.map(p => ({ label: trField(p.title), count: p.views }));
     const reg  = d.byRegion.map(r => ({ label: trField(r.region), count: r.count }));
@@ -810,7 +830,9 @@ async function loadAnalytics() {
       : `<p class="list-row__meta">${t('an.empty')}</p>`;
 
     document.getElementById('analytics-panels').innerHTML =
-        barPanel(t('an.topQueries'), topQ, Math.max(1, ...topQ.map(x => x.count)))
+        barPanel(t('an.clicksByShop'), byShop, Math.max(1, ...byShop.map(x => x.count)))
+      + barPanel(t('an.topClicked'), topC, Math.max(1, ...topC.map(x => x.count)))
+      + barPanel(t('an.topQueries'), topQ, Math.max(1, ...topQ.map(x => x.count)))
       + barPanel(t('an.topViewed'), topV, Math.max(1, ...topV.map(x => x.count)))
       + barPanel(t('an.byRegion'), reg, Math.max(1, ...reg.map(x => x.count)))
       + `<div class="panel"><h2 class="panel__title">${t('an.wantedTitle')}</h2>${wanted}</div>`;

@@ -5,7 +5,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from config import DEMO, ROOT
 from db import get_db, init_db
-import auth_routes, catalog_routes, profile_routes, admin_routes, ai_routes
+import auth_routes, catalog_routes, click_routes, profile_routes, admin_routes, ai_routes
 
 FRONTEND = ROOT / "frontend"
 
@@ -65,7 +65,7 @@ def admin_page():
 
 
 
-for module in (auth_routes, catalog_routes, profile_routes, admin_routes, ai_routes):
+for module in (auth_routes, catalog_routes, click_routes, profile_routes, admin_routes, ai_routes):
     app.include_router(module.router)
 
 app.mount("/assets", StaticFiles(directory=FRONTEND / "assets"), name="assets")

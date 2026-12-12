@@ -64,8 +64,25 @@ def stats_full(user=Depends(require_admin), db=Depends(get_db)):
             GROUP BY p.id ORDER BY watchers DESC, avg_target DESC LIMIT 6"""
     ).fetchall()
 
+    # Переходы в магазины — то, за что платят партнёры. Последние 30 дней
+    clicks_by_platform = db.execute(
+        """SELECT p.id, p.name, COUNT(c.id) n FROM outbound_clicks c JOIN platforms p ON p.id = c.platform_id
+            WHERE c.created_at >= datetime('now', '-30 days')
+            GROUP BY p.id ORDER BY n DESC, p.name"""
+    ).fetchall()
+    top_clicked = db.execute(
+        """SELECT p.title_ru, p.title_uz, p.title_en, COUNT(*) n FROM outbound_clicks c
+             JOIN products p ON p.id = c.product_id
+            WHERE c.created_at >= datetime('now', '-30 days')
+            GROUP BY p.id ORDER BY n DESC LIMIT 8"""
+    ).fetchall()
+
     return {
         "users": scalar("SELECT COUNT(*) FROM users"),
+        "clicks": scalar("SELECT COUNT(*) FROM outbound_clicks"),
+        "clicks30": scalar("SELECT COUNT(*) FROM outbound_clicks WHERE created_at >= datetime('now', '-30 days')"),
+        "clicksByPlatform": [{"platform": r["name"], "count": r["n"]} for r in clicks_by_platform],
+        "topClicked": [{"title": localized(r, "title"), "clicks": r["n"]} for r in top_clicked],
         "offers": scalar("SELECT COUNT(*) FROM offers"),
         "tracked": scalar("SELECT COUNT(*) FROM tracked_products"),
         "withTarget": scalar("SELECT COUNT(*) FROM tracked_products WHERE target_price IS NOT NULL"),
@@ -112,6 +129,7 @@ def admin_integrations(user=Depends(require_admin), db=Depends(get_db)):
                 "site_url": r["site_url"] or "",
                 "has_api_key": bool(r["api_key"]),
                 "feed_url": r["feed_url"] or "",
+                "affiliate_params": r["affiliate_params"] or "",
                 "integration_type": r["integration_type"] or "api",
                 "sync_interval": r["sync_interval"] or 60,
                 "last_sync_at": r["last_sync_at"],
@@ -154,10 +172,10 @@ def admin_save_integration(body: SaveIntegrationIn, user=Depends(require_admin),
         db.execute(
             """UPDATE platforms
                   SET api_key = CASE WHEN ? = '' THEN api_key ELSE ? END, feed_url = ?, integration_type = ?,
-                      sync_interval = ?, status = ?
+                      sync_interval = ?, status = ?, affiliate_params = ?
                 WHERE id = ?""",
             (body.api_key.strip(), body.api_key.strip(), body.feed_url.strip(), body.integration_type,
-             body.sync_interval, body.status, body.platform_id)
+             body.sync_interval, body.status, body.affiliate_params.strip(), body.platform_id)
         )
     return {"ok": True, "message": "Параметры интеграции сохранены"}
 

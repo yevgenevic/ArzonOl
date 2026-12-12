@@ -90,6 +90,8 @@ class SaveIntegrationIn(IntegrationInput):
     integration_type: Literal["api", "feed", "scraper"] = "api"
     sync_interval: int = Field(default=60, ge=5, le=1440)
     status: Literal["active", "paused", "error"] = "active"
+    # Параметры партнёрской ссылки: "ключ=значение&…", {click_id} — номер перехода
+    affiliate_params: str = Field(default="", max_length=500, pattern=r"^[A-Za-z0-9_.~{}=&%+-]*$")
 
 
 class TestIntegrationIn(IntegrationInput):

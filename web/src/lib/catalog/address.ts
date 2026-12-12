@@ -46,3 +46,11 @@ export function findByRef(ref: string, products: Product[]): Product | undefined
 	}
 	return best;
 }
+
+/* Переход в магазин идёт через сервер (/api/go): он записывает клик и добавляет
+   партнёрскую метку — на этих переходах сайт зарабатывает. Ссылка — только на
+   настоящий адрес магазина, заглушки демо-каталога («#demo») сюда не попадают */
+export const isShopURL = (url: string): boolean => /^https?:\/\/[^/\s]+/i.test(url);
+export type ClickSource = 'sheet' | 'page' | 'buy' | 'compare';
+export const goPath = (productId: string, platform: string, src: ClickSource): string =>
+	`/api/go/${encodeURIComponent(productId)}/${encodeURIComponent(platform)}?src=${src}`;

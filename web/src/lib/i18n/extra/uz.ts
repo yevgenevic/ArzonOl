@@ -49,5 +49,7 @@ export default {
 	"aiChat.best": "eng arzon taklif",
 	"aiChat.save": "tejam",
 	"aiChat.delivery": "yetkazish",
-	"aiChat.allTime": "Bu mahsulotdagi hozirgi eng past narx."
+	"aiChat.allTime": "Bu mahsulotdagi hozirgi eng past narx.",
+	// Главная кнопка окна товара: переход в самый дешёвый магазин
+	"sheet.buyAt": "{shop}da sotib olish"
 } satisfies Dict;

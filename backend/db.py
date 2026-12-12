@@ -142,6 +142,19 @@ CREATE TABLE IF NOT EXISTS product_views (
     created_at TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Переходы в магазин по нашей ссылке: по ним сверяются выплаты с партнёрами
+CREATE TABLE IF NOT EXISTS outbound_clicks (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id  TEXT    NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    platform_id TEXT    NOT NULL REFERENCES platforms(id) ON DELETE CASCADE,
+    user_id     INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    price       INTEGER,
+    source      TEXT    NOT NULL DEFAULT '',
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_clicks_date ON outbound_clicks(created_at);
+CREATE INDEX IF NOT EXISTS idx_clicks_platform ON outbound_clicks(platform_id, created_at);
+
 CREATE TABLE IF NOT EXISTS sync_logs (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     platform_id   TEXT NOT NULL REFERENCES platforms(id) ON DELETE CASCADE,
@@ -185,6 +198,8 @@ MIGRATIONS = [
     ("platforms", "sync_interval", "INTEGER NOT NULL DEFAULT 60"),
     ("platforms", "last_sync_at", "TEXT"),
     ("platforms", "status", "TEXT NOT NULL DEFAULT 'active'"),
+    # Параметры партнёрской ссылки из договора, например "ref=arzonol&sub={click_id}"
+    ("platforms", "affiliate_params", "TEXT NOT NULL DEFAULT ''"),
 ]
 
 

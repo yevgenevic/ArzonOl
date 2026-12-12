@@ -106,3 +106,54 @@ a.rail__link {
 	margin-right: 4px;
 	color: var(--color-shop-violet);
 }
+
+/* Главная кнопка окна товара — переход в самый дешёвый магазин (на нём сайт
+   зарабатывает). Сравнение рядом становится значком того же размера, что 🔔 и ♡ */
+.sheet__actions.has-buy .sheet__buy {
+	flex: 1 1 auto;
+	min-width: 0;
+	text-decoration: none;
+}
+.sheet__buy {
+	justify-content: space-between;
+}
+/* Магазин мелко сверху, цена крупно снизу: в одну строку цена обрезалась */
+.sheet__buy-text {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+	line-height: 1.15;
+}
+.sheet__buy-shop,
+.sheet__buy-price {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.sheet__buy-shop {
+	font-size: 12px;
+	font-weight: 500;
+	opacity: 0.85;
+}
+.sheet__buy-price {
+	font-size: 16px;
+	font-weight: 700;
+}
+.sheet__buy > svg {
+	flex: none;
+	width: 16px;
+	height: 16px;
+}
+.sheet__actions.has-buy #sheet-compare.is-active {
+	border-color: var(--color-ink-black);
+	color: var(--color-ink-black);
+}
+/* Рядом с покупкой значки узкие, иначе на подпись с ценой не хватает места */
+.sheet__actions.has-buy .btn--ghost {
+	flex: none;
+	width: 48px;
+	padding: 0;
+	justify-content: center;
+}

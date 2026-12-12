@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { safeURL } from '#lib/api.ts';
+	import { goPath, isShopURL } from '#lib/catalog/address.ts';
 	import { bestOffer, deliveryDays, savings } from '#lib/catalog/prices.ts';
 	import { offersView, galleryImages } from '#lib/catalog/product.ts';
 	import { dialogs } from '#lib/state/dialogs.svelte.ts';
@@ -43,6 +43,10 @@
 	);
 	const platformOf = (id: string) => catalog.refs.platforms.find((p) => p.id === id) ?? { id, name: id, color: '#787574' };
 	const inCompare = $derived(session.compare.has(product.id));
+	const src = $derived(onClose ? 'sheet' : 'page');
+	/* Главная кнопка — купить у самого дешёвого магазина: на этом переходе
+	   сайт зарабатывает. Есть только у открытых цен с настоящей ссылкой */
+	const buy = $derived(catalog.unlocked && best?.inStock && isShopURL(best.url) ? best : null);
 	const tracked = $derived(session.favorites.has(product.id));
 
 	// Помощник отвечает об открытом товаре
@@ -146,10 +150,10 @@
 							<div class="offer-row__action">
 								{#if !o.inStock}
 									<button class="offer-row__btn is-disabled" type="button" disabled>{t('sheet.visit')}</button>
-								{:else if o.url.startsWith('#')}
+								{:else if !isShopURL(o.url)}
 									<button class="offer-row__btn" type="button" disabled><span class="offer-row__btn-full">{t('demo.offer')}</span><span class="offer-row__btn-short">{t('demo.offerShort')}</span></button>
 								{:else}
-									<a class="offer-row__btn" href={safeURL(o.url)} target="_blank" rel="noopener noreferrer">{t('sheet.visit')}<svg><use href="#i-external" /></svg></a>
+									<a class="offer-row__btn" href={goPath(product.id, o.platform, src)} target="_blank" rel="sponsored nofollow noopener">{t('sheet.visit')}<svg><use href="#i-external" /></svg></a>
 								{/if}
 							</div>
 						</div>
@@ -184,11 +188,23 @@
 		<p class="sheet__disclaimer">{t('sheet.disclaimer')}</p>
 	</div>
 
-	<div class="sheet__actions">
-		<button class={['btn btn--primary', inCompare && 'is-active']} type="button" id="sheet-compare" onclick={compare}>
-			<Icon name="compare" />
-			<span id="sheet-compare-label">{t(inCompare ? 'sheet.compareRemove' : 'sheet.compareAdd')}</span>
-		</button>
+	<div class={['sheet__actions', buy && 'has-buy']}>
+		{#if buy}
+			<a class="btn btn--primary sheet__buy" id="sheet-buy" href={goPath(product.id, buy.platform, 'buy')} target="_blank" rel="sponsored nofollow noopener">
+				<span class="sheet__buy-text">
+					<span class="sheet__buy-shop">{fill('sheet.buyAt', { shop: platformOf(buy.platform).name })}</span>
+					<span class="sheet__buy-price">{money(buy.price)}</span>
+				</span>
+				<svg><use href="#i-external" /></svg>
+			</a>
+			<!-- Сравнение уступает место покупке и становится значком -->
+			<button class={['btn btn--ghost', inCompare && 'is-active']} type="button" id="sheet-compare" title={t(inCompare ? 'sheet.compareRemove' : 'sheet.compareAdd')} aria-label={t(inCompare ? 'sheet.compareRemove' : 'sheet.compareAdd')} aria-pressed={inCompare} onclick={compare}><Icon name="compare" /></button>
+		{:else}
+			<button class={['btn btn--primary', inCompare && 'is-active']} type="button" id="sheet-compare" onclick={compare}>
+				<Icon name="compare" />
+				<span id="sheet-compare-label">{t(inCompare ? 'sheet.compareRemove' : 'sheet.compareAdd')}</span>
+			</button>
+		{/if}
 		<button class="btn btn--ghost" type="button" id="sheet-alert-btn" title={t('alert.btn')} aria-label={t('alert.btn')} onclick={alert}><Icon name="bell" /></button>
 		<button class={['btn btn--ghost', tracked && 'is-on']} type="button" id="sheet-fav" title={t('sheet.trackPrice')} aria-label={t('sheet.trackPrice')} aria-pressed={tracked} onclick={fav}><Icon name="heart" /></button>
 	</div>
