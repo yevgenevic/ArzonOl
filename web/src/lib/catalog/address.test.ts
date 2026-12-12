@@ -8,6 +8,7 @@ test('slug is the title in latin letters', () => {
 	expect(productSlug('Corner Sofa "Milan"')).toBe('corner-sofa-milan');
 	expect(productSlug('Ўзбек қўғирчоқ')).toBe('ozbek-qogirchoq');
 	expect(productSlug('Café Crème 2.0')).toBe('cafe-creme-2-0');
+	expect(productSlug('Oʻzbek')).toBe('ozbek');
 });
 test('strange titles', () => {
 	expect(productSlug('')).toBe('');

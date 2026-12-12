@@ -10,5 +10,10 @@ export default {
 	"meta.search.title": "Search: {q} | ArzonOL",
 	"notFound.title": "Page not found",
 	"notFound.text": "This page does not exist. The link may be outdated.",
-	"notFound.home": "Go to home page"
+	"notFound.home": "Go to home page",
+	"gate.allTitle": "All store prices after sign-in",
+	"gate.allText": "Above is the lowest price. Sign in to see prices from all eight marketplaces, delivery times, and to track price drops.",
+	"meta.product.title": "{name} — prices in Uzbekistan | ArzonOL",
+	"meta.product.description": "{brand} {name}: from {price} across {n} offers on Uzbek marketplaces. Compare prices on ArzonOL.",
+	"meta.product.descriptionNoPrice": "{brand} {name}: compare Uzbek marketplace prices on ArzonOL."
 } satisfies Dict;

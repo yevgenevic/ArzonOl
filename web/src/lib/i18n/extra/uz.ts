@@ -10,5 +10,10 @@ export default {
 	"meta.search.title": "Qidiruv: {q} | ArzonOL",
 	"notFound.title": "Sahifa topilmadi",
 	"notFound.text": "Bunday sahifa yo‘q. Havola eskirgan bo‘lishi mumkin.",
-	"notFound.home": "Bosh sahifaga"
+	"notFound.home": "Bosh sahifaga",
+	"gate.allTitle": "Do‘konlar bo‘yicha barcha narxlar — kirgandan keyin",
+	"gate.allText": "Yuqorida — eng past narx. Sakkizta marketpleysning barcha narxlarini, yetkazib berish muddatlarini ko‘rish va narx pasayishini kuzatish uchun kiring.",
+	"meta.product.title": "{name} — O‘zbekistondagi narxlar | ArzonOL",
+	"meta.product.description": "{brand} {name}: O‘zbekiston marketpleyslarida {n} ta taklif, {price} dan. Narxlarni ArzonOL’da solishtiring.",
+	"meta.product.descriptionNoPrice": "{brand} {name}: O‘zbekiston marketpleyslari narxlarini ArzonOL’da solishtiring."
 } satisfies Dict;
