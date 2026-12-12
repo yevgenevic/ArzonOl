@@ -5,8 +5,8 @@ const OLD = 'http://127.0.0.1:8100/';
    из font-family их имя убирается, остальное сравнивается как есть */
 const STYLE = ['font-family', 'font-size', 'font-weight', 'line-height', 'color', 'background-color', 'border-radius',
 	'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'text-decoration-line'];
-// Цена и гейт изменены по замыслу (гость), название — шрифтом витрины, как на странице товара: их не сверяем
-const SAME = ['#sheet', '#sheet .sheet__photo', '#sheet .sheet__thumbs', '#sheet .sheet__brand', '#sheet .sheet__rating',
+// Цена и гейт изменены по замыслу (гость), название — шрифтом витрины, как на странице товара, рейтинг — без средней точки: их не сверяем
+const SAME = ['#sheet', '#sheet .sheet__photo', '#sheet .sheet__thumbs', '#sheet .sheet__brand',
 	'#sheet .sheet__offers-heading', '#sheet .offer-row--skeleton >> nth=0', '#sheet .sheet__actions', '#sheet .sheet__close',
 	'#sheet .sheet__ai-section', '#sheet .sheet__ai-toggle', '#sheet .sheet__footer', '#ai-assistant-toggle'];
 // Тело окна у гостя на несколько пикселей выше (другой гейт), поэтому окно сверяется только по ширине

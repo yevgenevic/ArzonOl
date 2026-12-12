@@ -50,7 +50,7 @@
 					<span class="catalog-drawer__item-icon"><Icon name={c.glyph} /></span>
 					<div class="catalog-drawer__item-info">
 						<span class="catalog-drawer__item-name">{tr(c.label)}</span>
-						<span class="catalog-drawer__item-meta">{count} {plural('count', count)} · {tr(c.hint)}</span>
+						<span class="catalog-drawer__item-meta"><span>{count} {plural('count', count)}</span><span>{tr(c.hint)}</span></span>
 					</div>
 					<svg class="catalog-drawer__item-arrow" aria-hidden="true"><use href="#i-chevron-right" /></svg>
 				</a>

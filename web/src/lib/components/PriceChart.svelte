@@ -23,7 +23,7 @@
 		history.length < 2
 			? ''
 			: trend.isDrop && pct > 0
-				? `${t('chart.trendDown')} ${pct}%` + (trend.isAllTimeLow ? ` · ${t('chart.bestTime')}` : '')
+				? `${t('chart.trendDown')} ${pct}%` + (trend.isAllTimeLow ? `. ${t('chart.bestTime')}` : '')
 				: !trend.isDrop && pct > 0
 					? `${t('chart.trendUp')} ${pct}%`
 					: trend.isAllTimeLow

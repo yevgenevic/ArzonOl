@@ -60,5 +60,7 @@ export default {
 	"card.noReviews": "Sharhlar yo‘q",
 	// Стрелки лент: старая витрина подписывала их «Очистить» и «Найти»
 	"scroller.prev": "Orqaga aylantirish",
-	"scroller.next": "Oldinga aylantirish"
+	"scroller.next": "Oldinga aylantirish",
+	// Подвал: вместо «Политика · Условия · Демо-версия» — этих документов ещё нет
+	"footer.demo": "Demo-versiya"
 } satisfies Dict;
