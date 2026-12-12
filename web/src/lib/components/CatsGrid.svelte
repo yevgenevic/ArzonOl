@@ -8,7 +8,8 @@
 	const catalog = useCatalog();
 </script>
 
-<!-- Три категории: точка входа в каталог -->
+<!-- Три категории: точка входа в каталог. Указатель строками: название крупно,
+     сколько товаров и что внутри — справа -->
 <section class="cats" id="cats" aria-labelledby="cats-title">
 	<div class="cats__head">
 		<h2 class="cats__title" id="cats-title">{t('cats.title')}</h2>
@@ -21,7 +22,7 @@
 				<span class="cat__blob" aria-hidden="true"></span>
 				<span class="cat__icon"><Icon name={c.glyph} /></span>
 				<span class="cat__name">{tr(c.label)}</span>
-				<span class="cat__meta">{count} {plural('count', count)} · {tr(c.hint)}</span>
+				<span class="cat__meta"><span class="cat__count">{count} {plural('count', count)}</span><span class="cat__hint">{tr(c.hint)}</span></span>
 			</a>
 		{/each}
 	</div>
