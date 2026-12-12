@@ -52,10 +52,6 @@ export function homeSections(products: Product[], categories: Category[], filter
 	});
 }
 
-export function bestsellers(products: Product[], filters: ViewFilters): Product[] {
-	return sortAndFilter(products, filters).slice(0, 8);
-}
-
 /* «Созвездие» над заголовком; товара может не оказаться в каталоге */
 export function constellation(products: Product[]): { product: Product; kind: 'bare' | 'card'; w: number }[] {
 	return CONSTELLATION.flatMap(({ id, kind, w }) => {

@@ -273,13 +273,10 @@
 		margin-bottom: var(--spacing-48);
 	}
 
-	/* Лучшие цены — отдельная полка: своя линейка и шаг больше, чем между
-	   лентами категорий */
+	/* Последняя лента отделена от блока площадок воздухом. Отдельной полки
+	   «Популярные» с линейкой больше нет */
 	#sections > .section:last-child {
-		margin-top: var(--spacing-64);
 		margin-bottom: calc(var(--spacing-48) * 2);
-		padding-top: var(--spacing-32);
-		border-top: 2px solid var(--cx-ink);
 	}
 
 	.section__title {

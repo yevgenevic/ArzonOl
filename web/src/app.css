@@ -234,6 +234,49 @@ a.rail__link {
 	justify-content: center;
 }
 
+/* Карточка товара плоская: без рамки, тени и подложки. Фото со своим скруглением
+   стоит прямо на странице, под ним бренд, название и цена во всю ширину фото.
+   Так карточки на главной, в категории и под товаром не нарезают страницу
+   на одинаковые плашки — как уже сделано на странице товара */
+.card {
+	background: transparent;
+	border: 0;
+	border-radius: var(--radius-2xl-2);
+	box-shadow: none;
+	overflow: visible;
+}
+
+.card__media {
+	margin: 0;
+}
+
+.card__body {
+	padding: var(--spacing-12) 0 0;
+}
+
+.card .tag {
+	margin-inline: 0;
+	margin-bottom: 0;
+}
+
+/* Без рамок карточки держатся на воздухе: ряды сетки разводим шире колонок */
+.grid {
+	row-gap: var(--spacing-40);
+}
+
+/* Наведение: раньше рамка темнела, теперь рамки нет — подчёркиваем название */
+@media (hover: hover) and (pointer: fine) {
+	.card:hover .card__title {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+}
+
+/* Подвал без колонок ссылок-заглушек: знак и описание, строка не шире текста */
+footer.footer .footer__inner {
+	grid-template-columns: minmax(0, 36rem);
+}
+
 /* Рейтинг: оценка и число отзывов — два куска с промежутком, без средней точки */
 .sheet__rating-value {
 	font-weight: 600;

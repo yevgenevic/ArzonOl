@@ -12,7 +12,7 @@
 	import Icon from './Icon.svelte';
 	import Stars from './Stars.svelte';
 
-	let { product, rank }: { product: Product; rank?: number } = $props();
+	let { product }: { product: Product } = $props();
 
 	const i18n = useI18n();
 	const { t, tr, fill } = i18n;
@@ -59,7 +59,6 @@
 <!-- Разметка — cardHTML и tagHTML старой витрины. Открытие товара — ссылка: обычный
      клик открывает окно, Ctrl/Cmd/колесо — страницу товара в новой вкладке -->
 <div class="card" data-id={product.id}>
-	{#if rank}<span class="card__rank" aria-hidden="true">{rank}</span>{/if}
 	<button class={['fav', on && 'is-on']} type="button" data-fav={product.id} aria-label={t('sheet.trackPrice')} aria-pressed={on} onclick={fav}><Icon name="heart" /></button>
 	<a class="card__open" href={productPath(product, i18n.lang)} data-open={product.id} onclick={open}>
 		<div class="card__media"><img src={product.image} alt="{product.brand} — {title}" loading="lazy" /></div>
