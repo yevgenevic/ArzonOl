@@ -57,5 +57,8 @@ export default {
 	"product.specs": "Specifications",
 	"product.similar": "Similar products",
 	// Карточка: короткая подпись вместо пустых звёзд, когда отзывов нет
-	"card.noReviews": "No reviews"
+	"card.noReviews": "No reviews",
+	// Стрелки лент: старая витрина подписывала их «Очистить» и «Найти»
+	"scroller.prev": "Scroll back",
+	"scroller.next": "Scroll forward"
 } satisfies Dict;

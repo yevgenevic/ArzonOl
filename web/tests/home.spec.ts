@@ -58,6 +58,8 @@ test('scroller arrows move the rail', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.goto('/ru');
 	const scroller = page.locator('#sections .scroller').first();
+	await expect(scroller.locator('[data-scroll="-1"]')).toHaveAccessibleName('Прокрутить назад');
+	await expect(scroller.locator('[data-scroll="1"]')).toHaveAccessibleName('Прокрутить вперёд');
 	await expect(scroller.locator('[data-scroll="-1"]')).toBeDisabled();
 	await scroller.locator('[data-scroll="1"]').click();
 	await expect.poll(() => scroller.locator('.scroller__track').evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
