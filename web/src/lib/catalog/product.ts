@@ -2,11 +2,11 @@ import type { Product } from '../types.ts';
 import { offersCount } from './prices.ts';
 
 /* Строки предложений в окне товара. Гостю цены магазинов не приходят —
-   только число закрытых строк; этап 3 добавит { kind: 'open'; rows: ... } */
-export type OffersView = { kind: 'empty' } | { kind: 'locked'; count: number };
+   только число закрытых строк; вошедшему — сами предложения */
+export type OffersView = { kind: 'empty' } | { kind: 'locked'; count: number } | { kind: 'open' };
 
 export function offersView(product: Product, unlocked: boolean): OffersView {
-	void unlocked; // вошедшего пользователя обслуживает этап 3
+	if (unlocked) return product.offers.length ? { kind: 'open' } : { kind: 'empty' };
 	const count = offersCount(product);
 	return count > 0 ? { kind: 'locked', count } : { kind: 'empty' };
 }

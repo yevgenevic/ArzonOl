@@ -72,3 +72,16 @@ a.card__open {
 	color: inherit;
 	text-decoration: none;
 }
+
+/* Вошедший не видит приглашения войти даже на мгновение: пока проверяется
+   сессия, на месте закрытых цен остаются заглушки */
+html.is-member-pending .offers-gate {
+	visibility: hidden;
+}
+
+/* Избранное, кабинет и аватар — ссылки (были кнопками): вид тот же */
+a.topnav__btn,
+a.topnav__user,
+a.rail__link {
+	text-decoration: none;
+}

@@ -1,5 +1,6 @@
 import { effectiveSort, type SortKey, type ViewFilters } from '../catalog/view.ts';
 import { readStored, writeStored } from '../storage.ts';
+import { session } from './session.svelte.ts';
 
 /* Сортировка и быстрые фильтры каталога. Сортировка запоминается в браузере
    (ключ старой витрины), «в наличии» и площадка живут, пока открыта вкладка,
@@ -9,8 +10,8 @@ let saved = $state<unknown>('priceAsc');
 let inStockOnly = $state(false);
 let platform = $state<string | null>(null);
 
-/* Страница с сервера гостевая; открытые цены появятся на этапе 3 */
-const sort = $derived(effectiveSort(saved, false));
+/* «Макс. скидка» доступна только с открытыми ценами */
+const sort = $derived(effectiveSort(saved, session.unlocked));
 const value = $derived<ViewFilters>({ sort, inStockOnly, platform });
 
 export const filters = {

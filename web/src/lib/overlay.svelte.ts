@@ -32,6 +32,21 @@ const BACKGROUND = ['.shell', '.topnav'];
 const setBackgroundInert = (on: boolean) =>
 	BACKGROUND.forEach((selector) => document.querySelector(selector)?.toggleAttribute('inert', on));
 
+/* Окна бывают друг над другом (подписка на цену поверх товара): клавиши
+   слушает только верхнее, фон и прокрутка освобождаются, когда закрыто последнее */
+const stack: object[] = [];
+const scrollLocks = new Set<object>();
+const top = () => stack[stack.length - 1];
+function release(id: object) {
+	const i = stack.indexOf(id);
+	if (i >= 0) stack.splice(i, 1);
+	setBackgroundInert(stack.length > 0);
+}
+function unlockScroll(id: object) {
+	scrollLocks.delete(id);
+	if (!scrollLocks.size) document.body.classList.remove('no-scroll');
+}
+
 export interface Overlay {
 	/* Окно на экране, включая время ухода */
 	readonly open: boolean;
@@ -43,7 +58,9 @@ export interface Overlay {
 }
 
 /* onEscape — своя реакция на Esc (окно товара закрывается через историю) */
-export function createOverlay(options: { lockScroll?: boolean; onEscape?: () => void } = {}): Overlay {
+/* panel — выдвижная панель (.drawer): видимость ведёт сам класс is-open,
+   атрибут hidden не ставится, класс меняется сразу */
+export function createOverlay(options: { lockScroll?: boolean; onEscape?: () => void; panel?: boolean } = {}): Overlay {
 	let node: HTMLElement | undefined;
 	let open = $state(false);
 	let active = false; // открыто и не уходит
@@ -51,9 +68,10 @@ export function createOverlay(options: { lockScroll?: boolean; onEscape?: () => 
 	let closeTimer: ReturnType<typeof setTimeout> | undefined;
 	let openFrame = 0;
 	let focusFrame = 0;
+	const id = {};
 
 	function onkeydown(e: KeyboardEvent) {
-		if (!node || !active) return;
+		if (!node || !active || top() !== id) return;
 		if (e.key === 'Escape') {
 			e.preventDefault();
 			if (options.onEscape) options.onEscape();
@@ -81,18 +99,27 @@ export function createOverlay(options: { lockScroll?: boolean; onEscape?: () => 
 		clearTimeout(closeTimer);
 		cancelAnimationFrame(openFrame);
 		delete overlay.dataset.closing;
-		overlay.hidden = false;
-		// Закрытое состояние должно успеть посчитаться, иначе снятие hidden и
-		// is-open попадут в один пересчёт стилей и окно появится без перехода
-		void overlay.offsetWidth;
-		openFrame = requestAnimationFrame(() => {
-			if (!overlay.hidden) overlay.classList.add('is-open');
-		});
+		if (options.panel) {
+			overlay.classList.add('is-open');
+			overlay.setAttribute('aria-hidden', 'false');
+		} else {
+			overlay.hidden = false;
+			// Закрытое состояние должно успеть посчитаться, иначе снятие hidden и
+			// is-open попадут в один пересчёт стилей и окно появится без перехода
+			void overlay.offsetWidth;
+			openFrame = requestAnimationFrame(() => {
+				if (!overlay.hidden) overlay.classList.add('is-open');
+			});
+		}
 
 		active = true;
 		open = true;
 		trigger = from ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
-		if (options.lockScroll) document.body.classList.add('no-scroll');
+		if (options.lockScroll) {
+			scrollLocks.add(id);
+			document.body.classList.add('no-scroll');
+		}
+		stack.push(id);
 		setBackgroundInert(true);
 		addEventListener('keydown', onkeydown);
 
@@ -117,19 +144,20 @@ export function createOverlay(options: { lockScroll?: boolean; onEscape?: () => 
 		cancelAnimationFrame(focusFrame);
 		clearTimeout(closeTimer);
 		removeEventListener('keydown', onkeydown);
-		setBackgroundInert(false);
+		release(id);
 		trigger?.focus();
 		trigger = null;
 
 		overlay.dataset.closing = 'true';
 		overlay.classList.remove('is-open');
+		if (options.panel) overlay.setAttribute('aria-hidden', 'true');
 		// +20 мс — таймер не обгоняет последний кадр перехода
 		closeTimer = setTimeout(() => {
 			if (active) return;
-			overlay.hidden = true;
+			if (!options.panel) overlay.hidden = true;
 			delete overlay.dataset.closing;
 			open = false;
-			if (options.lockScroll) document.body.classList.remove('no-scroll');
+			if (options.lockScroll) unlockScroll(id);
 		}, exitDuration(overlay) + 20);
 	}
 

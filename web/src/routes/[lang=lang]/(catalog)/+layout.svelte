@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ControlsBar from '#lib/components/ControlsBar.svelte';
 	import Hero from '#lib/components/Hero.svelte';
+	import Notifications from '#lib/components/Notifications.svelte';
 	import Partners from '#lib/components/Partners.svelte';
 	import type { LayoutProps } from './$types';
 
@@ -14,6 +15,7 @@
 
 <div class="page">
 	<ControlsBar />
+	<Notifications />
 	{@render children()}
 </div>
 
