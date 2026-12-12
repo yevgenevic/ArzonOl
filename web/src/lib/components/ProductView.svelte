@@ -6,7 +6,7 @@
 	import { region } from '#lib/state/region.svelte.ts';
 	import { session } from '#lib/state/session.svelte.ts';
 	import { toast } from '#lib/state/toast.svelte.ts';
-	import PriceChart from './PriceChart.svelte';
+	import Lazy from './Lazy.svelte';
 	import SheetAi from './SheetAi.svelte';
 	import { assistant } from '#lib/state/assistant.svelte.ts';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
@@ -84,7 +84,7 @@
 	<!-- График истории цен — только вошедшему -->
 	<div class="sheet__chart-box" id="sheet-chart-box" hidden={!catalog.unlocked}>
 		{#if catalog.unlocked}
-			<PriceChart {product} />
+			<Lazy load={() => import('./PriceChart.svelte')} when={catalog.unlocked} props={{ product }} />
 		{:else}
 			<div class="sheet__chart-header">
 				<div class="sheet__chart-title-wrap">
