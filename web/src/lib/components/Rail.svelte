@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
+	import { dialogs } from '#lib/state/dialogs.svelte.ts';
+	import { session } from '#lib/state/session.svelte.ts';
 	import Icon from './Icon.svelte';
 
 	/* Окно каталога живёт в макете: панель только просит его открыть */
@@ -11,6 +13,15 @@
 	const home = $derived(`/${i18n.lang}`);
 	const path = $derived(page.url.pathname);
 	const inCategory = $derived(path.startsWith(home + '/category/'));
+	const inFavorites = $derived(path === home + '/favorites');
+	const inCabinet = $derived(path === home + '/cabinet');
+
+	/* Кабинет — только вошедшему: гостю — окно входа */
+	function account(e: MouseEvent) {
+		if (session.user) return;
+		e.preventDefault();
+		dialogs.openAuth('login', e);
+	}
 </script>
 
 <!-- Нижний бар — только на телефоне (5 вкладок) -->
@@ -23,18 +34,18 @@
 		<Icon name="grid" />
 		<span>{t('nav.catalog')}</span>
 	</button>
-	<button class="rail__link" type="button" data-nav="favorites">
+	<a class={['rail__link', inFavorites && 'is-active']} href="{home}/favorites" data-nav="favorites" aria-current={inFavorites ? 'page' : undefined}>
 		<Icon name="heart" />
 		<span>{t('nav.favorites')}</span>
-		<span class="rail__badge" id="rail-badge-fav" hidden>0</span>
-	</button>
-	<button class="rail__link" type="button" data-open-compare>
+		<span class="rail__badge" id="rail-badge-fav" hidden={!session.favorites.size}>{session.favorites.size}</span>
+	</a>
+	<button class="rail__link" type="button" data-open-compare onclick={(e) => dialogs.openDrawer(e)}>
 		<Icon name="compare" />
 		<span>{t('nav.compare')}</span>
-		<span class="rail__badge" id="rail-badge-compare" hidden>0</span>
+		<span class="rail__badge" id="rail-badge-compare" hidden={!session.compare.size}>{session.compare.size}</span>
 	</button>
-	<button class="rail__link" type="button" data-nav="account">
+	<a class={['rail__link', inCabinet && 'is-active']} href="{home}/cabinet" data-nav="account" aria-current={inCabinet ? 'page' : undefined} onclick={account}>
 		<Icon name="user" />
 		<span>{t('nav.account')}</span>
-	</button>
+	</a>
 </nav>

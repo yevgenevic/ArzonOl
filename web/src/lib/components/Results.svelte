@@ -10,7 +10,28 @@
 
 	/* found — найденное до быстрых фильтров: по нему видно, пусто из-за запроса
 	   или из-за фильтров. Разметка и правила — applyView и renderResults старой витрины */
-	let { title, fullTitle = title, found }: { title: string; fullTitle?: string; found: Product[] } = $props();
+	/* emptyText — свой текст пустого списка; onClear — кнопка «Очистить» (Мои цены) */
+	let {
+		title,
+		fullTitle = title,
+		found,
+		emptyText,
+		onClear
+	}: { title: string; fullTitle?: string; found: Product[]; emptyText?: string; onClear?: () => void } = $props();
+
+	/* Очистка — в два нажатия: первое спрашивает, второе удаляет */
+	let armed = $state(false);
+	let armTimer: ReturnType<typeof setTimeout> | undefined;
+	function clear() {
+		if (!armed) {
+			armed = true;
+			armTimer = setTimeout(() => (armed = false), 4000);
+			return;
+		}
+		clearTimeout(armTimer);
+		armed = false;
+		onClear?.();
+	}
 
 	const i18n = useI18n();
 	const { t, plural } = i18n;
@@ -53,9 +74,9 @@
 			<span>{t('results.reset')}</span>
 		</a>
 		<span class="section__count" id="results-count">{items.length} {plural('count', items.length)}</span>
-		<button class="section__clear" type="button" id="results-clear" hidden>
+		<button class={['section__clear', armed && 'is-armed']} type="button" id="results-clear" hidden={!onClear || !found.length} onclick={clear}>
 			<Icon name="trash" />
-			<span>{t('favorites.clear')}</span>
+			<span>{armed ? i18n.fill('favorites.clearConfirm', { n: found.length }) : t('favorites.clear')}</span>
 		</button>
 	</div>
 	<div class="grid" id="results-grid">
@@ -69,7 +90,7 @@
 					<button class="btn btn--ghost" type="button" data-reset-filters onclick={resetFilters}>{t('empty.resetFilters')}</button>
 				</div>
 			{:else}
-				<p class="empty" style="grid-column:1/-1">{t('empty.search')}</p>
+				<p class="empty" style="grid-column:1/-1">{emptyText ?? t('empty.search')}</p>
 			{/if}
 		{/each}
 	</div>

@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
+	import { firstGrapheme } from '#lib/catalog/card.ts';
+	import { dialogs } from '#lib/state/dialogs.svelte.ts';
 	import { searchBox } from '#lib/state/search.svelte.ts';
+	import { session } from '#lib/state/session.svelte.ts';
 	import type { CatalogRefs } from '#lib/types.ts';
 	import LangSwitch from './LangSwitch.svelte';
 	import RegionSelect from './RegionSelect.svelte';
@@ -14,6 +17,12 @@
 	const { t, tr } = i18n;
 	const home = $derived(`/${i18n.lang}`);
 	const path = $derived(page.url.pathname);
+	const user = $derived(session.user);
+	// Буква для аватара; эмодзи или знак — иконка человека
+	const letter = $derived.by(() => {
+		const first = firstGrapheme(user?.name || user?.email || '');
+		return /^[\p{L}\p{N}]/u.test(first) ? first.toLocaleUpperCase() : '';
+	});
 </script>
 
 <!-- Верхний навбар: зафиксирован вверху страницы -->
@@ -41,21 +50,28 @@
 			<RegionSelect regions={refs.regions} />
 			<ThemeToggle />
 
-			<button class="topnav__btn" type="button" data-nav="favorites" title={t('nav.favorites')} aria-label={t('nav.favorites')}>
+			<a class="topnav__btn" href="{home}/favorites" data-nav="favorites" title={t('nav.favorites')} aria-label={t('nav.favorites')}>
 				<svg><use href="#i-heart" /></svg>
-				<span class="topnav__badge" id="badge-fav" hidden>0</span>
-			</button>
-			<button class="topnav__btn" type="button" data-open-compare title={t('nav.compare')} aria-label={t('nav.compare')}>
+				<span class="topnav__badge" id="badge-fav" hidden={!session.favorites.size}>{session.favorites.size}</span>
+			</a>
+			<button class="topnav__btn" type="button" data-open-compare title={t('nav.compare')} aria-label={t('nav.compare')} onclick={(e) => dialogs.openDrawer(e)}>
 				<svg><use href="#i-compare" /></svg>
-				<span class="topnav__badge" id="badge-compare" hidden>0</span>
+				<span class="topnav__badge" id="badge-compare" hidden={!session.compare.size}>{session.compare.size}</span>
 			</button>
 			<LangSwitch />
 
 			<!-- Вход: на сервере страница всегда гостевая -->
 			<div class="topnav__auth" id="auth-actions">
-				<button class="topnav__btn" type="button" data-auth="login" title={t('nav.account')} aria-label={t('nav.account')}>
-					<svg><use href="#i-user" /></svg>
-				</button>
+				{#if user}
+					<a class="topnav__user" id="user-menu-btn" href="{home}/cabinet" title={user.email}>
+						<span class="topnav__user-avatar">{#if letter}{letter}{:else}<svg aria-hidden="true"><use href="#i-user" /></svg>{/if}</span>
+						<span class="topnav__user-name">{user.name || user.email.split('@')[0]}</span>
+					</a>
+				{:else}
+					<button class="topnav__btn" type="button" data-auth="login" title={t('nav.account')} aria-label={t('nav.account')} onclick={(e) => dialogs.openAuth('login', e)}>
+						<svg><use href="#i-user" /></svg>
+					</button>
+				{/if}
 			</div>
 		</div>
 	</div>

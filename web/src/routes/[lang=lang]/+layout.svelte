@@ -1,7 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
+	import AlertModal from '#lib/components/AlertModal.svelte';
+	import AuthModal from '#lib/components/AuthModal.svelte';
 	import CatalogModal from '#lib/components/CatalogModal.svelte';
+	import CompareDrawer from '#lib/components/CompareDrawer.svelte';
+	import CompareModal from '#lib/components/CompareModal.svelte';
 	import CookieBanner from '#lib/components/CookieBanner.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import ProductSheet from '#lib/components/ProductSheet.svelte';
@@ -14,6 +18,9 @@
 	import { filters } from '#lib/state/filters.svelte.ts';
 	import { region } from '#lib/state/region.svelte.ts';
 	import { searchBox } from '#lib/state/search.svelte.ts';
+	import { session } from '#lib/state/session.svelte.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
+	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import { theme } from '#lib/state/theme.svelte.ts';
 	import type { LayoutProps } from './$types';
 
@@ -21,13 +28,19 @@
 
 	let catalogModal = $state<CatalogModal>();
 
-	provideCatalog(() => ({ refs: data.refs, products: data.products, unlocked: false }));
+	/* Сервер всегда отдаёт гостевой каталог; после входа его заменяют открытые
+	   цены, пришедшие ответом API в браузер */
+	provideCatalog(() => ({ refs: data.refs, products: session.products ?? data.products, unlocked: session.unlocked }));
+
+	const { t } = useI18n();
+	session.configure({ say: (key, error) => toast(t(key), { error }) });
 
 	// Сохранённые настройки читаются только в браузере: сервер рисует значения по умолчанию
 	onMount(() => {
 		theme.init();
 		region.init();
 		filters.init();
+		void session.init();
 		return installPhotoHandlers(document);
 	});
 
@@ -67,6 +80,10 @@
 <!-- Окна лежат вне .shell: пока окно открыто, она недоступна (inert) -->
 <CatalogModal bind:this={catalogModal} />
 <ProductSheet />
+<AlertModal />
+<CompareDrawer />
+<CompareModal />
+<AuthModal />
 
 <CookieBanner />
 <Toast />

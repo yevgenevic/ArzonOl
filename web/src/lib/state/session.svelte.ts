@@ -1,0 +1,368 @@
+import { SvelteSet } from 'svelte/reactivity';
+import { api } from '../api.ts';
+import { readStored, writeStored } from '../storage.ts';
+import type { Product } from '../types.ts';
+
+/* Сессия покупателя — перенос restoreSession, doAuth, logout, pullUserData,
+   toggleFav/syncFav, saveCompare/flushCompare и уведомлений из
+   frontend/assets/js/app.js. Сервер всегда рисует гостевую страницу: открытые
+   цены приходят только ответом API в браузер. Всё здесь работает только в
+   браузере; на сервере модуль ничего не читает и не меняет (init не вызывается). */
+
+export interface User {
+	id: number;
+	email: string;
+	name: string | null;
+	region: string;
+	lang: string;
+	isAdmin: boolean;
+}
+
+export interface Tracked {
+	product_id: string;
+	target_price: number | null;
+	contact?: string | null;
+}
+
+export interface Notification {
+	product_id: string;
+	target: number;
+	current: number;
+}
+
+/* Больше четырёх колонок таблица не вмещает, и сервер больше не примет */
+export const COMPARE_LIMIT = 4;
+const MEMBER_KEY = 'arzonol:member';
+const NOTIF_DISMISSED_KEY = 'arzonol:notif-dismissed';
+
+let user = $state<User | null>(null);
+/* Ждём ответа /me, а прошлый раз человек был вошедшим: вместо приглашения войти — заглушки */
+let pending = $state(false);
+/* init закончился: известно, вошёл человек или нет */
+let ready = $state(false);
+let products = $state.raw<Product[] | null>(null);
+let notifications = $state.raw<Notification[]>([]);
+const favorites = new SvelteSet<string>();
+const compare = new SvelteSet<string>();
+
+/* Сообщения о фоновых сбоях — переведённым тостом (подключает макет) */
+let say: (key: string, error?: boolean) => void = () => {};
+
+const ids = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []);
+
+function persist() {
+	writeStored('arzonol:favorites', [...favorites]);
+	writeStored('arzonol:compare', [...compare]);
+}
+
+function setMember(on: boolean) {
+	try {
+		if (on) localStorage.setItem(MEMBER_KEY, '1');
+		else localStorage.removeItem(MEMBER_KEY);
+	} catch {
+		/* приватный режим */
+	}
+}
+
+function replace(set: SvelteSet<string>, list: Iterable<string>) {
+	set.clear();
+	for (const id of list) set.add(id);
+}
+
+async function loadProducts() {
+	const data = await api<{ unlocked: boolean; products: Product[] }>('/api/products');
+	products = data.unlocked ? data.products : null;
+}
+
+/* Отслеживаемые и сравнение переезжают на сервер, как только человек вошёл */
+async function pullUserData() {
+	if (!user) return;
+	try {
+		const [{ tracked }, { compare: list }] = await Promise.all([
+			api<{ tracked: Tracked[] }>('/api/tracked'),
+			api<{ compare: string[] }>('/api/compare')
+		]);
+		// Отметки, которые ещё сохраняются, — свежее ответа: их не затираем
+		const next = new Set(tracked.map((r) => r.product_id));
+		for (const id of favSync.keys()) {
+			if (favorites.has(id)) next.add(id);
+			else next.delete(id);
+		}
+		replace(favorites, next);
+		compareConfirmed = [...list];
+		if (!compareSaving && !compareDirty) replace(compare, list);
+		persist();
+	} catch {
+		/* не критично для показа каталога */
+	}
+}
+
+/* ---------- Уведомления о достигнутой цене ---------- */
+
+const notifKey = (n: Notification) => `${n.product_id}:${n.target}`;
+
+async function checkNotifications() {
+	if (!user) return;
+	try {
+		const { notifications: list } = await api<{ notifications: Notification[] }>('/api/notifications');
+		// Закрытую плашку опрос раз в минуту не возвращает. Новая цель — новый ключ
+		const dismissed = new Set(ids(readStored([NOTIF_DISMISSED_KEY], [])));
+		if (user) notifications = list.filter((n) => !dismissed.has(notifKey(n)));
+	} catch {
+		/* не критично */
+	}
+}
+
+/* ---------- Отслеживание ---------- */
+
+/* Запросы по одному товару идут строго друг за другом, и на сервер уходит
+   последнее намерение. Ошибка — откат к тому, что сервер подтвердил */
+const favSync = new Map<string, { confirmed: boolean; done: Promise<void> }>();
+
+function syncFav(id: string, before: boolean): Promise<void> {
+	const running = favSync.get(id);
+	if (running) return running.done;
+	const sync = { confirmed: before, done: Promise.resolve() };
+	favSync.set(id, sync);
+	sync.done = (async () => {
+		try {
+			while (user && favorites.has(id) !== sync.confirmed) {
+				const want = favorites.has(id);
+				await (want
+					? api('/api/tracked', { method: 'POST', body: { product_id: id } })
+					: api(`/api/tracked/${encodeURIComponent(id)}`, { method: 'DELETE' }));
+				sync.confirmed = want;
+			}
+		} catch (err) {
+			console.error('Не удалось сохранить отслеживание:', err);
+			// После выхода откатывать нечего — данные пользователя уже стёрты
+			if (user) {
+				setFav(id, sync.confirmed);
+				say('toast.saveFailed', true);
+			}
+		} finally {
+			favSync.delete(id);
+		}
+	})();
+	return sync.done;
+}
+
+function setFav(id: string, on: boolean) {
+	if (on) favorites.add(id);
+	else favorites.delete(id);
+	persist();
+}
+
+/* ---------- Сравнение ---------- */
+
+/* PUT отправляет весь список: в полёте не больше одного запроса, изменения за
+   это время уходят следующим — побеждает последнее. Ошибка — откат */
+let compareConfirmed: string[] | null = null;
+let compareSaving = false;
+let compareDirty = false;
+
+function saveCompare() {
+	persist();
+	if (!user) return;
+	compareDirty = true;
+	if (!compareSaving) void flushCompare();
+}
+
+async function flushCompare() {
+	compareSaving = true;
+	try {
+		while (compareDirty && user) {
+			compareDirty = false;
+			const list = [...compare];
+			await api('/api/compare', { method: 'PUT', body: list });
+			compareConfirmed = list;
+		}
+	} catch (err) {
+		console.error('Не удалось сохранить сравнение:', err);
+		compareDirty = false;
+		if (user) {
+			if (compareConfirmed) {
+				replace(compare, compareConfirmed);
+				persist();
+			}
+			say('toast.saveFailed', true);
+		}
+	} finally {
+		compareSaving = false;
+	}
+}
+
+let unlockTimer: ReturnType<typeof setTimeout> | undefined;
+let pollTimer: ReturnType<typeof setInterval> | undefined;
+
+/* Цены открылись впервые: цена, выгода, график и предложения проявляются по
+   очереди (.is-unlocking в theme-tsennik.css). Только в момент входа */
+function playUnlock() {
+	const root = document.documentElement;
+	clearTimeout(unlockTimer);
+	root.classList.add('is-unlocking');
+	unlockTimer = setTimeout(() => root.classList.remove('is-unlocking'), 900);
+}
+
+function wipe() {
+	user = null;
+	products = null;
+	notifications = [];
+	favorites.clear();
+	compare.clear();
+	compareConfirmed = null;
+	persist();
+}
+
+export const session = {
+	get user(): User | null {
+		return user;
+	},
+	get unlocked(): boolean {
+		return products !== null;
+	},
+	get pending(): boolean {
+		return pending;
+	},
+	get ready(): boolean {
+		return ready;
+	},
+	get products(): Product[] | null {
+		return products;
+	},
+	get notifications(): Notification[] {
+		return notifications;
+	},
+	favorites,
+	compare,
+
+	configure(options: { say: (key: string, error?: boolean) => void }) {
+		say = options.say;
+	},
+
+	/* После монтирования макета: сохранённые списки, сессия, открытые цены */
+	async init(): Promise<void> {
+		try {
+			localStorage.removeItem('arzonol:token'); // старые сессии, читаемые скриптом, больше не нужны
+			pending = localStorage.getItem(MEMBER_KEY) === '1';
+		} catch {
+			/* хранилище закрыто */
+		}
+		replace(favorites, ids(readStored(['arzonol:favorites', 'bozor:favorites'], [])));
+		replace(compare, ids(readStored(['arzonol:compare', 'bozor:compare'], [])).slice(0, COMPARE_LIMIT));
+		try {
+			// Сначала каталог: цены открывает cookie, и гостю он отвечает 200.
+			// /me — только когда цены открыты: гостю 401 в консоль не нужен
+			await loadProducts();
+			if (products) {
+				const { user: me } = await api<{ user: User }>('/api/auth/me');
+				user = me;
+				setMember(true);
+				await pullUserData();
+				void checkNotifications();
+			} else {
+				setMember(false);
+			}
+		} catch (error) {
+			if ((error as { status?: number }).status === 401) {
+				setMember(false);
+				products = null;
+			}
+		} finally {
+			pending = false;
+			ready = true;
+			document.documentElement.classList.remove('is-member-pending');
+		}
+		clearInterval(pollTimer);
+		pollTimer = setInterval(() => {
+			if (!document.hidden) void checkNotifications();
+		}, 60000);
+	},
+
+	/* Ошибку бросает вызывающему: она показывается у формы */
+	async auth(mode: 'login' | 'register', payload: Record<string, string>): Promise<void> {
+		const { user: me } = await api<{ user: User }>(`/api/auth/${mode}`, { method: 'POST', body: payload });
+		user = me;
+		setMember(true);
+		const wasUnlocked = products !== null;
+		await loadProducts();
+		await pullUserData();
+		if (!wasUnlocked && products) playUnlock();
+		void checkNotifications();
+	},
+
+	async logout(): Promise<void> {
+		await api('/api/auth/logout', { method: 'POST' });
+		setMember(false);
+		wipe();
+	},
+
+	/* Сервер ответил 401 посреди работы: сессия кончилась */
+	expire() {
+		setMember(false);
+		wipe();
+	},
+
+	setUser(next: User) {
+		user = next;
+	},
+
+	/* Возвращает новое состояние. Гостю ♡ открывает вход — это решает вызывающий */
+	toggleFavorite(id: string): boolean {
+		const on = favorites.has(id);
+		setFav(id, !on);
+		void syncFav(id, on);
+		return !on;
+	},
+
+	/* Удаление из кабинета: промис — когда сервер принял или случился откат */
+	untrack(id: string): Promise<void> {
+		const before = favorites.has(id);
+		setFav(id, false);
+		return syncFav(id, before);
+	},
+
+	/* Подписка с целью: запись на сервере — сразу, ошибка — у формы */
+	async track(id: string, target: number | null, contact: string): Promise<void> {
+		await api('/api/tracked', { method: 'POST', body: { product_id: id, target_price: target, contact } });
+		setFav(id, true);
+		void checkNotifications();
+	},
+
+	clearFavorites(): void {
+		const list = [...favorites];
+		favorites.clear();
+		persist();
+		if (!user) return;
+		Promise.all(list.map((id) => api(`/api/tracked/${encodeURIComponent(id)}`, { method: 'DELETE' }))).catch(async (err) => {
+			console.error('Не удалось очистить отслеживание:', err);
+			if (!user) return;
+			// Часть удалений могла пройти — берём фактический список с сервера
+			await pullUserData();
+			say('toast.saveFailed', true);
+		});
+	},
+
+	/* 'added' | 'removed' | 'full' — что сказать человеку */
+	toggleCompare(id: string): 'added' | 'removed' | 'full' {
+		const on = compare.has(id);
+		if (!on && compare.size >= COMPARE_LIMIT) return 'full';
+		if (on) compare.delete(id);
+		else compare.add(id);
+		saveCompare();
+		return on ? 'removed' : 'added';
+	},
+
+	clearCompare(): void {
+		compare.clear();
+		saveCompare();
+	},
+
+	checkNotifications,
+
+	dismissNotifications(): void {
+		const keys = new Set([...ids(readStored([NOTIF_DISMISSED_KEY], [])), ...notifications.map(notifKey)]);
+		writeStored(NOTIF_DISMISSED_KEY, [...keys].slice(-100));
+		notifications = [];
+	}
+};

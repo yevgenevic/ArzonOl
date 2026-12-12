@@ -16,7 +16,8 @@
 	const { tr, fill, money } = i18n;
 	const catalog = useCatalog();
 
-	const product = $derived(data.product);
+	// Вошедшему — тот же товар с открытыми ценами
+	const product = $derived(catalog.products.find((p) => p.id === data.product.id) ?? data.product);
 	const name = $derived(tr(product.title));
 	const category = $derived(catalog.refs.categories.find((c) => c.id === product.cat));
 	const description = $derived(

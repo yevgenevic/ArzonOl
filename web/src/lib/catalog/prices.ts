@@ -47,3 +47,49 @@ export function inStockCount(product: Priced): number {
 export function offersCount(product: Priced): number {
 	return product.offersCount ?? (product.offers ?? []).length;
 }
+
+function worstPrice(product: Priced): number | null {
+	return priceRange(product).max;
+}
+
+/* История цен — только настоящие точки */
+export function priceHistory(product: Partial<Pick<Product, 'history'>> | null | undefined): { date: string; price: number }[] {
+	return (product?.history ?? []).filter((h) => Number.isFinite(h.price) && h.price > 0);
+}
+
+export function priceTrend(product: Partial<Pick<Product, 'history'>> | null | undefined): {
+	diff: number;
+	percent: number;
+	isDrop: boolean;
+	isAllTimeLow: boolean;
+} {
+	const history = priceHistory(product);
+	if (history.length < 2) return { diff: 0, percent: 0, isDrop: false, isAllTimeLow: false };
+	const start = history[0].price;
+	const current = history[history.length - 1].price;
+	const diff = start - current;
+	const minPrice = Math.min(...history.map((h) => h.price));
+	return { diff, percent: start > 0 ? Math.round((diff / start) * 100) : 0, isDrop: diff > 0, isAllTimeLow: current <= minPrice };
+}
+
+/* Итоги комплекта. Товар без наличия в сумму не входит: его цены сейчас нет */
+export function totalBundleSavings(products: Priced[]): { bestTotal: number; worstTotal: number; savedAmount: number; savedPercent: number } {
+	const priced = products.filter((p) => bestOffer(p));
+	if (!priced.length) return { bestTotal: 0, worstTotal: 0, savedAmount: 0, savedPercent: 0 };
+	const bestTotal = priced.reduce((s, p) => s + bestOffer(p)!.price, 0);
+	const worstTotal = priced.reduce((s, p) => s + (worstPrice(p) ?? 0), 0);
+	const savedAmount = Math.max(0, worstTotal - bestTotal);
+	return { bestTotal, worstTotal, savedAmount, savedPercent: worstTotal > 0 ? Math.round((savedAmount / worstTotal) * 100) : 0 };
+}
+
+/* Срок доставки с поправкой на регион */
+export function deliveryDays(offer: Pick<Offer, 'delivery'> | null, regionOffset: number): number {
+	return (offer ? offer.delivery : 1) + regionOffset;
+}
+
+/* Где цена относительно цели. Без наличия текущей цены нет — и цель не достигнута */
+export function trackStatus(product: Priced, target: number | null): { current: number | null; gap: number | null; reached: boolean } {
+	const current = bestOffer(product)?.price ?? null;
+	const gap = target != null && current !== null ? current - target : null;
+	return { current, gap, reached: gap !== null && gap <= 0 };
+}

@@ -1,0 +1,223 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/* Сквозные сценарии вошедшего покупателя. База стенда свежая на каждый прогон;
+   вход ограничен 20 попытками за 10 минут с адреса — регистраций здесь немного */
+const PASSWORD = 'test12345';
+const email = (tag: string) => `${tag}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`;
+
+/* Вход без формы: cookie сессии ложится в контекст страницы */
+async function signUp(page: Page, tag: string) {
+	const response = await page.request.post('/api/auth/register', {
+		data: { email: email(tag), password: PASSWORD, name: 'Тест', lang: 'ru', region: 'tashkent' }
+	});
+	expect(response.status()).toBe(200);
+}
+
+const card = (page: Page, id: string) => page.locator(`.card[data-id=${id}]`).first();
+
+test('signing up in the window unlocks prices once and the gate is gone', async ({ page }) => {
+	await page.goto('/ru/product/uglovoy-divan-milan-f01');
+	await expect(page.locator('.offers-gate')).toBeVisible();
+	await page.locator('.offers-gate [data-auth=register]').click();
+	await expect(page.locator('#auth-modal')).toHaveClass(/is-open/);
+	await expect(page.locator('#auth-title')).toHaveText('Регистрация');
+	await page.fill('#auth-name', 'Алишер');
+	await page.fill('#auth-email', email('form'));
+	await page.fill('#auth-password', PASSWORD);
+	await page.locator('#auth-submit').click();
+	await expect(page.locator('#auth-modal')).toBeHidden();
+	await expect(page.locator('.offers-gate')).toHaveCount(0);
+	await expect(page.locator('#sheet-offers .offer-row--best')).toHaveCount(1);
+	await expect(page.locator('#sheet-chart-box')).toBeVisible();
+	await expect(page.locator('#toast')).toContainText('Цены открыты');
+	await expect(page.locator('#user-menu-btn')).toContainText('Алишер');
+	// Анимация открытия — только в момент входа
+	await page.reload();
+	await expect(page.locator('#sheet-offers .offer-row--best')).toHaveCount(1);
+	expect(await page.evaluate(() => document.documentElement.classList.contains('is-unlocking'))).toBe(false);
+});
+
+test('wrong password shows a translated error in the form', async ({ page }) => {
+	await page.goto('/uz');
+	await page.locator('#auth-actions [data-auth=login]').click();
+	await page.fill('#auth-email', 'nobody@example.com');
+	await page.fill('#auth-password', 'wrongpass');
+	await page.locator('#auth-submit').click();
+	await expect(page.locator('#auth-error')).toBeVisible();
+	await expect(page.locator('#auth-error')).not.toContainText('Неверный');
+	await expect(page.locator('#auth-modal')).toHaveClass(/is-open/);
+	// Вкладки переключают режим, почта остаётся
+	await page.locator('#tab-auth-register').click();
+	await expect(page.locator('#auth-email')).toHaveValue('nobody@example.com');
+	await expect(page.locator('#auth-name-row')).not.toHaveClass(/is-collapsed/);
+});
+
+test('member sees full tags; logout leaves no prices behind', async ({ page }) => {
+	await signUp(page, 'tags');
+	await page.goto('/ru');
+	await expect(card(page, 'f01').locator('.tag__rail')).toBeVisible();
+	await expect(card(page, 'f01').locator('.tag__legend b')).not.toBeEmpty();
+	await expect(page.locator('#sort-select option[value=savingsDesc]')).toBeEnabled();
+	await page.goto('/ru/cabinet');
+	await page.locator('#cab-logout-btn').click();
+	await expect(page).toHaveURL(/\/ru$/);
+	await expect(page.locator('#toast')).toContainText('Вы вышли');
+	await expect(card(page, 'f01').locator('.tag--guest')).toBeVisible();
+	await expect(page.locator('.tag__rail')).toHaveCount(0);
+	// Перезагрузка тоже гостевая
+	await page.reload();
+	await expect(page.locator('.tag__rail')).toHaveCount(0);
+});
+
+test('guest heart opens sign-up; member heart tracks and the counters follow', async ({ page }) => {
+	await page.goto('/ru');
+	await card(page, 'f01').locator('.fav').click();
+	await expect(page.locator('#auth-modal')).toHaveClass(/is-open/);
+	await page.keyboard.press('Escape');
+	await expect(page.locator('#auth-modal')).toBeHidden();
+
+	await signUp(page, 'fav');
+	await page.reload();
+	await expect(page.locator('#user-menu-btn')).toBeVisible();
+	await card(page, 'f01').locator('.fav').click();
+	await expect(card(page, 'f01').locator('.fav')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('#badge-fav')).toHaveText('1');
+	// Переход — когда сервер принял отметку: иначе запрос оборвётся вместе со страницей
+	await expect.poll(async () => (await (await page.request.get('/api/tracked')).json()).tracked.length).toBe(1);
+	await page.goto('/ru/favorites');
+	await expect(page.locator('#results-grid .card')).toHaveCount(1);
+	// Очистка — в два нажатия
+	await page.locator('#results-clear').click();
+	await expect(page.locator('#results-clear')).toContainText('(1)');
+	await page.locator('#results-clear').click();
+	await expect(page.locator('#results-grid .card')).toHaveCount(0);
+	await expect(page.locator('#badge-fav')).toBeHidden();
+	await page.reload();
+	await expect(page.locator('#results-grid .card')).toHaveCount(0);
+});
+
+test('price alert over the product window adds a tracked row in the cabinet', async ({ page }) => {
+	await signUp(page, 'alert');
+	await page.goto('/ru');
+	await card(page, 'f01').locator('.card__open').click();
+	await page.locator('#sheet-alert-btn').click();
+	await expect(page.locator('#alert-modal')).toHaveClass(/is-open/);
+	expect(Number(await page.locator('#alert-target-price').inputValue())).toBeGreaterThan(0);
+	await page.fill('#alert-contact', '@tester');
+	await page.locator('#alert-form button[type=submit]').click();
+	await expect(page.locator('#alert-modal')).toBeHidden();
+	// Окно товара под подпиской осталось открытым; Esc закрывает его, а не два окна сразу
+	await expect(page.locator('#overlay')).toHaveClass(/is-open/);
+	await page.keyboard.press('Escape');
+	await expect(page.locator('#overlay')).toBeHidden();
+	await page.goto('/ru/cabinet');
+	await expect(page.locator('.cab-row')).toHaveCount(1);
+	await expect(page.locator('#cabinet-count')).toHaveText('1');
+	await page.locator('.cab-row__del').click();
+	await expect(page.locator('.cab-row')).toHaveCount(0);
+	await expect(page.locator('#cabinet-list .empty')).toBeVisible();
+});
+
+test('compare takes four products, refuses the fifth and shows the table', async ({ page }) => {
+	await page.goto('/ru/category/mebel');
+	const ids = await page.locator('#results-grid .card').evaluateAll((els) => els.slice(0, 5).map((el) => (el as HTMLElement).dataset.id!));
+	for (const id of ids) {
+		await card(page, id).locator('.card__open').click();
+		await page.locator('#sheet-compare').click();
+		await page.keyboard.press('Escape');
+		await expect(page.locator('#overlay')).toBeHidden();
+	}
+	await expect(page.locator('#toast')).toContainText('до 4');
+	await expect(page.locator('#badge-compare')).toHaveText('4');
+	await page.locator('.topnav [data-open-compare]').click();
+	await expect(page.locator('#drawer')).toHaveClass(/is-open/);
+	await expect(page.locator('#compare-list .compare-item')).toHaveCount(4);
+	await page.locator('#compare-list [data-del-compare]').first().click();
+	await expect(page.locator('#compare-list .compare-item')).toHaveCount(3);
+	await page.locator('#open-compare-modal').click();
+	await expect(page.locator('#compare-modal')).toHaveClass(/is-open/);
+	await expect(page.locator('#drawer')).not.toHaveClass(/is-open/);
+	await expect(page.locator('.matrix-product-card')).toHaveCount(3);
+	// Гостю цены в таблице закрыты
+	await expect(page.locator('.matrix-val-price').first()).toHaveText(/./);
+	await page.keyboard.press('Escape');
+	await expect(page.locator('#compare-modal')).toBeHidden();
+});
+
+test('member compare is stored on the server and rolls back on a network error', async ({ page }) => {
+	await signUp(page, 'compare');
+	await page.goto('/ru');
+	await card(page, 'f01').locator('.card__open').click();
+	await page.locator('#sheet-compare').click();
+	await expect(page.locator('#sheet-compare-label')).toHaveText('В сравнении');
+	await expect.poll(async () => (await (await page.request.get('/api/compare')).json()).compare).toEqual(['f01']);
+
+	await page.route('**/api/compare', (route) => (route.request().method() === 'PUT' ? route.abort() : route.continue()));
+	await page.locator('#sheet-compare').click();
+	await expect(page.locator('#toast')).toContainText('Не удалось сохранить');
+	await expect(page.locator('#sheet-compare-label')).toHaveText('В сравнении');
+	await expect(page.locator('#badge-compare')).toHaveText('1');
+});
+
+test('tracking rolls back when the server refuses', async ({ page }) => {
+	await signUp(page, 'rollback');
+	await page.goto('/ru');
+	await expect(page.locator('#user-menu-btn')).toBeVisible();
+	await page.route('**/api/tracked', (route) => (route.request().method() === 'POST' ? route.fulfill({ status: 500, body: '{}' }) : route.continue()));
+	await card(page, 'f01').locator('.fav').click();
+	await expect(page.locator('#toast')).toContainText('Не удалось сохранить');
+	await expect(card(page, 'f01').locator('.fav')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('garbage in storage does not break the page', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.addInitScript(() => {
+		localStorage.setItem('arzonol:favorites', '{"x":1}');
+		localStorage.setItem('arzonol:compare', '[1,null,"f01",{"a":2}]');
+		localStorage.setItem('arzonol:notif-dismissed', 'not json');
+		localStorage.setItem('arzonol:member', '1');
+	});
+	await page.goto('/ru');
+	await expect(page.locator('#badge-compare')).toHaveText('1');
+	await expect(page.locator('#badge-fav')).toBeHidden();
+	// Признак входа устарел: сессии нет — страница гостевая, приглашение войти вернулось
+	await page.goto('/ru/product/uglovoy-divan-milan-f01');
+	await expect(page.locator('.offers-gate')).toBeVisible();
+	expect(errors).toEqual([]);
+});
+
+test('guest html and data carry no member prices even for a signed-in browser', async ({ page }) => {
+	await signUp(page, 'leak');
+	const response = await page.request.get('/ru/product/uglovoy-divan-milan-f01');
+	const html = await response.text();
+	expect(html).not.toContain('"offers":[{');
+	expect(html).not.toContain('offer-row--best');
+});
+
+test('cabinet: guest is sent to sign in; member edits profile and sees activity', async ({ page }) => {
+	await page.goto('/ru/cabinet');
+	await expect(page).toHaveURL(/\/ru$/);
+	await expect(page.locator('#auth-modal')).toHaveClass(/is-open/);
+	await expect(page.locator('#auth-title')).toHaveText('Вход в ArzonOL');
+	await page.keyboard.press('Escape');
+
+	await signUp(page, 'cabinet');
+	await page.goto('/ru/cabinet');
+	await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
+	await page.locator('#tab-settings').click();
+	await page.fill('#prof-name', 'Новое имя');
+	await page.locator('#profile-form button[type=submit]').click();
+	await expect(page.locator('#profile-msg')).toHaveText('Сохранено');
+	await expect(page.locator('#cabinet-name')).toHaveText('Новое имя');
+	await expect(page.locator('#user-menu-btn')).toContainText('Новое имя');
+	await page.fill('#pw-current', 'wrong-password');
+	await page.fill('#pw-new', 'another123');
+	await page.locator('#password-form button[type=submit]').click();
+	await expect(page.locator('#password-msg')).toHaveText('Текущий пароль указан неверно');
+	// Вкладки — стрелками
+	await page.locator('#tab-settings').focus();
+	await page.keyboard.press('ArrowLeft');
+	await expect(page.locator('#tab-activity')).toBeFocused();
+	await expect(page.locator('#pane-activity')).toBeVisible();
+});
