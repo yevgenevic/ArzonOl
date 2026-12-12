@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { API_ORIGIN } from '$app/env/private';
-import type { CatalogRefs, Product } from '../types.ts';
+import type { CatalogRefs, Product, ProductDetails } from '../types.ts';
 import { cached } from './cache.ts';
 
 /* Сервер SvelteKit ходит в FastAPI только за гостевыми данными: метод GET,
@@ -55,4 +55,18 @@ export function getProducts(fetchFn: typeof fetch = fetch): Promise<Product[]> {
 		if (!Array.isArray(body?.products)) error(503, 'catalog-unavailable');
 		return body.products as Product[];
 	});
+}
+
+/* Описание и характеристики. Без них страница товара всё равно нужна, поэтому
+   сбой API здесь не ошибка страницы, а пустой блок */
+export async function getProductDetails(id: string, fetchFn: typeof fetch = fetch): Promise<ProductDetails | null> {
+	try {
+		return await cached(`details:${id}`, CATALOG_TTL_MS, async () => {
+			const body = await apiGet<ProductDetails>(`/api/products/${encodeURIComponent(id)}/details`, fetchFn);
+			if (!Array.isArray(body?.specs) || typeof body?.description !== 'object') error(503, 'catalog-unavailable');
+			return body;
+		});
+	} catch {
+		return null;
+	}
 }

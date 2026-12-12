@@ -51,5 +51,9 @@ export default {
 	"aiChat.delivery": "yetkazish",
 	"aiChat.allTime": "Bu mahsulotdagi hozirgi eng past narx.",
 	// Главная кнопка окна товара: переход в самый дешёвый магазин
-	"sheet.buyAt": "{shop}da sotib olish"
+	"sheet.buyAt": "{shop}da sotib olish",
+	// Страница товара: блоки под окном товара
+	"product.about": "Tavsif",
+	"product.specs": "Xususiyatlari",
+	"product.similar": "O'xshash mahsulotlar"
 } satisfies Dict;

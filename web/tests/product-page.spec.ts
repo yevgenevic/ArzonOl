@@ -34,6 +34,23 @@ test('page shows guest blocks', async ({ page, request }) => {
 	await expect(page.locator('.sheet__price')).not.toHaveClass(/is-hidden-price/);
 });
 
+test('description, specifications and similar products are on the page from the server', async ({ request, page }) => {
+	const html = await (await request.get(F01.ru)).text();
+	expect(html).toContain('Угловой диван с независимым пружинным блоком');
+	expect(html).toContain('Характеристики');
+	expect(html).toContain('280×180×90 см');
+
+	await page.goto(F01.uz);
+	await expect(page.locator('.product-about h2').first()).toHaveText('Tavsif');
+	await expect(page.locator('.specs__row').first()).toContainText("O'lchamlari");
+	await expect(page.locator('.specs__row').first()).toContainText('280×180×90 sm');
+	// Похожие — из той же категории, без самого товара
+	const similar = page.locator('.product-similar .card');
+	await expect(similar).toHaveCount(8);
+	const ids = await similar.evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.id));
+	expect(ids.every((id) => id?.startsWith('f') && id !== 'f01')).toBe(true);
+});
+
 test('wrong slug redirects permanently', async ({ request }) => {
 	for (const path of ['/uz/product/xxx-f01', '/uz/product/f01']) {
 		const response = await request.get(path + '?a=1', { maxRedirects: 0 });

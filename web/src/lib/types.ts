@@ -65,3 +65,13 @@ export interface Product {
 	offers: Offer[];
 	history: PricePoint[];
 }
+
+/* Описание и характеристики для страницы товара: без цен, открыты гостю */
+export interface ProductSpec {
+	label: Localized;
+	value: Localized;
+}
+export interface ProductDetails {
+	description: Localized;
+	specs: ProductSpec[];
+}

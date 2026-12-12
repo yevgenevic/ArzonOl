@@ -93,6 +93,14 @@ def seed():
                     # В уже залитой базе меняем только заглушки, ссылки из админки не трогаем
                     conn.execute("UPDATE offers SET url=? WHERE product_id=? AND platform_id=? AND url='#demo'",
                                  (url,p['id'],o['platform']))
+            # Описания и характеристики: заливаются один раз, правки в базе не затираются
+            details = json.loads((Path(__file__).parent / 'data' / 'demo_details.json').read_text())
+            labels = details['labels']
+            for pid, d in details['products'].items():
+                specs = [{'label': labels[key], 'value': value} for key, value in d['specs']]
+                conn.execute('''INSERT INTO product_details (product_id,description_ru,description_uz,description_en,specs)
+                    VALUES (?,?,?,?,?) ON CONFLICT(product_id) DO NOTHING''',
+                    (pid,*[d['description'][k] for k in ('ru','uz','en')],json.dumps(specs,ensure_ascii=False)))
             for h in data['history']:
                 for pt in h['points']:
                     conn.execute('''INSERT INTO price_history (product_id,period,price) VALUES (?,?,?)
