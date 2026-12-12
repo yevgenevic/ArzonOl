@@ -7,6 +7,7 @@
 	import SearchBox from './SearchBox.svelte';
 	import Stars from './Stars.svelte';
 	import { productSheet } from '#lib/state/product.svelte.ts';
+	import { lowestPrice } from '#lib/catalog/prices.ts';
 
 	const i18n = useI18n();
 	const { t, tr } = i18n;
@@ -17,6 +18,13 @@
 	/* На главной шапка — витрина: слева поиск, справа полка с товарами. На категории,
 	   поиске и «Моих ценах» она сжимается в строку, чтобы список был на первом экране */
 	const home = $derived(page.route.id === '/[lang=lang]/(catalog)');
+	/* Цена на полке — та же, что гость видит на карточке: самая низкая, без магазина.
+	   Разряды — неразрывным пробелом, «от» в узбекском после суммы */
+	function priceLine(price: number) {
+		const digits = price.toLocaleString('ru-RU').replace(/\s/g, '\u00a0');
+		const sum = `${digits}\u00a0${t('currency')}`;
+		return i18n.lang === 'uz' ? `${sum} ${t('price.from')}` : `${t('price.from')} ${sum}`;
+	}
 </script>
 
 <section class={['hero', home ? 'hero--home' : 'hero--compact']}>
@@ -43,9 +51,11 @@
 								{#if kind === 'bare'}
 									<img src={product.image} {alt} loading="lazy" />
 								{:else}
+									{@const price = lowestPrice(product)}
 									<div class="orbit__media"><img src={product.image} {alt} loading="lazy" /></div>
 									<div class="orbit__meta">
 										<div class="orbit__brand">{product.brand}</div>
+										{#if price !== null}<div class="orbit__price">{priceLine(price)}</div>{/if}
 										<div class="orbit__rating"><Stars rating={product.rating} /><span>{product.reviews.toLocaleString('ru-RU')}</span></div>
 									</div>
 								{/if}
