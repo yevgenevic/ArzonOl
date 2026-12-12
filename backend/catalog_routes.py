@@ -1,7 +1,7 @@
 """catalog routes for the demo application."""
 from fastapi import APIRouter, Depends
 from db import get_db
-from dependencies import current_user
+from dependencies import current_user, ensure_product
 
 router = APIRouter()
 
@@ -88,3 +88,11 @@ def products(user=Depends(current_user), db=Depends(get_db)):
     """
     unlocked = user is not None
     return {"unlocked": unlocked, "products": load_products(db, unlocked)}
+
+
+@router.get("/api/products/{product_id}")
+def product(product_id: str, user=Depends(current_user), db=Depends(get_db)):
+    """Один товар — в том же виде и с тем же гейтом, что в списке."""
+    ensure_product(db, product_id)
+    unlocked = user is not None
+    return {"unlocked": unlocked, "product": load_products(db, unlocked, product_id)[0]}
