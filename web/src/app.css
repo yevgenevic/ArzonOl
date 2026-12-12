@@ -1,0 +1,16 @@
+/* Правила, которые у старой витрины лежат в блоке <style> страницы
+   (frontend/index.html). Общие файлы стилей подключены в app.html и не
+   копируются; всё новое для SvelteKit-витрины — только здесь. */
+svg {
+	width: 20px;
+	height: 20px;
+	vertical-align: middle;
+}
+
+header,
+main,
+section,
+nav,
+footer {
+	box-sizing: border-box;
+}
