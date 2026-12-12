@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import Results from '#lib/components/Results.svelte';
+	import Seo from '#lib/components/Seo.svelte';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	const { tr } = useI18n();
+	const { tr, fill } = useI18n();
 	const catalog = useCatalog();
 
 	const category = $derived(catalog.refs.categories.find((c) => c.id === data.categoryId));
@@ -14,6 +15,6 @@
 	const found = $derived(catalog.products.filter((p) => p.cat === data.categoryId));
 </script>
 
-<svelte:head><title>ArzonOL</title></svelte:head>
+<Seo title={fill('meta.category.title', { name: title })} description={fill('meta.category.description', { name: title })} />
 
 <Results {title} {found} />
