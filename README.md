@@ -37,6 +37,34 @@ python3 -m uvicorn main:app --host 127.0.0.1 --port 8000
 Если база создана через `seed_demo.py`, демонстрационный администратор:
 `demo@arzonol.uz` / `demo1234`. Существующие аккаунты этот скрипт не изменяет.
 
+## Новая витрина (SvelteKit)
+
+Витрина переезжает с простых HTML/CSS/JS на SvelteKit; проект переезда —
+`docs/superpowers/specs/2026-12-12-sveltekit-migration-design.md`. Новая витрина
+лежит в `web/` и пока умеет только каркас страницы на трёх языках. До
+переключения боевой остаётся старая витрина из `frontend/`.
+
+Нужен Node 22.17 или новее. API продолжает отдавать FastAPI, поэтому запускаются
+оба сервера:
+
+```bash
+npm run dev                 # FastAPI: http://127.0.0.1:8000
+npm --prefix web install    # один раз
+npm run dev:web             # SvelteKit: http://localhost:5173
+```
+
+Запросы к `/api`, `/assets` и `/admin` dev-сервер SvelteKit передаёт в FastAPI;
+другой адрес API задаётся переменной `API_ORIGIN`.
+
+```bash
+npm run test:web            # тесты логики (Vitest), входят в npm test
+npm run test:e2e            # сквозные тесты в браузере (Playwright)
+```
+
+Сквозные тесты сами поднимают FastAPI с временной базой на порту 8100 и
+собранную витрину на порту 4173. Перед первым запуском:
+`npx --prefix web playwright install chromium`.
+
 ## Данные и повторное заполнение
 
 `backend/data/demo_catalog.json` — серверный демонстрационный набор: 36 товаров, 137 предложений.
