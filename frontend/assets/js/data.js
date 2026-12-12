@@ -27,34 +27,37 @@ async function loadCatalog() {
    Вычисления над предложениями
    -------------------------------------------------------------------------- */
 
-const EMPTY_OFFER = { platform: 'uzum', price: 0, inStock: false, delivery: 0, url: '#' };
-
+/* Нет предложений в наличии — нет и цены. Раньше здесь подставлялась
+   заглушка с ценой 0, и товар без наличия становился «самым дешёвым»
+   и «достигшим цели». Теперь вызывающий обязан обработать null. */
 function offerPool(product) {
   if (!product || !product.offers || !product.offers.length) return null;
   const inStock = product.offers.filter(o => o && o.inStock);
   return inStock.length ? inStock : null;
 }
 
-/* Лучшее предложение (минимальная цена) */
+/* Лучшее предложение (минимальная цена) или null */
 function bestOffer(product) {
   const pool = offerPool(product);
-  if (!pool || !pool.length) return EMPTY_OFFER;
-  return pool.reduce((min, cur) => ((cur && cur.price < min.price) ? cur : min), pool[0]);
+  if (!pool) return null;
+  return pool.reduce((min, cur) => (cur.price < min.price ? cur : min), pool[0]);
 }
 
-/* Худшее предложение (максимальная цена) */
+/* Худшее предложение (максимальная цена) или null */
 function worstOffer(product) {
   const pool = offerPool(product);
-  if (!pool || !pool.length) return EMPTY_OFFER;
-  return pool.reduce((max, cur) => ((cur && cur.price > max.price) ? cur : max), pool[0]);
+  if (!pool) return null;
+  return pool.reduce((max, cur) => (cur.price > max.price ? cur : max), pool[0]);
 }
 
+/* Разброс цен; без наличия — { min: null, max: null } */
 function priceRange(product) {
-  return { min: bestOffer(product).price, max: worstOffer(product).price };
+  return { min: bestOffer(product)?.price ?? null, max: worstOffer(product)?.price ?? null };
 }
 
 function savings(product) {
   const { min, max } = priceRange(product);
+  if (min === null || max === null) return { amount: 0, percent: 0 };
   const diff = Math.max(0, max - min);
   return { amount: diff, percent: max > 0 ? Math.round((diff / max) * 100) : 0 };
 }
@@ -101,7 +104,8 @@ function priceTrend(product) {
 }
 
 function totalBundleSavings(productIds) {
-  const products = (productIds || []).map(byId).filter(Boolean);
+  // Товар без наличия в сумму не входит: его цены сейчас нет
+  const products = (productIds || []).map(byId).filter(p => bestOffer(p));
   if (!products.length) return { bestTotal: 0, worstTotal: 0, savedAmount: 0, savedPercent: 0 };
 
   const bestTotal = products.reduce((s, p) => s + bestOffer(p).price, 0);

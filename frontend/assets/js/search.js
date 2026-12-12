@@ -11,9 +11,15 @@ function sortAndFilterItems(items) {
   }
 
   switch (state.sort) {
-    case 'priceAsc':
-      list.sort((a, b) => bestOffer(a).price - bestOffer(b).price);
+    case 'priceAsc': {
+      // Без наличия цены нет — такие товары в конец, а не «дешевле всех»
+      const priceOf = p => bestOffer(p)?.price ?? Infinity;
+      list.sort((a, b) => {
+        const x = priceOf(a), y = priceOf(b);
+        return x === y ? 0 : x - y;
+      });
       break;
+    }
     case 'savingsDesc':
       list.sort((a, b) => savings(b).amount - savings(a).amount);
       break;
@@ -123,7 +129,9 @@ function buildProductSearchCorpus(p) {
 
 function match(p, q) {
   const normQuery = normalizeSearchText(q);
-  if (!normQuery) return true;
+  // Пустой запрос ничего не фильтрует. А вот «🔥🔥🔥», «!!!» или «手机» после
+  // нормализации тоже пустые — раньше они находили весь каталог
+  if (!normQuery) return !String(q ?? '').trim();
 
   if (!p._searchCorpus) {
     p._searchCorpus = buildProductSearchCorpus(p);

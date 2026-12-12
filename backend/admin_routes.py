@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from db import get_db
 from dependencies import require_admin
 from schemas import CreatePlatformIn, SaveIntegrationIn, TestIntegrationIn
+from catalog_routes import localized
 
 router = APIRouter()
 
@@ -39,13 +40,13 @@ def stats_full(user=Depends(require_admin), db=Depends(get_db)):
     ).fetchall()
 
     top_viewed = db.execute(
-        """SELECT p.id, p.title_ru AS title, COUNT(*) n
+        """SELECT p.id, p.title_ru, p.title_uz, p.title_en, COUNT(*) n
              FROM product_views v JOIN products p ON p.id = v.product_id
             GROUP BY p.id ORDER BY n DESC LIMIT 8"""
     ).fetchall()
 
     by_region = db.execute(
-        """SELECT COALESCE(r.name_ru, u.region) AS region, COUNT(*) n
+        """SELECT u.region, r.name_ru, r.name_uz, r.name_en, COUNT(*) n
              FROM users u LEFT JOIN regions r ON r.id = u.region
             GROUP BY u.region ORDER BY n DESC"""
     ).fetchall()
@@ -53,7 +54,7 @@ def stats_full(user=Depends(require_admin), db=Depends(get_db)):
     # Средняя цена, которую люди назвали как желаемую, против текущей минимальной.
     # Это и есть заявленная готовность платить — самые ценные данные сервиса.
     most_wanted = db.execute(
-        """SELECT p.id, p.brand, p.title_ru AS title, p.image,
+        """SELECT p.id, p.brand, p.title_ru, p.title_uz, p.title_en, p.image,
                   COUNT(*) AS watchers,
                   CAST(AVG(tp.target_price) AS INTEGER) AS avg_target,
                   (SELECT MIN(price) FROM offers o
@@ -71,10 +72,14 @@ def stats_full(user=Depends(require_admin), db=Depends(get_db)):
         "searches": scalar("SELECT COUNT(*) FROM search_queries"),
         "views": scalar("SELECT COUNT(*) FROM product_views"),
         "topQueries": [{"query": r["query"], "count": r["n"]} for r in top_queries],
-        "topViewed": [{"title": r["title"], "views": r["n"]} for r in top_viewed],
-        "byRegion": [{"region": r["region"], "count": r["n"]} for r in by_region],
+        # Названия словарём { ru, uz, en } — язык выбирает админка
+        "topViewed": [{"title": localized(r, "title"), "views": r["n"]} for r in top_viewed],
+        "byRegion": [
+            {"region": localized(r, "name") if r["name_ru"] is not None else r["region"], "count": r["n"]}
+            for r in by_region
+        ],
         "mostWanted": [
-            {"title": r["title"], "brand": r["brand"], "image": "/" + r["image"].lstrip("/"),
+            {"title": localized(r, "title"), "brand": r["brand"], "image": "/" + r["image"].lstrip("/"),
              "watchers": r["watchers"], "avgTarget": r["avg_target"],
              "current": r["current_price"]}
             for r in most_wanted

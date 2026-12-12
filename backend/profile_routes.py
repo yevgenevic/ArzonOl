@@ -6,6 +6,7 @@ import auth
 from config import SESSION_COOKIE
 from dependencies import check_auth_limit, current_user, ensure_product, ensure_region, limit_analytics, require_user, user_dict
 from schemas import PasswordIn, ProfileIn, SearchIn, TrackIn
+from catalog_routes import localized
 
 router = APIRouter()
 
@@ -81,7 +82,7 @@ def profile_activity(user=Depends(require_user), db=Depends(get_db)):
     ).fetchall()
 
     viewed = db.execute(
-        """SELECT p.id, p.brand, p.title_ru AS title, p.image, MAX(v.created_at) AS seen
+        """SELECT p.id, p.brand, p.title_ru, p.title_uz, p.title_en, p.image, MAX(v.created_at) AS seen
              FROM product_views v JOIN products p ON p.id = v.product_id
             WHERE v.user_id = ?
             GROUP BY p.id ORDER BY seen DESC LIMIT 8""",
@@ -91,7 +92,8 @@ def profile_activity(user=Depends(require_user), db=Depends(get_db)):
     return {
         "searches": [{"query": r["query"], "at": r["created_at"]} for r in searches],
         "viewed": [
-            {"id": r["id"], "brand": r["brand"], "title": r["title"],
+            # Название словарём, как в /api/products: язык выбирает фронтенд
+            {"id": r["id"], "brand": r["brand"], "title": localized(r, "title"),
              "image": "/" + r["image"].lstrip("/"), "at": r["seen"]}
             for r in viewed
         ],
