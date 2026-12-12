@@ -1,5 +1,6 @@
 """catalog routes for the demo application."""
 from fastapi import APIRouter, Depends
+from config import DEMO
 from db import get_db
 from dependencies import current_user, ensure_product
 
@@ -22,7 +23,7 @@ def catalog(db=Depends(get_db)):
         {"id": r["id"], "name": localized(r, "name"), "offset": r["delivery_bonus"]}
         for r in db.execute("SELECT * FROM regions")
     ]
-    return {"demo": True, "categories": cats, "platforms": platforms, "regions": regions}
+    return {"demo": DEMO, "categories": cats, "platforms": platforms, "regions": regions}
 
 
 def product_payload(row, offers: list[dict], history: list[dict], images: list[str],

@@ -63,6 +63,7 @@ python3 -m uvicorn main:app --host 127.0.0.1 --port 8000
 |---|---|
 | `ARZONOL_DB_PATH` | Путь к SQLite относительно корня проекта или абсолютный; по умолчанию `backend/arzonol.db` |
 | `ARZONOL_LOAD_ENV=0` | Не читать `.env`, удобно для изолированных тестов |
+| `ARZONOL_DEMO=0` | Каталог настоящий: API перестаёт сообщать `demo: true`. По умолчанию включено |
 | `OPENROUTER_API_KEY` | Необязательный ключ для AI-чата и текстовых обзоров |
 | `OPENROUTER_MODEL` | Модель OpenRouter, по умолчанию `openrouter/free` |
 | `PYTHON` | Интерпретатор для npm launcher |
