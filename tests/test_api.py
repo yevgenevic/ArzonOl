@@ -277,6 +277,22 @@ class APIRegressionTests(unittest.TestCase):
             self.assertEqual(prices, sorted(prices), p['id'])
             self.assertEqual([a['platform'] for a in p['availability']], [o['platform'] for o in p['offers']])
 
+    def test_single_product_matches_list_and_keeps_the_gate(self):
+        listed = {p['id']: p for p in self.request('/api/products')[1]['products']}
+        status, body, _ = self.request('/api/products/f01')
+        self.assertEqual(status, 200)
+        self.assertFalse(body['unlocked'])
+        self.assertEqual(body['product'], listed['f01'])
+        self.assertEqual((body['product']['offers'], body['product']['history']), ([], []))
+        status, member, _ = self.request('/api/products/f01', cookie=self.member)
+        self.assertTrue(member['unlocked'])
+        self.assertTrue(member['product']['offers'])
+        self.assertTrue(member['product']['history'])
+
+    def test_single_product_unknown_or_odd_id_is_404(self):
+        for pid in ('nope', '%00', 'x' * 500, "f01'--"):
+            self.assertEqual(self.request(f'/api/products/{pid}')[0], 404, pid)
+
     def test_z_auth_rate_limit(self):
         statuses=[self.request('/api/auth/login',{'email':'nobody@example.com','password':'wrong'})[0] for _ in range(22)]
         self.assertIn(429,statuses)
