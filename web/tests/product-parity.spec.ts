@@ -3,9 +3,11 @@ import { expect, test, type Page } from '@playwright/test';
 const OLD = 'http://127.0.0.1:8100/';
 const STYLE = ['font-family', 'font-size', 'font-weight', 'line-height', 'color', 'background-color', 'border-radius',
 	'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'text-decoration-line'];
-// Цена и гейт изменены по замыслу (гость), блок AI — этап 4: их не сверяем
+// Цена и гейт изменены по замыслу (гость): их не сверяем
 const SAME = ['#sheet', '#sheet .sheet__photo', '#sheet .sheet__thumbs', '#sheet .sheet__brand', '#sheet .sheet__title', '#sheet .sheet__rating',
-	'#sheet .sheet__offers-heading', '#sheet .offer-row--skeleton >> nth=0', '#sheet .sheet__actions', '#sheet .sheet__close'];
+	'#sheet .sheet__offers-heading', '#sheet .offer-row--skeleton >> nth=0', '#sheet .sheet__actions', '#sheet .sheet__close',
+	'#sheet .sheet__ai-section', '#sheet .sheet__ai-toggle', '#sheet .sheet__footer', '#ai-assistant-toggle'];
+// Тело окна у гостя на несколько пикселей выше (другой гейт), поэтому окно сверяется только по ширине
 
 async function look(page: Page, selector: string, height = true) {
 	const el = page.locator(selector);
@@ -41,11 +43,9 @@ for (const lang of ['ru', 'uz', 'en'])
 				await p.waitForTimeout(400);
 			}
 			expect(await newPage.locator('#sheet .offer-row--skeleton').count()).toBe(await oldPage.locator('#sheet .offer-row--skeleton').count());
-			// Пока нет блока AI (этап 4), окно на компьютере ниже на его высоту
-			const aiPending = async (selector: string) => selector === '#sheet' && width > 600 && !(await newPage.locator('#sheet .sheet__ai-section').count());
 			for (const selector of SAME) {
-				if (await aiPending(selector)) continue;
-				expect(await look(newPage, selector), selector).toEqual(await look(oldPage, selector));
+				const height = selector !== '#sheet';
+				expect(await look(newPage, selector, height), selector).toEqual(await look(oldPage, selector, height));
 			}
 			await context.close();
 		});

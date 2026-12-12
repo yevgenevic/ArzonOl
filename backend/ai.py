@@ -424,7 +424,8 @@ def generate_comparison_verdict(db, product_ids: list[str], lang: str = "ru",
             "brand": p["brand"],
             "rating": p.get("rating", 4.5),
             "reviews": p.get("reviews", 0),
-            "platforms": [o["platform"] for o in offers],
+            # Гостю — по имени, как в /api/products: порядок цены выдал бы самый дешёвый магазин
+            "platforms": [o["platform"] for o in offers] if unlocked else sorted(o["platform"] for o in offers),
         }
         # цены — только вошедшим, как и в /api/products
         if unlocked:
