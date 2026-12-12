@@ -14,3 +14,15 @@ nav,
 footer {
 	box-sizing: border-box;
 }
+
+/* Страница 404: заголовок и ссылка внутри общего блока .boot-error */
+#not-found h1 {
+	margin: 0 0 var(--spacing-12);
+	font-size: var(--text-h3, 24px);
+}
+
+#not-found .btn {
+	display: inline-flex;
+	margin-top: var(--spacing-16, 16px);
+	text-decoration: none;
+}

@@ -1,4 +1,5 @@
 import type { Handle } from '@sveltejs/kit/hooks';
+import { langFromPath } from '#lib/i18n/detect.ts';
 import { DEFAULT_LANG, isLang } from '#lib/i18n/index.ts';
 
 /* Те же заголовки, что ставит FastAPI (backend/main.py); политика CSP задана
@@ -10,7 +11,9 @@ const SECURITY_HEADERS = {
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
-	const lang = isLang(event.params.lang) ? event.params.lang : DEFAULT_LANG;
+	const lang = isLang(event.params.lang)
+		? event.params.lang
+		: (langFromPath(event.url.pathname) ?? DEFAULT_LANG);
 	const response = await resolve(event, {
 		// <html lang> должен быть верным уже в HTML с сервера, до запуска скриптов
 		transformPageChunk: ({ html }) => html.replace('%lang%', lang)
