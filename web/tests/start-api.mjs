@@ -4,9 +4,10 @@ import { spawn, spawnSync } from 'node:child_process';
 import { rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const python = process.env.PYTHON ?? 'python3';
-const cwd = new URL('../../backend/', import.meta.url).pathname;
+const cwd = fileURLToPath(new URL('../../backend/', import.meta.url));
 const db = join(tmpdir(), 'arzonol-e2e.db');
 for (const suffix of ['', '-shm', '-wal']) rmSync(db + suffix, { force: true });
 

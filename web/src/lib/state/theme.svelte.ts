@@ -42,7 +42,13 @@ export const theme = {
 	/* Вызывается один раз после загрузки страницы в браузере */
 	init(): void {
 		choice = readThemeChoice();
-		system = matchMedia(DARK_QUERY).matches ? 'dark' : 'light';
+		const query = matchMedia(DARK_QUERY);
+		system = query.matches ? 'dark' : 'light';
+		// Без явного выбора тема следует за системной и после загрузки
+		query.addEventListener?.('change', (event) => {
+			system = event.matches ? 'dark' : 'light';
+			if (!choice) apply();
+		});
 	},
 	toggle(): void {
 		system = matchMedia(DARK_QUERY).matches ? 'dark' : 'light';

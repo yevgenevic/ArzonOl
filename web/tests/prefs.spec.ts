@@ -100,3 +100,20 @@ test('broken or blocked storage does not break the shell', async ({ browser }) =
 	await blocked.close();
 	expect(errors).toEqual([]);
 });
+
+test('without a saved choice the theme follows the system after load', async ({ browser }) => {
+	const context = await browser.newContext({ colorScheme: 'light' });
+	const page = await context.newPage();
+	await page.goto('/ru');
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+	await page.waitForLoadState('networkidle');
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+	// явный выбор сильнее системной темы
+	await page.click('#theme-toggle');
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+	await page.emulateMedia({ colorScheme: 'light' });
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+	await context.close();
+});
