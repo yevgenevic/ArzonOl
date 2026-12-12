@@ -57,5 +57,8 @@ export default {
 	"product.specs": "Xususiyatlari",
 	"product.similar": "O'xshash mahsulotlar",
 	// Карточка: короткая подпись вместо пустых звёзд, когда отзывов нет
-	"card.noReviews": "Sharhlar yo‘q"
+	"card.noReviews": "Sharhlar yo‘q",
+	// Стрелки лент: старая витрина подписывала их «Очистить» и «Найти»
+	"scroller.prev": "Orqaga aylantirish",
+	"scroller.next": "Oldinga aylantirish"
 } satisfies Dict;

@@ -34,7 +34,7 @@
 </script>
 
 <div class="scroller">
-	<button class="scroller__arrow scroller__arrow--prev" type="button" data-scroll="-1" aria-label={t('search.clear')} disabled={atStart} onclick={() => scroll(-1)}><Icon name="chevron-left" /></button>
+	<button class="scroller__arrow scroller__arrow--prev" type="button" data-scroll="-1" aria-label={t('scroller.prev')} disabled={atStart} onclick={() => scroll(-1)}><Icon name="chevron-left" /></button>
 	<div class="scroller__track" bind:this={track} onscroll={sync}>{@render children()}</div>
-	<button class="scroller__arrow scroller__arrow--next" type="button" data-scroll="1" aria-label={t('search.submit')} disabled={atEnd} onclick={() => scroll(1)}><Icon name="chevron-right" /></button>
+	<button class="scroller__arrow scroller__arrow--next" type="button" data-scroll="1" aria-label={t('scroller.next')} disabled={atEnd} onclick={() => scroll(1)}><Icon name="chevron-right" /></button>
 </div>
