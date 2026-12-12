@@ -6,6 +6,9 @@
     "dev": "node server.js --reload",
     "start": "node server.js",
     "seed": "python3 backend/seed.py",
-    "test": "python3 -m unittest discover -s tests && node --test tests/frontend.test.js"
+    "test": "python3 -m unittest discover -s tests && node --test tests/frontend.test.js && npm run test:web",
+    "dev:web": "npm --prefix web run dev",
+    "test:web": "npm --prefix web run test:unit",
+    "test:e2e": "npm --prefix web run test:e2e"
   }
 }
