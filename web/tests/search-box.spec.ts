@@ -66,13 +66,15 @@ test('nothing found: says so and offers popular products', async ({ page }) => {
 	await expect(page.locator('#suggest .suggest__item')).toHaveCount(4);
 });
 
-test('choosing a suggestion searches its title until product pages exist', async ({ page }) => {
+test('choosing a suggestion opens that product', async ({ page }) => {
 	await page.goto('/ru');
 	await page.fill('#q', 'divan');
+	const id = await page.locator('#suggest [data-suggest]').first().getAttribute('data-suggest');
 	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('Enter');
-	await expect(page).toHaveURL(/\/ru\/search\?q=/);
-	await expect(page.locator('#results-grid .card').first()).toBeVisible();
+	await expect(page).toHaveURL(new RegExp(`/ru/product/[a-z0-9-]+-${id}$`));
+	await expect(page.locator('#overlay')).toHaveClass(/is-open/);
+	await expect(page.locator('#suggest')).toBeHidden();
 });
 
 test('enter during IME composition does not pick a suggestion', async ({ page }) => {
