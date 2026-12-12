@@ -45,7 +45,8 @@ test('region is chosen, announced and remembered', async ({ page }) => {
 });
 
 test('cookie banner appears once and remembers the answer', async ({ page }) => {
-	await page.goto('/ru');
+	// Не ждём картинок каталога: баннер появляется через секунду после запуска скриптов
+	await page.goto('/ru', { waitUntil: 'domcontentloaded' });
 	await expect(page.locator('#cookie')).toBeHidden();
 	await expect(page.locator('#cookie')).toBeVisible({ timeout: 3000 });
 	await page.click('[data-cookie="reject"]');
