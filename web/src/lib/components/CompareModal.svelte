@@ -9,11 +9,10 @@
 	import { toast } from '#lib/state/toast.svelte.ts';
 	import type { Product } from '#lib/types.ts';
 	import Stars from './Stars.svelte';
-	import type { Snippet } from 'svelte';
+	import CompareVerdict from './CompareVerdict.svelte';
 
 	/* Таблица сравнения — #compare-modal и renderCompareTable старой витрины.
-	   verdict — место для вердикта AI (этап 4) */
-	let { verdict }: { verdict?: Snippet<[string[]]> } = $props();
+	   Под таблицей — вердикт AI */
 
 	const i18n = useI18n();
 	const { t, tr, plural, money, formatSavings } = i18n;
@@ -63,7 +62,7 @@
 				<p class="empty">{t('compare.empty')}</p>
 			{:else}
 				<div id="compare-ai-verdict-container">
-					{#if products.length >= 2 && dialogs.compareModal}{@render verdict?.(products.map((p) => p.id))}{/if}
+					{#if products.length >= 2 && dialogs.compareModal}<CompareVerdict ids={products.map((p) => p.id)} />{/if}
 				</div>
 				<div style="overflow-x:auto;">
 					<table class="matrix-table">

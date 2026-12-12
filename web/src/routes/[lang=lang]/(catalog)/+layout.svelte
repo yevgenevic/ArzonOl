@@ -1,8 +1,9 @@
 <script lang="ts">
 	import ControlsBar from '#lib/components/ControlsBar.svelte';
 	import Hero from '#lib/components/Hero.svelte';
-	import Notifications from '#lib/components/Notifications.svelte';
+	import Lazy from '#lib/components/Lazy.svelte';
 	import Partners from '#lib/components/Partners.svelte';
+	import { session } from '#lib/state/session.svelte.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -15,7 +16,8 @@
 
 <div class="page">
 	<ControlsBar />
-	<Notifications />
+	<!-- Уведомления бывают только у вошедших: гостю их код не грузится -->
+	<Lazy load={() => import('#lib/components/Notifications.svelte')} when={session.notifications.length > 0} />
 	{@render children()}
 </div>
 

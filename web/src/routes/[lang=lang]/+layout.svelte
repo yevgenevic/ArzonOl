@@ -2,16 +2,10 @@
 	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import AiAssistant from '#lib/components/AiAssistant.svelte';
-	import AlertModal from '#lib/components/AlertModal.svelte';
-	import BundleModal from '#lib/components/BundleModal.svelte';
-	import CompareVerdict from '#lib/components/CompareVerdict.svelte';
-	import AuthModal from '#lib/components/AuthModal.svelte';
-	import CatalogModal from '#lib/components/CatalogModal.svelte';
-	import CompareDrawer from '#lib/components/CompareDrawer.svelte';
-	import CompareModal from '#lib/components/CompareModal.svelte';
 	import CookieBanner from '#lib/components/CookieBanner.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import ProductSheet from '#lib/components/ProductSheet.svelte';
+	import Lazy from '#lib/components/Lazy.svelte';
 	import IconSprite from '#lib/components/IconSprite.svelte';
 	import Rail from '#lib/components/Rail.svelte';
 	import Toast from '#lib/components/Toast.svelte';
@@ -19,6 +13,7 @@
 	import { installPhotoHandlers } from '#lib/photo.ts';
 	import { provideCatalog } from '#lib/catalog/context.svelte.ts';
 	import { filters } from '#lib/state/filters.svelte.ts';
+	import { dialogs } from '#lib/state/dialogs.svelte.ts';
 	import { region } from '#lib/state/region.svelte.ts';
 	import { searchBox } from '#lib/state/search.svelte.ts';
 	import { session } from '#lib/state/session.svelte.ts';
@@ -28,8 +23,6 @@
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
-
-	let catalogModal = $state<CatalogModal>();
 
 	/* Сервер всегда отдаёт гостевой каталог; после входа его заменяют открытые
 	   цены, пришедшие ответом API в браузер */
@@ -73,7 +66,7 @@
 <TopNav refs={data.refs} />
 
 <div class="shell">
-	<Rail onOpenCatalog={(trigger, byPointer) => catalogModal?.show(trigger, byPointer)} />
+	<Rail />
 	<main class="content">
 		{@render children()}
 		<Footer />
@@ -81,16 +74,15 @@
 </div>
 
 <!-- Окна лежат вне .shell: пока окно открыто, она недоступна (inert) -->
-<CatalogModal bind:this={catalogModal} />
+<Lazy load={() => import('#lib/components/CatalogModal.svelte')} when={dialogs.catalog} />
 <ProductSheet />
-<AlertModal />
-<CompareDrawer />
-<CompareModal>
-	{#snippet verdict(ids: string[])}<CompareVerdict {ids} />{/snippet}
-</CompareModal>
-<BundleModal />
+<!-- Окна, которые гостю на первом экране не нужны, грузятся при первом открытии -->
+<Lazy load={() => import('#lib/components/AlertModal.svelte')} when={dialogs.alertFor !== null} />
+<Lazy load={() => import('#lib/components/CompareDrawer.svelte')} when={dialogs.drawer} />
+<Lazy load={() => import('#lib/components/CompareModal.svelte')} when={dialogs.compareModal} />
+<Lazy load={() => import('#lib/components/BundleModal.svelte')} when={dialogs.bundle} />
 <AiAssistant />
-<AuthModal />
+<Lazy load={() => import('#lib/components/AuthModal.svelte')} when={dialogs.auth !== null} />
 
 <CookieBanner />
 <Toast />

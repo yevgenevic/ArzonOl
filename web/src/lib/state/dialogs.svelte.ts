@@ -7,6 +7,7 @@ let alertFor = $state<string | null>(null);
 let drawer = $state(false);
 let compareModal = $state(false);
 let bundle = $state(false);
+let catalogOpen = $state(false);
 /* Цель, предложенная ИИ-советником; иначе окно подписки предлагает 90 % от лучшей цены */
 let alertTarget: number | null = null;
 let opener: { trigger: HTMLElement | null; byPointer: boolean } = { trigger: null, byPointer: false };
@@ -31,6 +32,16 @@ export const dialogs = {
 	},
 	get bundle() {
 		return bundle;
+	},
+	get catalog() {
+		return catalogOpen;
+	},
+	openCatalog(e?: MouseEvent) {
+		from(e);
+		catalogOpen = true;
+	},
+	closeCatalog() {
+		catalogOpen = false;
 	},
 	takeAlertTarget() {
 		const out = alertTarget;

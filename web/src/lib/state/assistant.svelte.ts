@@ -8,6 +8,8 @@ export interface ChatMessage {
 }
 
 let open = $state(false);
+/* Открыто касанием: фокус в поле не ставится */
+let byTouch = false;
 let busy = $state(false);
 let messages = $state.raw<ChatMessage[]>([]);
 let history: { role: 'user' | 'assistant'; content: string }[] = [];
@@ -27,7 +29,11 @@ export const assistant = {
 	get productId() {
 		return productId;
 	},
-	setOpen(next: boolean) {
+	get byTouch() {
+		return byTouch;
+	},
+	setOpen(next: boolean, touch = false) {
+		byTouch = touch;
 		open = next;
 	},
 	setProduct(id: string | null) {
