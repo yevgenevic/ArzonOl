@@ -919,7 +919,7 @@ def generate_bundle(db, query: str, budget: int | None = None, category_id: str 
                 "brand": p["brand"],
                 "price": p["price"] if unlocked else None,
                 "image": "/" + p["image"] if not p["image"].startswith("/") else p["image"],
-                "platform": p["platform"],
+                "platform": p["platform"] if unlocked else None,  # гостю площадку не называем: это самый дешёвый магазин
                 "rating": p["rating"]
             }
             for p in picked

@@ -293,6 +293,21 @@ class APIRegressionTests(unittest.TestCase):
         for pid in ('nope', '%00', 'x' * 500, "f01'--"):
             self.assertEqual(self.request(f'/api/products/{pid}')[0], 404, pid)
 
+    def bundle(self, unlocked):
+        code = ("import json, ai, db\n"
+                f"print(json.dumps(ai.generate_bundle(db.connect(), 'диван', 50000000, 'mebel', 'ru', unlocked={unlocked})))")
+        out = subprocess.run([sys.executable, '-c', code], cwd=ROOT/'backend', env=self.env,
+                             check=True, capture_output=True, text=True).stdout
+        return json.loads(out.strip().splitlines()[-1])
+
+    def test_bundle_builder_does_not_name_the_cheapest_shop_to_guests(self):
+        guest, member = self.bundle(False), self.bundle(True)
+        self.assertTrue(guest['items'])
+        for item in guest['items']:
+            self.assertIsNone(item['platform'])
+            self.assertIsNone(item['price'])
+        self.assertTrue(all(item['platform'] and item['price'] for item in member['items']))
+
     def test_z_auth_rate_limit(self):
         statuses=[self.request('/api/auth/login',{'email':'nobody@example.com','password':'wrong'})[0] for _ in range(22)]
         self.assertIn(429,statuses)
