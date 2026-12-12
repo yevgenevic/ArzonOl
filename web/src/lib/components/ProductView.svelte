@@ -21,7 +21,7 @@
 
 <!-- Разметка — .sheet из frontend/index.html и fillSheet старой витрины, без блока ИИ (этап 4).
      Грэббер и нижняя кнопка нужны только окну: на странице их нет -->
-{#if onClose}<div class="sheet__grabber" aria-hidden="true"></div>{/if}
+{#if onClose}<div class="sheet__grabber" id="sheet-grabber" aria-hidden="true"></div>{/if}
 {#if onClose}
 	<button class="sheet__close" type="button" aria-label={t('sheet.close')} onclick={onClose}><Icon name="close" /></button>
 {/if}

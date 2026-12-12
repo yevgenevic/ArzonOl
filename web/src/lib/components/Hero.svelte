@@ -6,8 +6,10 @@
 	import CategoryPills from './CategoryPills.svelte';
 	import SearchBox from './SearchBox.svelte';
 	import Stars from './Stars.svelte';
+	import { productSheet } from '#lib/state/product.svelte.ts';
 
-	const { t, tr } = useI18n();
+	const i18n = useI18n();
+	const { t, tr } = i18n;
 	const catalog = useCatalog();
 	const orbit = $derived(constellation(catalog.products));
 	// Открытая категория — из адреса: блок общий для главной, категории и поиска
@@ -21,7 +23,7 @@
 			{#each [false, true] as clone (clone)}
 				{#each orbit as { product, kind, w }, index (index)}
 					{@const alt = `${product.brand} — ${tr(product.title)}`}
-					<button class="orbit orbit--{kind}" type="button" data-open={product.id} style="--w:{w}px;animation-delay:{(-index * 0.9).toFixed(1)}s" tabindex={clone ? -1 : undefined} aria-hidden={clone ? 'true' : undefined}>
+					<button class="orbit orbit--{kind}" type="button" data-open={product.id} style="--w:{w}px;animation-delay:{(-index * 0.9).toFixed(1)}s" tabindex={clone ? -1 : undefined} aria-hidden={clone ? 'true' : undefined} onclick={(e) => productSheet.open(product, i18n.lang, e.currentTarget, e.detail > 0)}>
 						{#if kind === 'bare'}
 							<img src={product.image} {alt} loading="lazy" />
 						{:else}
