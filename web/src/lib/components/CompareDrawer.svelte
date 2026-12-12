@@ -96,7 +96,7 @@
 					<div class="compare-item__brand">{p.brand}</div>
 					<div class="compare-item__title">{tr(p.title)}</div>
 					<div class="compare-item__price">
-						{#if label === null}<span class="price-locked">{t('gate.showPrices')}</span>{:else}{label}{/if}<span style="color:var(--color-success-green)">{catalog.unlocked && sav.amount > 0 ? ` · ${formatSavings(sav.amount, sav.percent)}` : ''}</span>
+						{#if label === null}<span class="price-locked">{t('gate.showPrices')}</span>{:else}{label}{/if}<span style="color:var(--color-success-green)">{catalog.unlocked && sav.amount > 0 ? ` ${formatSavings(sav.amount, sav.percent)}` : ''}</span>
 					</div>
 				</div>
 				<button class="compare-item__del" type="button" data-del-compare={p.id} aria-label={t('compare.remove')} onclick={(e) => remove(p.id, e)}>

@@ -5,9 +5,9 @@ const make = async (lang: Lang) => createTranslator(lang, await loadDict(lang));
 const N = ' '; // разделитель разрядов
 const B = ' '; // перед валютой
 
-test('three dictionaries have the same 299 keys', async () => {
+test('three dictionaries have the same 300 keys', async () => {
 	const [ru, uz, en] = await Promise.all((['ru', 'uz', 'en'] as const).map(loadDict));
-	expect(Object.keys(ru)).toHaveLength(299);
+	expect(Object.keys(ru)).toHaveLength(300);
 	expect(Object.keys(uz).sort()).toEqual(Object.keys(ru).sort());
 	expect(Object.keys(en).sort()).toEqual(Object.keys(ru).sort());
 });

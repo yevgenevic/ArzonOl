@@ -60,5 +60,7 @@ export default {
 	"card.noReviews": "No reviews",
 	// Стрелки лент: старая витрина подписывала их «Очистить» и «Найти»
 	"scroller.prev": "Scroll back",
-	"scroller.next": "Scroll forward"
+	"scroller.next": "Scroll forward",
+	// Подвал: вместо «Политика · Условия · Демо-версия» — этих документов ещё нет
+	"footer.demo": "Demo version"
 } satisfies Dict;

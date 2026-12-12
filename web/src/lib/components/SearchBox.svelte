@@ -198,7 +198,7 @@
 		<img class="suggest__thumb" src={product.thumbs?.[0] || product.image} alt="" loading="lazy" />
 		<span>
 			<span class="suggest__title">{tr(product.title)}</span><br />
-			<span class="suggest__brand">{product.brand} · {price === null ? t('sheet.outOfStock') : formatPriceFrom(price)}</span>
+			<span class="suggest__brand">{product.brand}, {price === null ? t('sheet.outOfStock') : formatPriceFrom(price)}</span>
 		</span>
 	</button>
 {/snippet}

@@ -110,7 +110,7 @@
 		<!-- Без отзывов «0 · 0 отзывов» и пустые звёзды выглядят как плохая оценка -->
 		<div class="sheet__rating">
 			{#if product.reviews > 0}
-				<Stars rating={product.rating} /><span>{product.rating} · {product.reviews.toLocaleString('ru-RU')} {plural('sheet.reviews', product.reviews)}</span>
+				<Stars rating={product.rating} /><span class="sheet__rating-value">{product.rating}</span><span>{product.reviews.toLocaleString('ru-RU')} {plural('sheet.reviews', product.reviews)}</span>
 			{:else}
 				<span>{t('sheet.noReviews')}</span>
 			{/if}

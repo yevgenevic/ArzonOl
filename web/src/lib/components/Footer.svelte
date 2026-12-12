@@ -50,6 +50,6 @@
 
 	<div class="footer__base">
 		<span>© 2026 ArzonOL. <span>{t('footer.tagline')}</span></span>
-		<span>{t('footer.legal')}</span>
+		<span>{t('footer.demo')}</span>
 	</div>
 </footer>

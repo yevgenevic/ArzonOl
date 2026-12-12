@@ -13,7 +13,6 @@
 <section class="cats" id="cats" aria-labelledby="cats-title">
 	<div class="cats__head">
 		<h2 class="cats__title" id="cats-title">{t('cats.title')}</h2>
-		<p class="cats__sub">{t('cats.sub')}</p>
 	</div>
 	<div class="cats__grid" id="cats-grid">
 		{#each catalog.refs.categories as c (c.id)}
