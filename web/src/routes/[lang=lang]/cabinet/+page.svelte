@@ -13,6 +13,7 @@
 	import { session, type Tracked, type User } from '#lib/state/session.svelte.ts';
 	import { toast } from '#lib/state/toast.svelte.ts';
 	import type { Product } from '#lib/types.ts';
+	import '#lib/styles/cabinet.css';
 
 	/* Личный кабинет — showCabinet, renderTracked, вкладки, профиль, пароль и
 	   активность старой витрины. Только после входа; сервер рисует пустую рамку */

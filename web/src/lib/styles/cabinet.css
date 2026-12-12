@@ -1,0 +1,184 @@
+/* Hallmark · built: 2026-12-12 · genre: editorial (inferred) · theme: tsennik (the project's own brand) · redesign: full · scope: app (/cabinet) · system: shared with catalog.css (container, ruled sections, display heads)
+ * critique: the cabinet was three framed boxes stacked in a 1000px column (profile card with boxed stats, a pill tab bar in a card, cards for forms); it now takes the catalog's width, the name and the counts set large on a rule, tabs underlined
+ * waive 26b: the tabs keep the :active press from styles.css; nothing here adds controls */
+
+/* Кабинет. Правила только внутри #cabinet: старая витрина читает те же классы
+   из styles.css и theme-tsennik.css, их не трогаем */
+:root {
+	--cb-ink: var(--color-ink-black);
+	--cb-muted: var(--color-muted-gray);
+	--cb-line: var(--color-faint-border);
+	--cb-accent: var(--color-shop-violet);
+	--cb-face-display: var(--font-display);
+}
+
+#cabinet .cab-tab:focus-visible,
+#cabinet .cabinet-page__back-btn:focus-visible,
+#cabinet .btn-cab-logout:focus-visible {
+	outline: 2px solid var(--cb-accent);
+	outline-offset: 2px;
+}
+
+/* Подпись над полем, поле во всю колонку: раньше подпись стояла в строку
+   с узким полем (у .form-row не было своей раскладки) */
+#cabinet .cab-form .form-row {
+	display: grid;
+	gap: var(--spacing-8);
+	max-width: 28rem;
+}
+
+#cabinet .cab-form .form-input,
+#cabinet .cab-form .select-wrap,
+#cabinet .cab-form .select {
+	width: 100%;
+	box-sizing: border-box;
+}
+
+#cabinet .cab-form .form-input:focus-visible,
+#cabinet .cab-form .select:focus-visible {
+	outline: 2px solid var(--cb-accent);
+	outline-offset: 2px;
+}
+
+@media (min-width: 769px) {
+	#cabinet.cabinet-page {
+		max-width: none;
+		padding-top: var(--spacing-24);
+		padding-bottom: var(--spacing-64);
+	}
+
+	/* Профиль: не карточка, а шапка раздела на линейке */
+	#cabinet .cab-profile-card {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto auto;
+		align-items: end;
+		gap: var(--spacing-48);
+		padding: var(--spacing-32) 0 var(--spacing-32);
+		margin-bottom: var(--spacing-32);
+		background: transparent;
+		border: 0;
+		border-top: 2px solid var(--cb-ink);
+		border-bottom: 1px solid var(--cb-line);
+		border-radius: 0;
+	}
+
+	#cabinet .cab-profile-card__user {
+		align-items: flex-end;
+		min-width: 0;
+	}
+
+	#cabinet .cab-profile-card__avatar {
+		width: 72px;
+		height: 72px;
+		font-size: 40px;
+	}
+
+	#cabinet .cab-profile-card__name {
+		font-family: var(--cb-face-display);
+		font-size: clamp(40px, 4.4vw, 64px);
+		font-weight: 800;
+		line-height: 0.95;
+		letter-spacing: 0;
+		overflow-wrap: break-word;
+		min-width: 0;
+		text-wrap: balance;
+	}
+
+	#cabinet .cab-profile-card__email {
+		margin-top: var(--spacing-4);
+		font-size: var(--text-body);
+	}
+
+	/* Счётчики — крупные цифры без рамок */
+	#cabinet .cab-profile-card__stats {
+		gap: var(--spacing-32);
+		flex-wrap: nowrap;
+	}
+
+	#cabinet .cab-stat-box {
+		align-items: flex-start;
+		min-width: 0;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		text-align: left;
+	}
+
+	#cabinet .cab-stat-box__val {
+		font-size: 56px;
+		font-variant-numeric: tabular-nums;
+	}
+
+	#cabinet .cab-stat-box__label {
+		font-size: var(--text-body-sm);
+	}
+
+	/* Вкладки — подчёркнутые, а не переключатель в рамке */
+	#cabinet .cabinet__tabs {
+		gap: var(--spacing-24);
+		padding: 0;
+		margin-bottom: var(--spacing-32);
+		background: transparent;
+		border: 0;
+		border-bottom: 1px solid var(--cb-line);
+		border-radius: 0;
+	}
+
+	#cabinet .cab-tab,
+	#cabinet .cab-tab.is-active {
+		padding: var(--spacing-12) 0;
+		border-radius: 0;
+		background: transparent;
+		font-size: var(--text-body);
+	}
+
+	#cabinet .cab-tab {
+		color: var(--cb-muted);
+		box-shadow: inset 0 -2px 0 transparent;
+		transition: color 140ms ease, box-shadow 140ms ease;
+	}
+
+	#cabinet .cab-tab.is-active {
+		color: var(--cb-ink);
+		box-shadow: inset 0 -2px 0 var(--cb-ink);
+	}
+
+	/* Колонки истории и настроек: заголовок на линейке, без карточки */
+	#cabinet .cab-cols {
+		gap: var(--spacing-48);
+	}
+
+	#cabinet .cab-card {
+		padding: var(--spacing-16) 0 0;
+		background: transparent;
+		border: 0;
+		border-top: 1px solid var(--cb-ink);
+		border-radius: 0;
+		box-shadow: none;
+	}
+
+	#cabinet .cab-sub {
+		font-family: var(--cb-face-display);
+		font-size: 28px;
+		font-weight: 800;
+		line-height: 1;
+	}
+
+	#cabinet .cabinet__pane > .cabinet__list > .empty {
+		text-align: left;
+		padding-inline: 0;
+	}
+}
+
+@media (min-width: 769px) and (hover: hover) and (pointer: fine) {
+	#cabinet .cab-tab:not(.is-active):hover {
+		color: var(--cb-ink);
+		background: transparent;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#cabinet .cab-tab {
+		transition: none;
+	}
+}
