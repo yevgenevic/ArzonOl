@@ -208,6 +208,90 @@ class APIRegressionTests(unittest.TestCase):
                 conn.execute("DELETE FROM price_history WHERE product_id='t01'")
                 conn.executemany('INSERT INTO price_history(product_id,period,price) VALUES (?,?,?)',saved)
 
+    def go(self, path, cookie=None, agent='Mozilla/5.0 Test'):
+        """GET без перехода по редиректу: нужен сам ответ сервера."""
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *a, **kw): return None
+        hdr = {'User-Agent': agent, **({'Cookie': cookie} if cookie else {})}
+        try:
+            response = urllib.request.build_opener(NoRedirect).open(urllib.request.Request(self.base + path, headers=hdr), timeout=10)
+        except urllib.error.HTTPError as error:
+            response = error
+        with response:
+            return response.status, response.headers
+
+    def clicks(self):
+        with closing(sqlite3.connect(self.db)) as conn:
+            return conn.execute('SELECT product_id, platform_id, user_id, price, source FROM outbound_clicks ORDER BY id').fetchall()
+
+    def test_shop_click_is_logged_and_carries_partner_params(self):
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            saved = conn.execute("SELECT url FROM offers WHERE product_id='t01' AND platform_id='uzum'").fetchone()[0]
+            conn.execute("UPDATE offers SET url='https://shop.example/item?id=5&utm_source=old' WHERE product_id='t01' AND platform_id='uzum'")
+            conn.execute("DELETE FROM outbound_clicks")
+        try:
+            # Без договора — метки utm; свои параметры магазина сохраняются, одинаковые заменяются
+            status, headers = self.go('/api/go/t01/uzum?src=buy', cookie=self.member)
+            self.assertEqual(status, 302)
+            location = headers['Location']
+            self.assertTrue(location.startswith('https://shop.example/item?id=5&'), location)
+            self.assertIn('utm_source=arzonol', location)
+            self.assertNotIn('utm_source=old', location)
+            self.assertEqual(headers['Cache-Control'], 'no-store')
+            rows = self.clicks()
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0][:2], ('t01', 'uzum'))
+            self.assertIsNotNone(rows[0][2])
+            self.assertEqual(rows[0][4], 'buy')
+
+            # Параметры из договора, номер перехода подставляется; гость тоже уходит в магазин
+            status, body, _ = self.request('/api/admin/integrations/save', {'platform_id': 'uzum', 'feed_url': 'https://example.invalid/feed', 'affiliate_params': 'ref=arzonol&sub={click_id}'}, cookie=self.admin)
+            self.assertEqual(status, 200, body)
+            status, headers = self.go('/api/go/t01/uzum?src=<script>')
+            self.assertEqual(status, 302)
+            rows = self.clicks()
+            self.assertIn(f'sub={len(rows) and self.last_click_id()}', headers['Location'])
+            self.assertIn('ref=arzonol', headers['Location'])
+            self.assertNotIn('utm_source=arzonol', headers['Location'])  # метки договора вместо наших utm
+            self.assertIsNone(rows[-1][2])
+            self.assertEqual(rows[-1][4], '')  # неизвестный источник не пишется
+
+            # Робот уходит в магазин, но не засчитывается
+            before = len(self.clicks())
+            self.assertEqual(self.go('/api/go/t01/uzum', agent='Googlebot/2.1')[0], 302)
+            self.assertEqual(len(self.clicks()), before)
+
+            # Плохие параметры договора не сохраняются
+            self.assertEqual(self.request('/api/admin/integrations/save', {'platform_id': 'uzum', 'feed_url': 'https://example.invalid/feed', 'affiliate_params': 'a=1#x" onload'}, cookie=self.admin)[0], 422)
+
+            # Отчёт в админке
+            status, stats, _ = self.request('/api/stats/full', cookie=self.admin)
+            self.assertEqual(status, 200)
+            self.assertEqual(stats['clicks30'], before)
+            self.assertEqual(stats['clicksByPlatform'][0]['count'], before)
+            self.assertEqual(self.request('/api/stats/full', cookie=self.member)[0], 403)
+        finally:
+            with closing(sqlite3.connect(self.db)) as conn, conn:
+                conn.execute("UPDATE offers SET url=? WHERE product_id='t01' AND platform_id='uzum'", (saved,))
+                conn.execute("UPDATE platforms SET affiliate_params='' WHERE id='uzum'")
+
+    def last_click_id(self):
+        with closing(sqlite3.connect(self.db)) as conn:
+            return conn.execute('SELECT MAX(id) FROM outbound_clicks').fetchone()[0]
+
+    def test_shop_click_refuses_demo_and_foreign_links(self):
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            saved = conn.execute("SELECT url FROM offers WHERE product_id='t01' AND platform_id='uzum'").fetchone()[0]
+        try:
+            for url in ('#demo', 'javascript:alert(1)', '//evil.example/x', 'data:text/html,hi'):
+                with closing(sqlite3.connect(self.db)) as conn, conn:
+                    conn.execute("UPDATE offers SET url=? WHERE product_id='t01' AND platform_id='uzum'", (url,))
+                self.assertEqual(self.go('/api/go/t01/uzum')[0], 404, url)
+            self.assertEqual(self.go('/api/go/nope/uzum')[0], 404)
+        finally:
+            with closing(sqlite3.connect(self.db)) as conn, conn:
+                conn.execute("UPDATE offers SET url=? WHERE product_id='t01' AND platform_id='uzum'", (saved,))
+
     def test_concurrent_requests_preserve_user_isolation(self):
         def write(i):
             cookie=self.member if i%2 else self.other
