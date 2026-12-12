@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 
 test('theme follows the system, toggles, and survives a reload', async ({ browser }) => {
 	const context = await browser.newContext({ colorScheme: 'dark' });

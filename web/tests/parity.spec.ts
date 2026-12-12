@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures.ts';
 
 const OLD = 'http://127.0.0.1:8100/';
 const STYLE = ['font-family', 'font-size', 'font-weight', 'line-height', 'color', 'background-color',

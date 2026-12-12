@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 
 const API = 'http://127.0.0.1:8100';
 const digits = (text: string | null) => (text ?? '').replace(/\D/g, '');

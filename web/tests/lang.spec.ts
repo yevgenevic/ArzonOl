@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 
 test('root redirects by browser language', async ({ browser }) => {
 	const context = await browser.newContext({ locale: 'uz-UZ' });

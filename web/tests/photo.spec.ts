@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 
 const PHOTO = '**/assets/img/products/**/f01.jpg';
 

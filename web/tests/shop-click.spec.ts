@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures.ts';
 
 /* Переход в магазин — заработок сайта: ссылки идут через /api/go, главная
    кнопка окна товара ведёт в самый дешёвый магазин. Демо-каталог ссылок не

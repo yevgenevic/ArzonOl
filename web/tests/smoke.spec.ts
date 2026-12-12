@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 
 test('page loads shared styles under the CSP', async ({ page }) => {
 	const violations: string[] = [];

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 
 test('old product link redirects permanently in the saved language', async ({ request }) => {
 	const response = await request.get('/?product=t01&utm=x', { maxRedirects: 0, headers: { cookie: 'lang=uz' } });

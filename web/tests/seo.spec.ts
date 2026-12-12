@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 
 test('home: title, description, canonical, alternates; closed to search engines while demo', async ({ page }) => {
 	await page.goto('/uz');

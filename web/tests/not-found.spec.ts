@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 
 test('404 keeps the language of the address and offers the way home', async ({ page }) => {
 	const response = await page.goto('/uz/no-such-page');

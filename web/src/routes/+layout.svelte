@@ -1,4 +1,12 @@
 <script lang="ts">
+	// Шрифты со своего сайта, а не с Google: без внешних запросов и чужих задержек.
+	// Каждый вес разбит по алфавитам: браузер грузит только нужные (кириллица, латиница)
+	import '@fontsource/golos-text/400.css';
+	import '@fontsource/golos-text/500.css';
+	import '@fontsource/golos-text/600.css';
+	import '@fontsource/golos-text/700.css';
+	import '@fontsource/sofia-sans-extra-condensed/700.css';
+	import '@fontsource/sofia-sans-extra-condensed/800.css';
 	import '../app.css';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -20,6 +28,8 @@
 	});
 
 	onMount(() => {
+		// Скрипты ожили: по этой пометке тесты ждут, пока страница станет живой
+		document.documentElement.dataset.hydrated = '';
 		if (!page.params.lang) return;
 		const saved = migrateStoredLang(data.lang);
 		if (saved) goto(swapLang(page.url, saved), { replace: true });
