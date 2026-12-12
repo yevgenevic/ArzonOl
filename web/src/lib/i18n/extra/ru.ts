@@ -55,5 +55,7 @@ export default {
 	// Страница товара: блоки под окном товара
 	"product.about": "Описание",
 	"product.specs": "Характеристики",
-	"product.similar": "Похожие товары"
+	"product.similar": "Похожие товары",
+	// Карточка: короткая подпись вместо пустых звёзд, когда отзывов нет
+	"card.noReviews": "Нет отзывов"
 } satisfies Dict;

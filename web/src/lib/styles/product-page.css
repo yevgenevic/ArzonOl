@@ -121,6 +121,17 @@
 		padding-inline: var(--spacing-16);
 	}
 
+	/* Панель покупки прилипает над нижним меню, а не под ним: в окне товара меню
+	   закрыто затемнением, на отдельной странице — нет. Отступ — тот же, что у
+	   .shell снизу, поэтому в конце страницы панель встаёт на своё место без рывка */
+	.product-page .sheet__actions {
+		bottom: calc(var(--dock-h) + var(--dock-gap) * 2 + env(safe-area-inset-bottom, 0px));
+		padding-bottom: var(--spacing-12);
+		/* Фон панели продолжается под меню до края экрана: в щели между ними
+		   не просвечивает прокручиваемая страница */
+		box-shadow: 0 calc(var(--dock-h) + var(--dock-gap) * 2) 0 var(--surface-surface);
+	}
+
 	.product-page .sheet__title {
 		font-size: 32px;
 	}

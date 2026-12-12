@@ -55,5 +55,7 @@ export default {
 	// Страница товара: блоки под окном товара
 	"product.about": "Tavsif",
 	"product.specs": "Xususiyatlari",
-	"product.similar": "O'xshash mahsulotlar"
+	"product.similar": "O'xshash mahsulotlar",
+	// Карточка: короткая подпись вместо пустых звёзд, когда отзывов нет
+	"card.noReviews": "Sharhlar yo‘q"
 } satisfies Dict;

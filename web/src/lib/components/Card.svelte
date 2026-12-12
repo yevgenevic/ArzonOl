@@ -65,8 +65,9 @@
 		<div class="card__media"><img src={product.image} alt="{product.brand} — {title}" loading="lazy" /></div>
 		<div class="card__body">
 			<div class="card__meta">
-				<span class="card__brand">{product.brand}</span>
-				<span class="card__rating"><Stars rating={product.rating} /><span>{product.reviews.toLocaleString('ru-RU')}</span></span>
+				<span class="card__brand" title={product.brand}>{product.brand}</span>
+				<!-- Без отзывов — словами, как на странице товара: пять пустых звёзд и «0» читались как плохая оценка -->
+				<span class="card__rating">{#if product.reviews}<Stars rating={product.rating} /><span>{product.reviews.toLocaleString('ru-RU')}</span>{:else}{t('card.noReviews')}{/if}</span>
 			</div>
 			<div class="card__title">{title}</div>
 		</div>
