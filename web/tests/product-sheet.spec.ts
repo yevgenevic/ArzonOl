@@ -94,3 +94,43 @@ test('view is sent to analytics and its failure is harmless', async ({ page }) =
 	await expect.poll(() => views.length).toBe(2);
 	expect(errors).toEqual([]);
 });
+
+test.describe('swipe on a phone', () => {
+	test.use({ viewport: { width: 375, height: 812 } });
+
+	async function drag(page: Page, dy: number, pauseMs: number) {
+		const box = (await page.locator('#sheet-grabber').boundingBox())!;
+		const x = box.x + box.width / 2;
+		const y = box.y + box.height / 2;
+		await page.mouse.move(x, y);
+		await page.mouse.down();
+		await page.mouse.move(x, y + dy, { steps: 10 });
+		if (pauseMs) await page.waitForTimeout(pauseMs);
+		await page.mouse.up();
+	}
+
+	test('a long pull down closes the sheet', async ({ page }) => {
+		await openFromHome(page);
+		await page.waitForTimeout(500);
+		await drag(page, 400, 0);
+		await expect(page).toHaveURL('/ru');
+		await expect(page.locator('#overlay')).toBeHidden();
+	});
+
+	test('a short slow pull returns the sheet', async ({ page }) => {
+		await openFromHome(page);
+		await page.waitForTimeout(500);
+		await drag(page, 40, 150);
+		await expect(page).toHaveURL(F01);
+		await expect(page.locator('#overlay')).toHaveClass(/is-open/);
+		await expect.poll(() => page.locator('#sheet').evaluate((el) => el.style.transform)).toBe('');
+	});
+
+	test('closing by swipe works with reduced motion', async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await openFromHome(page);
+		await drag(page, 400, 0);
+		await expect(page).toHaveURL('/ru');
+		await expect(page.locator('#overlay')).toBeHidden();
+	});
+});
