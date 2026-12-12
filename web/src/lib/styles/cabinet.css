@@ -120,60 +120,147 @@
 		font-size: var(--text-body-sm);
 	}
 
-	/* Вкладки — подчёркнутые, а не переключатель в рамке */
-	#cabinet .cabinet__tabs {
-		gap: var(--spacing-24);
-		padding: 0;
-		margin-bottom: var(--spacing-32);
+}
+
+/* Вкладки — подчёркнутые, а не переключатель в рамке. Эти правила и плоские
+   блоки ниже — для всех ширин: телефон в том же виде, что десктоп */
+#cabinet .cabinet__tabs {
+	gap: var(--spacing-24);
+	padding: 0;
+	margin-bottom: var(--spacing-32);
+	background: transparent;
+	border: 0;
+	border-bottom: 1px solid var(--cb-line);
+	border-radius: 0;
+}
+
+#cabinet .cab-tab,
+#cabinet .cab-tab.is-active {
+	padding: var(--spacing-12) 0;
+	border-radius: 0;
+	background: transparent;
+	font-size: var(--text-body);
+}
+
+#cabinet .cab-tab {
+	color: var(--cb-muted);
+	box-shadow: inset 0 -2px 0 transparent;
+	transition: color 140ms ease, box-shadow 140ms ease;
+}
+
+#cabinet .cab-tab.is-active {
+	color: var(--cb-ink);
+	box-shadow: inset 0 -2px 0 var(--cb-ink);
+}
+
+/* Колонки истории и настроек: заголовок на линейке, без карточки */
+#cabinet .cab-cols {
+	gap: var(--spacing-48);
+}
+
+#cabinet .cab-card {
+	padding: var(--spacing-16) 0 0;
+	background: transparent;
+	border: 0;
+	border-top: 1px solid var(--cb-ink);
+	border-radius: 0;
+	box-shadow: none;
+}
+
+#cabinet .cab-sub {
+	font-family: var(--cb-face-display);
+	font-size: 28px;
+	font-weight: 800;
+	line-height: 1;
+}
+
+#cabinet .cabinet__pane > .cabinet__list > .empty {
+	text-align: left;
+	padding-inline: 0;
+}
+
+/* Телефон: профиль — шапка на линейке, как на десктопе, только в столбик.
+   Аватар рядом с именем, имя шрифтом витрины, счётчики крупными цифрами */
+@media (max-width: 768px) {
+	#cabinet .cab-profile-card {
+		gap: var(--spacing-20);
+		padding: var(--spacing-24) 0;
+		margin-bottom: var(--spacing-24);
+		text-align: left;
 		background: transparent;
 		border: 0;
-		border-bottom: 1px solid var(--cb-line);
-		border-radius: 0;
-	}
-
-	#cabinet .cab-tab,
-	#cabinet .cab-tab.is-active {
-		padding: var(--spacing-12) 0;
-		border-radius: 0;
-		background: transparent;
-		font-size: var(--text-body);
-	}
-
-	#cabinet .cab-tab {
-		color: var(--cb-muted);
-		box-shadow: inset 0 -2px 0 transparent;
-		transition: color 140ms ease, box-shadow 140ms ease;
-	}
-
-	#cabinet .cab-tab.is-active {
-		color: var(--cb-ink);
-		box-shadow: inset 0 -2px 0 var(--cb-ink);
-	}
-
-	/* Колонки истории и настроек: заголовок на линейке, без карточки */
-	#cabinet .cab-cols {
-		gap: var(--spacing-48);
-	}
-
-	#cabinet .cab-card {
-		padding: var(--spacing-16) 0 0;
-		background: transparent;
-		border: 0;
-		border-top: 1px solid var(--cb-ink);
+		border-top: 2px solid var(--cb-ink);
 		border-radius: 0;
 		box-shadow: none;
 	}
 
-	#cabinet .cab-sub {
-		font-family: var(--cb-face-display);
-		font-size: 28px;
-		font-weight: 800;
-		line-height: 1;
+	/* По верху: имя бывает в две-три строки, по центру аватар повисал */
+	#cabinet .cab-profile-card__user {
+		flex-direction: row;
+		align-items: flex-start;
+		gap: var(--spacing-16);
 	}
 
-	#cabinet .cabinet__pane > .cabinet__list > .empty {
+	#cabinet .cab-profile-card__avatar {
+		flex: none;
+		width: 56px;
+		height: 56px;
+		font-size: 28px;
+	}
+
+	#cabinet .cab-profile-card__meta {
+		align-items: flex-start;
+		min-width: 0;
+	}
+
+	#cabinet .cab-profile-card__name-row {
+		justify-content: flex-start;
+	}
+
+	#cabinet .cab-profile-card__name {
+		font-family: var(--cb-face-display);
+		font-size: 36px;
+		font-weight: 800;
+		line-height: 0.95;
+		letter-spacing: 0;
+		overflow-wrap: break-word;
+		min-width: 0;
+		text-wrap: balance;
+	}
+
+	#cabinet .cab-profile-card__email {
+		overflow-wrap: anywhere;
+	}
+
+	#cabinet .cab-stat-box {
+		align-items: flex-start;
+		padding: var(--spacing-4) 0;
 		text-align: left;
-		padding-inline: 0;
+		background: transparent;
+	}
+
+	#cabinet .cab-stat-box + .cab-stat-box {
+		padding-left: var(--spacing-16);
+	}
+
+	#cabinet .cab-stat-box__val {
+		font-size: 44px;
+		font-variant-numeric: tabular-nums;
+	}
+
+	#cabinet .cabinet__tabs {
+		gap: 0;
+		margin-bottom: var(--spacing-24);
+	}
+
+	#cabinet .cab-tab,
+	#cabinet .cab-tab.is-active {
+		padding: var(--spacing-8) var(--spacing-4) var(--spacing-12);
+		font-size: var(--text-caption);
+	}
+
+	#cabinet .cab-cols {
+		gap: var(--spacing-32);
 	}
 }
 

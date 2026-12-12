@@ -234,6 +234,26 @@ a.rail__link {
 	justify-content: center;
 }
 
+/* Окно товара поверх каталога — в том же голосе, что страница товара и каталог:
+   название набрано заголовочным шрифтом витрины (Sofia Sans), крупно и плотно.
+   Рамка, затемнение и шторка на телефоне остаются: это окно, а не страница */
+#overlay .sheet__title {
+	font-family: var(--font-display);
+	font-size: 40px;
+	font-weight: 800;
+	line-height: 0.95;
+	letter-spacing: 0;
+	overflow-wrap: break-word;
+	min-width: 0;
+	text-wrap: balance;
+}
+
+@media (max-width: 768px) {
+	#overlay .sheet__title {
+		font-size: 32px;
+	}
+}
+
 /* Длинный бренд («Shenzhen Hongxing Home Furnishing») занимал три строки и сдвигал
    название и цену: карточки в ряду вставали вразнобой. Бренд — одна строка,
    целиком он в подсказке и на странице товара */
