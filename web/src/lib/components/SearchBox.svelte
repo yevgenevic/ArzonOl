@@ -248,8 +248,8 @@
 			onblur={hide}
 		/>
 		<span class="search__keyhint" aria-hidden="true" title={t('search.keyhint')}>/</span>
-		<button class="search__clear" type="button" id={ids.clear} hidden={!value} aria-label={t('search.clear')} onclick={clear}><svg><use href="#i-close" /></svg></button>
-		<button class="search__submit" type="submit" aria-label={t('search.submit')}><svg><use href="#i-arrow-right" /></svg></button>
+		<button class="search__clear" type="button" id={ids.clear} hidden={!value} aria-label={t('search.clear')} onclick={clear}><svg aria-hidden="true"><use href="#i-close" /></svg></button>
+		<button class="search__submit" type="submit" aria-label={t('search.submit')}><svg aria-hidden="true"><use href="#i-arrow-right" /></svg></button>
 	</form>
 	{#if !top}<span class="visually-hidden" id="search-hint">{t('search.hint')}</span>{/if}
 	<!-- Список открыт, только пока фокус в поле: Tab на соседнюю кнопку его закрывает.

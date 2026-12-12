@@ -85,7 +85,7 @@
 <div class="overlay overlay--auth" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" tabindex="-1" hidden bind:this={node} onclick={(e) => e.target === node && dialogs.closeAuth()}>
 	<div class="auth-card">
 		<button class="auth-card__close" type="button" data-close-auth aria-label={t('sheet.close')} title={t('sheet.close')} onclick={() => dialogs.closeAuth()}>
-			<svg><use href="#i-close" /></svg>
+			<svg aria-hidden="true"><use href="#i-close" /></svg>
 		</button>
 
 		<div class="auth-card__head">
@@ -110,7 +110,7 @@
 				<div class="auth-field auth-collapse__inner">
 					<label class="auth-field__label" for="auth-name">{t('auth.nameLabel')}</label>
 					<div class="auth-field__wrap">
-						<svg class="auth-field__icon"><use href="#i-user" /></svg>
+						<svg class="auth-field__icon" aria-hidden="true"><use href="#i-user" /></svg>
 						<input class="auth-field__input" id="auth-name" type="text" autocomplete="name" maxlength="80" enterkeyhint="next" placeholder="Алишер" bind:value={name} />
 					</div>
 				</div>
@@ -119,7 +119,7 @@
 			<div class="auth-field">
 				<label class="auth-field__label" for="auth-email">{t('auth.emailLabel')}</label>
 				<div class="auth-field__wrap">
-					<svg class="auth-field__icon"><use href="#i-mail" /></svg>
+					<svg class="auth-field__icon" aria-hidden="true"><use href="#i-mail" /></svg>
 					<input class="auth-field__input" id="auth-email" type="email" required autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="name@example.com" bind:value={email} />
 				</div>
 			</div>
@@ -127,11 +127,11 @@
 			<div class="auth-field">
 				<label class="auth-field__label" for="auth-password">{t('auth.passwordLabel')}</label>
 				<div class="auth-field__wrap">
-					<svg class="auth-field__icon"><use href="#i-lock" /></svg>
+					<svg class="auth-field__icon" aria-hidden="true"><use href="#i-lock" /></svg>
 					<!-- Менеджер паролей предлагает новый пароль только при регистрации -->
 					<input class="auth-field__input" id="auth-password" type={showPassword ? 'text' : 'password'} required minlength="6" autocomplete={isReg ? 'new-password' : 'current-password'} enterkeyhint="go" placeholder="••••••••" bind:value={password} />
 					<button class="auth-field__eye" type="button" id="toggle-auth-pw" aria-label={t(showPassword ? 'auth.hidePassword' : 'auth.showPassword')} onclick={() => (showPassword = !showPassword)}>
-						<svg><use href={showPassword ? '#i-eye-off' : '#i-eye'} /></svg>
+						<svg aria-hidden="true"><use href={showPassword ? '#i-eye-off' : '#i-eye'} /></svg>
 					</button>
 				</div>
 			</div>
@@ -140,7 +140,7 @@
 
 			<button class={['auth-card__submit', busy && 'is-busy']} type="submit" id="auth-submit" disabled={busy}>
 				<span id="auth-submit-label">{t(busy ? (isReg ? 'auth.busyRegister' : 'auth.busyLogin') : isReg ? 'auth.register' : 'auth.login')}</span>
-				<svg class="auth-card__submit-arrow"><use href="#i-arrow-right" /></svg>
+				<svg class="auth-card__submit-arrow" aria-hidden="true"><use href="#i-arrow-right" /></svg>
 			</button>
 
 			<p class="auth-card__switch" id="auth-switch">
@@ -152,7 +152,7 @@
 			</p>
 
 			<div class="auth-card__security">
-				<svg><use href="#i-shield" /></svg>
+				<svg aria-hidden="true"><use href="#i-shield" /></svg>
 				<span>{t('auth.secureNote')}</span>
 			</div>
 		</form>

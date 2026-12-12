@@ -92,7 +92,7 @@
 		{:else}
 			<div class="sheet__chart-header">
 				<div class="sheet__chart-title-wrap">
-					<svg class="sheet__chart-icon"><use href="#i-chart" /></svg>
+					<svg class="sheet__chart-icon" aria-hidden="true"><use href="#i-chart" /></svg>
 					<span class="sheet__chart-title">{t('chart.title')}</span>
 				</div>
 				<span class="sheet__trend-badge"></span>
@@ -153,7 +153,7 @@
 								{:else if !isShopURL(o.url)}
 									<button class="offer-row__btn" type="button" disabled><span class="offer-row__btn-full">{t('demo.offer')}</span><span class="offer-row__btn-short">{t('demo.offerShort')}</span></button>
 								{:else}
-									<a class="offer-row__btn" href={goPath(product.id, o.platform, src)} target="_blank" rel="sponsored nofollow noopener">{t('sheet.visit')}<svg><use href="#i-external" /></svg></a>
+									<a class="offer-row__btn" href={goPath(product.id, o.platform, src)} target="_blank" rel="sponsored nofollow noopener">{t('sheet.visit')}<svg aria-hidden="true"><use href="#i-external" /></svg></a>
 								{/if}
 							</div>
 						</div>
@@ -195,7 +195,7 @@
 					<span class="sheet__buy-shop">{fill('sheet.buyAt', { shop: platformOf(buy.platform).name })}</span>
 					<span class="sheet__buy-price">{money(buy.price)}</span>
 				</span>
-				<svg><use href="#i-external" /></svg>
+				<svg aria-hidden="true"><use href="#i-external" /></svg>
 			</a>
 			<!-- Сравнение уступает место покупке и становится значком -->
 			<button class={['btn btn--ghost', inCompare && 'is-active']} type="button" id="sheet-compare" title={t(inCompare ? 'sheet.compareRemove' : 'sheet.compareAdd')} aria-label={t(inCompare ? 'sheet.compareRemove' : 'sheet.compareAdd')} aria-pressed={inCompare} onclick={compare}><Icon name="compare" /></button>

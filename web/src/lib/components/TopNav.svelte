@@ -51,11 +51,11 @@
 			<ThemeToggle />
 
 			<a class="topnav__btn" href="{home}/favorites" data-nav="favorites" title={t('nav.favorites')} aria-label={t('nav.favorites')}>
-				<svg><use href="#i-heart" /></svg>
+				<svg aria-hidden="true"><use href="#i-heart" /></svg>
 				<span class="topnav__badge" id="badge-fav" hidden={!session.favorites.size}>{session.favorites.size}</span>
 			</a>
 			<button class="topnav__btn" type="button" data-open-compare title={t('nav.compare')} aria-label={t('nav.compare')} onclick={(e) => dialogs.openDrawer(e)}>
-				<svg><use href="#i-compare" /></svg>
+				<svg aria-hidden="true"><use href="#i-compare" /></svg>
 				<span class="topnav__badge" id="badge-compare" hidden={!session.compare.size}>{session.compare.size}</span>
 			</button>
 			<LangSwitch />
@@ -69,7 +69,7 @@
 					</a>
 				{:else}
 					<button class="topnav__btn" type="button" data-auth="login" title={t('nav.account')} aria-label={t('nav.account')} onclick={(e) => dialogs.openAuth('login', e)}>
-						<svg><use href="#i-user" /></svg>
+						<svg aria-hidden="true"><use href="#i-user" /></svg>
 					</button>
 				{/if}
 			</div>

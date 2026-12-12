@@ -52,10 +52,10 @@
 	<div class="compare-modal">
 		<div class="compare-modal__head">
 			<div class="compare-modal__title-wrap">
-				<svg class="compare-modal__title-icon"><use href="#i-compare" /></svg>
+				<svg class="compare-modal__title-icon" aria-hidden="true"><use href="#i-compare" /></svg>
 				<h2 class="compare-modal__title" id="compare-modal-title">{t('compare.modalTitle')}</h2>
 			</div>
-			<button class="compare-modal__close" type="button" data-close-compare-modal aria-label={t('sheet.close')} onclick={() => dialogs.closeCompareModal()}><svg><use href="#i-close" /></svg></button>
+			<button class="compare-modal__close" type="button" data-close-compare-modal aria-label={t('sheet.close')} onclick={() => dialogs.closeCompareModal()}><svg aria-hidden="true"><use href="#i-close" /></svg></button>
 		</div>
 		<div class="compare-modal__body" id="compare-table-container">
 			{#if !products.length}
@@ -72,7 +72,7 @@
 								{#each products as p (p.id)}
 									<th class="matrix-col">
 										<div class="matrix-product-card">
-											<button class="matrix-remove-btn" type="button" data-del-compare={p.id} aria-label={t('compare.remove')} onclick={() => remove(p.id)}><svg><use href="#i-close" /></svg></button>
+											<button class="matrix-remove-btn" type="button" data-del-compare={p.id} aria-label={t('compare.remove')} onclick={() => remove(p.id)}><svg aria-hidden="true"><use href="#i-close" /></svg></button>
 											<img src={p.thumbs[0] || p.image} alt="" loading="lazy" />
 											<div class="matrix-product-brand">{p.brand}</div>
 											<div class="matrix-product-title">{tr(p.title)}</div>

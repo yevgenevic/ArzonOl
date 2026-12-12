@@ -48,7 +48,7 @@
 
 <div class="sheet__chart-header">
 	<div class="sheet__chart-title-wrap">
-		<svg class="sheet__chart-icon"><use href="#i-chart" /></svg>
+		<svg class="sheet__chart-icon" aria-hidden="true"><use href="#i-chart" /></svg>
 		<span class="sheet__chart-title">{t('chart.title')}</span>
 	</div>
 	<span class={['sheet__trend-badge', !trend.isDrop && pct > 0 && 'is-up']} id="sheet-trend-badge">{badge}</span>

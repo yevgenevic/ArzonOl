@@ -30,13 +30,13 @@
 	{@const target = Number(advisor.data.target_price)}
 	<div class="sheet__ai-advisor {s.cls}" id="sheet-ai-advisor">
 		<div class="ai-advisor__head">
-			<span class="ai-advisor__badge {s.badge}"><svg><use href="#i-{s.icon}" /></svg>{advisor.data.badge ?? ''}</span>
-			<span class="ai-advisor__tag"><svg><use href="#i-spark" /></svg>ArzonOL AI</span>
+			<span class="ai-advisor__badge {s.badge}"><svg aria-hidden="true"><use href="#i-{s.icon}" /></svg>{advisor.data.badge ?? ''}</span>
+			<span class="ai-advisor__tag"><svg aria-hidden="true"><use href="#i-spark" /></svg>ArzonOL AI</span>
 		</div>
 		<p class="ai-advisor__text">{advisor.data.advice ?? ''}</p>
 		{#if target > 0}
 			<button class="ai-advisor__action" type="button" data-alert-target={target} onclick={(e) => dialogs.openAlert(product.id, e, Math.round(target))}>
-				<svg><use href="#i-bell" /></svg>
+				<svg aria-hidden="true"><use href="#i-bell" /></svg>
 				{t('ai.setTargetPrice')}: {money(target)}
 			</button>
 		{/if}
@@ -48,7 +48,7 @@
 {:else if reviews.state === 'done'}
 	<div class="sheet__ai-reviews" id="sheet-ai-reviews">
 		<div class="ai-reviews__header">
-			<h3 class="ai-reviews__title"><svg><use href="#i-spark" /></svg>{t('ai.reviewsSummary')}</h3>
+			<h3 class="ai-reviews__title"><svg aria-hidden="true"><use href="#i-spark" /></svg>{t('ai.reviewsSummary')}</h3>
 			<span class="ai-reviews__satisfaction">{t('ai.satisfaction')} {reviews.data.rating ?? '—'} / 5.0</span>
 		</div>
 		<div class="ai-reviews__grid">
@@ -56,7 +56,7 @@
 				<div class="ai-reviews__col-title">{t('ai.pros')}</div>
 				<ul class="ai-reviews__list">
 					{#each texts(reviews.data.pros) as item, i (i)}
-						<li class="ai-reviews__item ai-reviews__item--pro"><svg><use href="#i-check" /></svg><span>{item}</span></li>
+						<li class="ai-reviews__item ai-reviews__item--pro"><svg aria-hidden="true"><use href="#i-check" /></svg><span>{item}</span></li>
 					{/each}
 				</ul>
 			</div>
@@ -64,7 +64,7 @@
 				<div class="ai-reviews__col-title">{t('ai.cons')}</div>
 				<ul class="ai-reviews__list">
 					{#each texts(reviews.data.cons) as item, i (i)}
-						<li class="ai-reviews__item ai-reviews__item--con"><svg><use href="#i-close" /></svg><span>{item}</span></li>
+						<li class="ai-reviews__item ai-reviews__item--con"><svg aria-hidden="true"><use href="#i-close" /></svg><span>{item}</span></li>
 					{/each}
 				</ul>
 			</div>

@@ -34,14 +34,14 @@
 {:else if result.state === 'done'}
 	<div class="compare-modal__ai-verdict">
 		<div class="compare-ai__head">
-			<h3 class="compare-ai__title"><svg><use href="#i-spark" /></svg>{t('ai.compareVerdict')}</h3>
-			<span class="ai-advisor__tag"><svg><use href="#i-spark" /></svg>ArzonOL AI</span>
+			<h3 class="compare-ai__title"><svg aria-hidden="true"><use href="#i-spark" /></svg>{t('ai.compareVerdict')}</h3>
+			<span class="ai-advisor__tag"><svg aria-hidden="true"><use href="#i-spark" /></svg>ArzonOL AI</span>
 		</div>
 		<div class="compare-ai__differences">
 			<div class="compare-ai__section-label">{t('ai.keyDifferences')}</div>
 			<div class="compare-ai__diff-list">
 				{#each texts(result.data.key_differences) as d, i (i)}
-					<div class="compare-ai__diff-item"><svg><use href="#i-check" /></svg><span>{d}</span></div>
+					<div class="compare-ai__diff-item"><svg aria-hidden="true"><use href="#i-check" /></svg><span>{d}</span></div>
 				{/each}
 			</div>
 		</div>
@@ -54,7 +54,7 @@
 			{/each}
 		</div>
 		<div class="compare-ai__best-value">
-			<div class="compare-ai__best-icon"><svg><use href="#i-spark" /></svg></div>
+			<div class="compare-ai__best-icon"><svg aria-hidden="true"><use href="#i-spark" /></svg></div>
 			<div class="compare-ai__best-content">
 				<div class="compare-ai__best-label">{t('ai.bestValue')}</div>
 				<p class="compare-ai__best-text">{result.data.best_value ?? ''}</p>

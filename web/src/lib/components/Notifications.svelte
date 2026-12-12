@@ -43,10 +43,10 @@
 	{#if shown.length}
 		<div class="notif__inner">
 			<div class="notif__head">
-				<svg class={['notif__icon', fresh.size > 0 && 'is-ringing']}><use href="#i-bell" /></svg>
+				<svg class={['notif__icon', fresh.size > 0 && 'is-ringing']} aria-hidden="true"><use href="#i-bell" /></svg>
 				<span>{t('notif.title')}</span>
 				<button class="notif__close" type="button" data-close-notif aria-label={t('sheet.close')} onclick={() => session.dismissNotifications()}>
-					<svg><use href="#i-close" /></svg>
+					<svg aria-hidden="true"><use href="#i-close" /></svg>
 				</button>
 			</div>
 			<div class="notif__list">
@@ -55,7 +55,7 @@
 					<button class={['notif__item', fresh.has(key(n)) && 'is-new']} type="button" data-open={p.id} style="--i:{Math.min(i, 5)}" onclick={(e) => productSheet.open(p, i18n.lang, e.currentTarget, e.detail > 0)}>
 						<img src={p.thumbs[0] || p.image} alt="" loading="lazy" />
 						<span class="notif__text">
-							<span class="notif__name">{p.brand} — {tr(p.title)}</span>
+							<span class="notif__name">{p.brand}, {tr(p.title)}</span>
 							<span class="notif__prices">{t('notif.reached')} {money(n.current)} <s>{money(n.target)}</s></span>
 						</span>
 					</button>

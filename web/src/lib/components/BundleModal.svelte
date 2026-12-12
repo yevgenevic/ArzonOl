@@ -85,13 +85,9 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (клавиатура: Esc закрывает окно в overlay.svelte.ts) -->
 <div class="overlay overlay--bundle" id="bundle-modal" role="dialog" aria-modal="true" aria-labelledby="bundle-modal-title" tabindex="-1" hidden bind:this={node} onclick={(e) => e.target === node && dialogs.closeBundle()}>
 	<div class="bundle-modal">
-		<button class="bundle-modal__close" type="button" data-close-bundle-modal aria-label={t('sheet.close')} onclick={() => dialogs.closeBundle()}><svg><use href="#i-close" /></svg></button>
+		<button class="bundle-modal__close" type="button" data-close-bundle-modal aria-label={t('sheet.close')} onclick={() => dialogs.closeBundle()}><svg aria-hidden="true"><use href="#i-close" /></svg></button>
 
 		<div class="bundle-modal__head">
-			<div class="bundle-modal__badge">
-				<svg><use href="#i-spark" /></svg>
-				<span>{t('ai.bundleBuilder')}</span>
-			</div>
 			<h2 class="bundle-modal__title" id="bundle-modal-title">{t('ai.bundleTitle')}</h2>
 			<p class="bundle-modal__subtitle">{t('ai.bundleSubtitle')}</p>
 		</div>
@@ -115,7 +111,7 @@
 			</div>
 
 			<button class="btn btn--primary bundle-modal__submit" type="submit" id="bundle-submit-btn" disabled={busy}>
-				<svg><use href="#i-spark" /></svg>
+				<svg aria-hidden="true"><use href="#i-spark" /></svg>
 				<span>{t('ai.bundleSubmit')}</span>
 			</button>
 		</form>
@@ -130,7 +126,7 @@
 					<h3 class="bundle-results__title">{result.data.bundle_title ?? ''}</h3>
 				</div>
 				<div class="bundle-results__rationale">
-					<svg class="bundle-results__spark"><use href="#i-spark" /></svg>
+					<svg class="bundle-results__spark" aria-hidden="true"><use href="#i-spark" /></svg>
 					{result.data.rationale ?? ''}
 				</div>
 				<div class="bundle-results__list">
@@ -154,7 +150,7 @@
 							{/if}
 						</div>
 						<button class="btn btn--primary" type="button" data-bundle-add-compare={items.map((it) => it.id).join(',')} onclick={addAll}>
-							<svg><use href="#i-compare" /></svg>
+							<svg aria-hidden="true"><use href="#i-compare" /></svg>
 							<span>{t('ai.bundleAddCompare')}</span>
 						</button>
 					</div>
