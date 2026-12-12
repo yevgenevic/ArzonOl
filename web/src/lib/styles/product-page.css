@@ -1,0 +1,140 @@
+/* Hallmark · built: 2026-12-12 · genre: editorial (inferred) · theme: tsennik (the project's own brand) · redesign: full · scope: page (/product/[ref]) · system: shared with catalog.css (container, ruled sections, display heads)
+ * critique: the page was the modal pasted on a page: a 940px card centred in a 1200px grid, a second card under it, a rail under that; it now sits on the catalog's grid with ruled sections and no frame
+ * waive F15: one container, the catalog's .page width; the modal (#sheet in an overlay) keeps its own frame and is not touched here */
+
+/* Отдельная страница товара. Окно товара поверх каталога (.overlay #sheet)
+   не трогаем: все правила только внутри .product-page */
+:root {
+	--pp-ink: var(--color-ink-black);
+	--pp-muted: var(--color-muted-gray);
+	--pp-accent: var(--color-shop-violet);
+	--pp-face-display: var(--font-display);
+	--pp-width: var(--page-max-width, 1200px);
+}
+
+.product-page__crumbs,
+.product-page {
+	width: min(var(--pp-width), 100%);
+	margin-inline: auto;
+	padding-inline: var(--spacing-24);
+	box-sizing: border-box;
+}
+
+.product-page__crumbs {
+	margin-top: var(--spacing-24);
+	margin-bottom: var(--spacing-16);
+}
+
+.product-page__crumbs a {
+	font-size: var(--text-body);
+	color: var(--pp-muted);
+}
+
+.product-page__crumbs a:focus-visible {
+	outline: 2px solid var(--pp-accent);
+	outline-offset: 2px;
+}
+
+/* Без рамки окна: товар стоит прямо на странице, фото и цены в две колонки */
+.product-page .sheet {
+	width: 100%;
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+.product-page .sheet__title {
+	font-family: var(--pp-face-display);
+	font-weight: 800;
+	line-height: 0.95;
+	letter-spacing: 0;
+	overflow-wrap: break-word;
+	min-width: 0;
+	text-wrap: balance;
+}
+
+.product-page .product-about,
+.product-page .product-similar {
+	width: 100%;
+}
+
+.product-page .product-about {
+	background: transparent;
+	border: 0;
+	border-top: 2px solid var(--pp-ink);
+	border-radius: 0;
+	padding: var(--spacing-32) 0 0;
+}
+
+.product-page .product-about__title,
+.product-page .product-similar .section__title {
+	font-family: var(--pp-face-display);
+	font-weight: 800;
+	line-height: 0.95;
+	text-wrap: balance;
+}
+
+.product-page .product-similar {
+	padding-top: var(--spacing-32);
+	border-top: 2px solid var(--pp-ink);
+}
+
+@media (min-width: 769px) {
+	.product-page {
+		padding-bottom: var(--spacing-64);
+	}
+
+	.product-page .sheet {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		column-gap: var(--spacing-48);
+	}
+
+	.product-page .sheet__body {
+		padding: 0;
+	}
+
+	.product-page .sheet__title {
+		font-size: clamp(40px, 4vw, 56px);
+	}
+
+	.product-page .product-about {
+		margin-top: var(--spacing-64);
+		column-gap: var(--spacing-48);
+	}
+
+	.product-page .product-about__title {
+		font-size: 32px;
+	}
+
+	.product-page .product-similar {
+		margin-top: var(--spacing-64);
+	}
+
+	.product-page .product-similar .section__title {
+		font-size: 44px;
+	}
+}
+
+@media (max-width: 768px) {
+	.product-page {
+		padding-inline: var(--spacing-16);
+	}
+
+	.product-page .sheet__title {
+		font-size: 32px;
+	}
+
+	.product-page .product-about {
+		margin-top: var(--spacing-32);
+		padding-inline: 0;
+	}
+
+	.product-page .product-about__title {
+		font-size: 26px;
+	}
+
+	.product-page .product-similar .section__title {
+		font-size: 32px;
+	}
+}
