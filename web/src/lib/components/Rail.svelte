@@ -3,6 +3,9 @@
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import Icon from './Icon.svelte';
 
+	/* Окно каталога живёт в макете: панель только просит его открыть */
+	let { onOpenCatalog }: { onOpenCatalog: (trigger: HTMLElement, byPointer: boolean) => void } = $props();
+
 	const i18n = useI18n();
 	const { t } = i18n;
 	const home = $derived(`/${i18n.lang}`);
@@ -16,7 +19,7 @@
 		<Icon name="house" />
 		<span>{t('nav.home')}</span>
 	</a>
-	<button class={['rail__link', inCategory && 'is-active']} type="button" data-open-catalog aria-current={inCategory ? 'page' : undefined}>
+	<button class={['rail__link', inCategory && 'is-active']} type="button" data-open-catalog aria-current={inCategory ? 'page' : undefined} onclick={(e) => onOpenCatalog(e.currentTarget, e.detail > 0)}>
 		<Icon name="grid" />
 		<span>{t('nav.catalog')}</span>
 	</button>

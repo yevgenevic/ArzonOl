@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
+	import CatalogModal from '#lib/components/CatalogModal.svelte';
 	import CookieBanner from '#lib/components/CookieBanner.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import IconSprite from '#lib/components/IconSprite.svelte';
@@ -15,6 +16,8 @@
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
+
+	let catalogModal = $state<CatalogModal>();
 
 	provideCatalog(() => ({ refs: data.refs, products: data.products, unlocked: false }));
 
@@ -51,12 +54,15 @@
 <TopNav refs={data.refs} />
 
 <div class="shell">
-	<Rail />
+	<Rail onOpenCatalog={(trigger, byPointer) => catalogModal?.show(trigger, byPointer)} />
 	<main class="content">
 		{@render children()}
 		<Footer />
 	</main>
 </div>
+
+<!-- Окна лежат вне .shell: пока окно открыто, она недоступна (inert) -->
+<CatalogModal bind:this={catalogModal} />
 
 <CookieBanner />
 <Toast />
