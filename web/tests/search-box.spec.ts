@@ -88,7 +88,20 @@ test('tab away closes suggestions', async ({ page }) => {
 	await page.goto('/ru');
 	await page.fill('#q', 'divan');
 	await expect(page.locator('#suggest')).toBeVisible();
-	await page.locator('#categories a.pill').first().focus();
+	// Первый же Tab уводит фокус из поля (на кнопку очистки) — список больше не нужен
+	await page.keyboard.press('Tab');
+	await expect(page.locator('#q')).not.toBeFocused();
+	await expect(page.locator('#suggest')).toBeHidden();
+});
+
+test('suggestions do not survive going back in history', async ({ page }) => {
+	await page.goto('/ru');
+	await page.locator('#cats-grid a.cat[data-cat="mebel"]').click();
+	await expect(page).toHaveURL(/category\/mebel$/);
+	await page.fill('#q', 'div');
+	await expect(page.locator('#suggest')).toBeVisible();
+	await page.goBack();
+	await expect(page).toHaveURL(/\/ru$/);
 	await expect(page.locator('#suggest')).toBeHidden();
 });
 

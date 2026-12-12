@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { alternates, indexingAllowed, robotsTxt, sitemapXml } from './seo.ts';
+import { alternates, indexingAllowed, robotsAnswer, robotsTxt, sitemapXml } from './seo.ts';
 
 test('indexing needs both the setting and a real catalogue', () => {
 	expect(indexingAllowed(true, false)).toBe(true);
@@ -32,4 +32,21 @@ test('sitemap lists home and categories in three languages and escapes ids', () 
 	expect(xml).toContain('<loc>https://arzonol.uz/uz/category/mebel</loc>');
 	expect(xml).toContain('a&amp;b');
 	expect(xml).not.toContain('a&b<');
+});
+
+test('robots answer: closed without asking the API; an outage is a 503, never a ban', async () => {
+	const never = async () => {
+		throw new Error('must not be called');
+	};
+	expect(await robotsAnswer(false, never, 'https://arzonol.uz')).toEqual({ status: 200, body: 'User-agent: *\nDisallow: /\n', cache: 'max-age=300' });
+
+	const down = async () => {
+		throw new Error('api down');
+	};
+	expect(await robotsAnswer(true, down, 'https://arzonol.uz')).toEqual({ status: 503, body: '', cache: 'no-store' });
+
+	const open = await robotsAnswer(true, async () => false, 'https://arzonol.uz');
+	expect(open.status).toBe(200);
+	expect(open.body).toContain('Allow: /\n');
+	expect((await robotsAnswer(true, async () => true, 'https://arzonol.uz')).body).toBe('User-agent: *\nDisallow: /\n');
 });

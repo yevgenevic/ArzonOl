@@ -23,6 +23,23 @@ export function robotsTxt(indexable: boolean, origin: string): string {
 	return `User-agent: *\nAllow: /\nDisallow: /*/search\n\nSitemap: ${origin}/sitemap.xml\n`;
 }
 
+/* Ответ на /robots.txt. Закрытому сайту API не нужен. Если сайт открыт, а API
+   не отвечает, это ошибка сервера (503), а не запрет: запрет поисковик выполнил
+   бы и перестал обходить весь сайт из-за минутного сбоя */
+export async function robotsAnswer(
+	allowed: boolean,
+	isDemo: () => Promise<boolean>,
+	origin: string
+): Promise<{ status: number; body: string; cache: string }> {
+	if (!allowed) return { status: 200, body: robotsTxt(false, origin), cache: 'max-age=300' };
+	try {
+		const demo = await isDemo();
+		return { status: 200, body: robotsTxt(indexingAllowed(allowed, demo), origin), cache: 'max-age=300' };
+	} catch {
+		return { status: 503, body: '', cache: 'no-store' };
+	}
+}
+
 const escapeXml = (text: string) =>
 	text.replace(/[&<>'"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&apos;', '"': '&quot;' })[c]!);
 
