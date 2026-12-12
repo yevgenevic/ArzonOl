@@ -1,0 +1,41 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const OLD = 'http://127.0.0.1:8100/';
+const STYLE = ['font-family', 'font-size', 'font-weight', 'line-height', 'color', 'background-color',
+	'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'text-decoration-line', 'border-radius'];
+// у шапки и нижней панели сверяем положение, у подвала — только размеры: над ним у старой витрины есть содержимое
+const PLACED = ['#topnav', '.topnav__logo', '#topnav-cats .topnav__link >> nth=0', '#topnav-cats .topnav__link >> nth=1',
+	'#region-btn', '#theme-toggle', '#lang', '#rail', '#rail .rail__link >> nth=0', '#rail .rail__link >> nth=2'];
+const SIZED = ['footer.footer', '.footer__col h3 >> nth=0', '.footer__col a >> nth=0', '.footer__base'];
+
+async function measure(page: Page, selector: string, withPosition: boolean) {
+	const el = page.locator(selector);
+	if (!(await el.isVisible())) return 'hidden';
+	const box = (await el.boundingBox())!;
+	const style = await el.evaluate((node, props) => props.map((p) => getComputedStyle(node).getPropertyValue(p)), STYLE);
+	const round = (n: number) => Math.round(n);
+	return { size: [round(box.width), round(box.height)], at: withPosition ? [round(box.x), round(box.y)] : null, style };
+}
+
+for (const lang of ['ru', 'uz', 'en'])
+	for (const width of [375, 1280])
+		for (const scheme of ['light', 'dark'] as const)
+			test(`shell matches the old storefront: ${lang} ${width} ${scheme}`, async ({ browser }) => {
+				const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme });
+				await context.addInitScript((l) => {
+					localStorage.setItem('arzonol:lang', l);
+					localStorage.setItem('arzonol:cookies', '"reject"');
+				}, lang);
+				const oldPage = await context.newPage();
+				await oldPage.goto(OLD);
+				// на телефоне категории в шапке скрыты, поэтому ждём появления в разметке, а не на экране
+				await oldPage.waitForSelector('#topnav-cats .topnav__link', { state: 'attached' });
+				const newPage = await context.newPage();
+				await newPage.goto(`/${lang}`);
+				for (const p of [oldPage, newPage]) await p.evaluate(() => document.fonts.ready);
+				for (const selector of [...PLACED, ...SIZED]) {
+					const placed = PLACED.includes(selector);
+					expect(await measure(newPage, selector, placed), selector).toEqual(await measure(oldPage, selector, placed));
+				}
+				await context.close();
+			});
