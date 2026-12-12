@@ -70,13 +70,15 @@ export function createTranslator(lang: Lang, dict: Dict): Translator {
 	};
 }
 
-/* Каждый язык — отдельный файл: браузер получает только нужный */
-const loaders: Record<Lang, () => Promise<{ default: Dict }>> = {
-	ru: () => import('./ru'),
-	uz: () => import('./uz'),
-	en: () => import('./en')
+/* Каждый язык — отдельный файл: браузер получает только нужный. К словарю
+   старой витрины добавляются новые тексты (extra/) — он сам остаётся нетронутым */
+const loaders: Record<Lang, () => Promise<{ default: Dict }>[]> = {
+	ru: () => [import('./ru'), import('./extra/ru.ts')],
+	uz: () => [import('./uz'), import('./extra/uz.ts')],
+	en: () => [import('./en'), import('./extra/en.ts')]
 };
 
 export async function loadDict(lang: Lang): Promise<Dict> {
-	return (await loaders[lang]()).default;
+	const [base, extra] = await Promise.all(loaders[lang]());
+	return { ...extra.default, ...base.default };
 }

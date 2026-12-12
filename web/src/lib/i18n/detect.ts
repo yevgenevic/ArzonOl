@@ -15,3 +15,10 @@ export function swapLang(url: { pathname: string; search: string; hash: string }
 	const tail = isLang(first) ? rest : [];
 	return ['', lang, ...tail].join('/') + url.search + url.hash;
 }
+
+/* Язык из первого сегмента пути. Нужен там, где адрес не совпал ни с одной
+   страницей (404) и параметра lang нет */
+export function langFromPath(pathname: string): Lang | null {
+	const first = pathname.split('/')[1];
+	return isLang(first) ? first : null;
+}
