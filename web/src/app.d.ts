@@ -5,7 +5,10 @@ declare global {
 		// interface Error {}
 		// interface Locals {}
 		// interface PageData {}
-		// interface PageState {}
+		interface PageState {
+			// id товара, открытого в окне поверх списка
+			product?: string;
+		}
 		// interface Platform {}
 	}
 }

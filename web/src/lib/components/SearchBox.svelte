@@ -7,6 +7,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import { readRecent, rememberSearch, searchBox } from '#lib/state/search.svelte.ts';
 	import type { Product } from '#lib/types.ts';
+	import { productSheet } from '#lib/state/product.svelte.ts';
 
 	/* Поле поиска с подсказками — перенос wireSearch и renderSuggest старой
 	   витрины. Полей два: большое на странице (hero) и в навбаре (top); текст у
@@ -92,8 +93,11 @@
 		void goto(`${home}/search?q=${encodeURIComponent(q)}`, { reset: false });
 	}
 
-	// До этапа «Товар» выбор товара из подсказок ищет его название
-	const pickProduct = (product: Product) => submit(tr(product.title));
+	// Выбор товара из подсказок открывает его окно; подсказки закрываются
+	function pickProduct(product: Product) {
+		hide();
+		productSheet.open(product, i18n.lang, document.activeElement instanceof HTMLElement ? document.activeElement : null, false);
+	}
 
 	function pick(index: number) {
 		if (index < chips.length) submit(chips[index]);

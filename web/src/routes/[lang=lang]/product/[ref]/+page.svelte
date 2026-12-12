@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { sendView } from '#lib/analytics.ts';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import ProductView from '#lib/components/ProductView.svelte';
 	import Seo from '#lib/components/Seo.svelte';
@@ -24,6 +26,7 @@
 					n: product.offersCount
 				})
 	);
+	onMount(() => void sendView(data.product.id));
 </script>
 
 <Seo title={fill('meta.product.title', { name })} {description} />

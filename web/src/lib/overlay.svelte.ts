@@ -42,7 +42,8 @@ export interface Overlay {
 	attach(node: HTMLElement): void;
 }
 
-export function createOverlay(options: { lockScroll?: boolean } = {}): Overlay {
+/* onEscape — своя реакция на Esc (окно товара закрывается через историю) */
+export function createOverlay(options: { lockScroll?: boolean; onEscape?: () => void } = {}): Overlay {
 	let node: HTMLElement | undefined;
 	let open = $state(false);
 	let active = false; // открыто и не уходит
@@ -55,7 +56,8 @@ export function createOverlay(options: { lockScroll?: boolean } = {}): Overlay {
 		if (!node || !active) return;
 		if (e.key === 'Escape') {
 			e.preventDefault();
-			hide();
+			if (options.onEscape) options.onEscape();
+			else hide();
 		} else if (e.key === 'Tab') {
 			// Tab ходит по кругу внутри окна
 			const items = focusablesIn(node);

@@ -66,3 +66,9 @@ a.section__reset {
 	overflow: visible;
 	margin-inline: auto;
 }
+
+/* Карточка открывает товар ссылкой, а не кнопкой: вид тот же */
+a.card__open {
+	color: inherit;
+	text-decoration: none;
+}

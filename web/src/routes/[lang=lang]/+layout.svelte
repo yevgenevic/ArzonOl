@@ -4,6 +4,7 @@
 	import CatalogModal from '#lib/components/CatalogModal.svelte';
 	import CookieBanner from '#lib/components/CookieBanner.svelte';
 	import Footer from '#lib/components/Footer.svelte';
+	import ProductSheet from '#lib/components/ProductSheet.svelte';
 	import IconSprite from '#lib/components/IconSprite.svelte';
 	import Rail from '#lib/components/Rail.svelte';
 	import Toast from '#lib/components/Toast.svelte';
@@ -65,6 +66,7 @@
 
 <!-- Окна лежат вне .shell: пока окно открыто, она недоступна (inert) -->
 <CatalogModal bind:this={catalogModal} />
+<ProductSheet />
 
 <CookieBanner />
 <Toast />
