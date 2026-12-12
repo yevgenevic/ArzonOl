@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
+	import { searchBox } from '#lib/state/search.svelte.ts';
 	import type { CatalogRefs } from '#lib/types.ts';
 	import LangSwitch from './LangSwitch.svelte';
 	import RegionSelect from './RegionSelect.svelte';
+	import SearchBox from './SearchBox.svelte';
 	import ThemeToggle from './ThemeToggle.svelte';
 
 	let { refs }: { refs: CatalogRefs } = $props();
@@ -15,7 +17,7 @@
 </script>
 
 <!-- Верхний навбар: зафиксирован вверху страницы -->
-<header class="topnav" id="topnav">
+<header class={['topnav', searchBox.topVisible && 'has-search-visible']} id="topnav">
 	<div class="topnav__inner">
 		<div class="topnav__brand-wrap">
 			<a class="topnav__logo" href={home} data-nav="home">
@@ -33,30 +35,7 @@
 			</nav>
 		</div>
 
-		<!-- Поиск: пока только разметка, работать начнёт на этапе «Каталог» -->
-		<div class="topnav__search" id="topnav-search">
-			<form class="search__field search__field--top" id="search-form-top" autocomplete="off" role="search" onsubmit={(e) => e.preventDefault()}>
-				<svg class="search__icon" aria-hidden="true"><use href="#i-search" /></svg>
-				<label class="visually-hidden" for="q-top">{t('search.label')}</label>
-				<input
-					class="search__input"
-					id="q-top"
-					name="q-top"
-					type="search"
-					role="combobox"
-					aria-autocomplete="list"
-					aria-expanded="false"
-					aria-controls="suggest-top"
-					aria-keyshortcuts="/"
-					enterkeyhint="search"
-					placeholder={t('search.placeholder')}
-				/>
-				<span class="search__keyhint" aria-hidden="true" title={t('search.keyhint')}>/</span>
-				<button class="search__clear" type="button" id="search-clear-top" hidden aria-label={t('search.clear')}><svg><use href="#i-close" /></svg></button>
-				<button class="search__submit" type="submit" aria-label={t('search.submit')}><svg><use href="#i-arrow-right" /></svg></button>
-			</form>
-			<div class="search__suggest" id="suggest-top" hidden role="listbox" aria-label={t('search.suggestions')}></div>
-		</div>
+		<SearchBox variant="top" />
 
 		<div class="topnav__actions">
 			<RegionSelect regions={refs.regions} />
