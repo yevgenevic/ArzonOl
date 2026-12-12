@@ -237,6 +237,46 @@ class APIRegressionTests(unittest.TestCase):
         with closing(sqlite3.connect(self.db)) as conn:
             self.assertEqual(before,conn.execute('SELECT * FROM users ORDER BY id').fetchall())
 
+    def test_min_price_is_open_and_is_the_cheapest_in_stock_offer(self):
+        with closing(sqlite3.connect(self.db)) as conn:
+            expected = dict(conn.execute(
+                "SELECT product_id, MIN(price) FROM offers WHERE in_stock=1 GROUP BY product_id"))
+        for cookie in (None, self.member):
+            for p in self.request('/api/products', cookie=cookie)[1]['products']:
+                self.assertEqual(p['minPrice'], expected.get(p['id']), p['id'])
+        for p in self.request('/api/products')[1]['products']:
+            self.assertEqual((p['offers'], p['history']), ([], []))
+
+    def test_min_price_is_null_without_stock(self):
+        def cleanup():
+            with closing(sqlite3.connect(self.db)) as conn, conn:
+                conn.execute("DELETE FROM offers WHERE product_id='zz-nostock'")
+                conn.execute("DELETE FROM products WHERE id='zz-nostock'")
+        self.addCleanup(cleanup)
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            conn.execute("INSERT INTO products (id, category_id, brand, title_ru, title_uz, title_en, image) "
+                         "VALUES ('zz-nostock','mebel','Test','Нет','Yoq','None','/assets/img/logo.png')")
+            conn.execute("INSERT INTO offers (product_id, platform_id, price, in_stock) VALUES ('zz-nostock','uzum',100,0)")
+        product = next(p for p in self.request('/api/products')[1]['products'] if p['id'] == 'zz-nostock')
+        self.assertIsNone(product['minPrice'])
+        self.assertEqual(product['offersCount'], 1)
+
+    def test_guest_availability_does_not_reveal_price_order(self):
+        with closing(sqlite3.connect(self.db)) as conn:
+            names = dict(conn.execute("SELECT id, name FROM platforms"))
+            by_price = {}
+            for pid, plat in conn.execute("SELECT product_id, platform_id FROM offers ORDER BY price"):
+                by_price.setdefault(pid, []).append(plat)
+        guest = {p['id']: [a['platform'] for a in p['availability']]
+                 for p in self.request('/api/products')[1]['products']}
+        for pid, plats in guest.items():
+            self.assertEqual(plats, sorted(plats, key=lambda x: names[x].casefold()), pid)
+        self.assertTrue(any(guest[pid] != by_price[pid] for pid in guest if pid in by_price))
+        for p in self.request('/api/products', cookie=self.member)[1]['products']:
+            prices = [o['price'] for o in p['offers']]
+            self.assertEqual(prices, sorted(prices), p['id'])
+            self.assertEqual([a['platform'] for a in p['availability']], [o['platform'] for o in p['offers']])
+
     def test_z_auth_rate_limit(self):
         statuses=[self.request('/api/auth/login',{'email':'nobody@example.com','password':'wrong'})[0] for _ in range(22)]
         self.assertIn(429,statuses)

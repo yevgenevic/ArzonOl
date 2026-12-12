@@ -25,45 +25,66 @@ def catalog(db=Depends(get_db)):
     return {"demo": True, "categories": cats, "platforms": platforms, "regions": regions}
 
 
-@router.get("/api/products")
-def products(user=Depends(current_user), db=Depends(get_db)):
-    """Каталог целиком.
+def product_payload(row, offers: list[dict], history: list[dict], images: list[str],
+                    unlocked: bool, platform_names: dict[str, str]) -> dict:
+    """Один товар в том виде, в каком его отдаёт API.
 
-    Цены и история отдаются только авторизованным — это и есть тот самый гейт.
-    Гостю остаётся offersCount, чтобы фронтенд знал, сколько строк размыть.
-    Важно, что цены не уезжают в браузер вообще: размытие в CSS обходится
-    инспектором, а отсутствие данных — нет.
+    Гостю открыта только самая низкая цена (minPrice). Сами предложения и
+    история в браузер не уезжают, а магазины идут по названию: порядок
+    по цене выдал бы, у кого дешевле всего.
     """
-    rows = db.execute("SELECT * FROM products").fetchall()
+    in_stock = [o["price"] for o in offers if o["inStock"]]
+    shown = offers if unlocked else sorted(
+        offers, key=lambda o: platform_names.get(o["platform"], o["platform"]).casefold())
+    return {
+        "id": row["id"], "cat": row["category_id"], "brand": row["brand"],
+        "title": localized(row, "title"),
+        "rating": row["rating"], "reviews": row["reviews"], "sold": row["sold"],
+        "image": row["image"], "thumbs": images,
+        "minPrice": min(in_stock) if in_stock else None,
+        "offersCount": len(offers),
+        "availability": [{"platform": o["platform"], "inStock": o["inStock"]} for o in shown],
+        "offers": offers if unlocked else [],
+        "history": history if unlocked else [],
+    }
+
+
+def load_products(db, unlocked: bool, product_id: str | None = None) -> list[dict]:
+    """Товары с картинками, предложениями и историей; product_id сужает до одного."""
+    where, args = ("WHERE product_id = ?", (product_id,)) if product_id else ("", ())
+    rows = db.execute(f"SELECT * FROM products {'WHERE id = ?' if product_id else ''}", args).fetchall()
 
     images: dict[str, list[str]] = {}
-    for r in db.execute("SELECT product_id, path FROM product_images ORDER BY position"):
+    for r in db.execute(f"SELECT product_id, path FROM product_images {where} ORDER BY position", args):
         images.setdefault(r["product_id"], []).append(r["path"])
 
     offers: dict[str, list[dict]] = {}
-    for r in db.execute("SELECT * FROM offers ORDER BY price"):
+    for r in db.execute(f"SELECT * FROM offers {where} ORDER BY price", args):
         offers.setdefault(r["product_id"], []).append({
             "platform": r["platform_id"], "price": r["price"],
             "inStock": bool(r["in_stock"]), "delivery": r["delivery"], "url": r["url"],
         })
 
     history: dict[str, list[dict]] = {}
-    for r in db.execute("SELECT product_id, period, price FROM price_history ORDER BY period"):
+    for r in db.execute(f"SELECT product_id, period, price FROM price_history {where} ORDER BY period", args):
         history.setdefault(r["product_id"], []).append({"date": r["period"], "price": r["price"]})
 
-    unlocked = user is not None
-    out = []
-    for row in rows:
-        pid = row["id"]
-        out.append({
-            "id": pid, "cat": row["category_id"], "brand": row["brand"],
-            "title": localized(row, "title"),
-            "rating": row["rating"], "reviews": row["reviews"], "sold": row["sold"],
-            "image": row["image"], "thumbs": images.get(pid, []),
-            "offersCount": len(offers.get(pid, [])),
-            "availability": [{"platform": o["platform"], "inStock": o["inStock"]} for o in offers.get(pid, [])],
-            "offers": offers.get(pid, []) if unlocked else [],
-            "history": history.get(pid, []) if unlocked else [],
-        })
+    names = {r["id"]: r["name"] for r in db.execute("SELECT id, name FROM platforms")}
+    return [
+        product_payload(row, offers.get(row["id"], []), history.get(row["id"], []),
+                        images.get(row["id"], []), unlocked, names)
+        for row in rows
+    ]
 
-    return {"unlocked": unlocked, "products": out}
+
+@router.get("/api/products")
+def products(user=Depends(current_user), db=Depends(get_db)):
+    """Каталог целиком.
+
+    Цены и история отдаются только авторизованным — это и есть тот самый гейт.
+    Гостю остаются minPrice и offersCount: самая низкая цена и число строк,
+    которые фронтенд размоет. Важно, что остальные цены не уезжают в браузер
+    вообще: размытие в CSS обходится инспектором, а отсутствие данных — нет.
+    """
+    unlocked = user is not None
+    return {"unlocked": unlocked, "products": load_products(db, unlocked)}
