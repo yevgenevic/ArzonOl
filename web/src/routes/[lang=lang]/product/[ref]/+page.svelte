@@ -5,6 +5,7 @@
 	import { productJsonLd } from '#lib/seo.ts';
 	import { page } from '$app/state';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
+	import ProductAbout from '#lib/components/ProductAbout.svelte';
 	import ProductView from '#lib/components/ProductView.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
@@ -37,7 +38,7 @@
 	title={fill('meta.product.title', { name })}
 	{description}
 	alternatesFor={(l) => productPath(product, l)}
-	jsonLd={productJsonLd(product, { lang: i18n.lang, name, url: page.url.origin + page.url.pathname, origin: page.url.origin })}
+	jsonLd={productJsonLd(product, { lang: i18n.lang, name, url: page.url.origin + page.url.pathname, origin: page.url.origin, description: data.details ? tr(data.details.description) : '' })}
 />
 
 {#if category}
@@ -47,4 +48,5 @@
 	<div class="sheet">
 		<ProductView {product} heading="h1" />
 	</div>
+	<ProductAbout {product} details={data.details} />
 </article>

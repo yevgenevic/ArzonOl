@@ -1,4 +1,5 @@
 """catalog routes for the demo application."""
+import json
 from fastapi import APIRouter, Depends
 from config import DEMO
 from db import get_db
@@ -97,3 +98,17 @@ def product(product_id: str, user=Depends(current_user), db=Depends(get_db)):
     ensure_product(db, product_id)
     unlocked = user is not None
     return {"unlocked": unlocked, "product": load_products(db, unlocked, product_id)[0]}
+
+
+@router.get("/api/products/{product_id}/details")
+def product_details(product_id: str, db=Depends(get_db)):
+    """Описание и характеристики для страницы товара.
+
+    Цен здесь нет, поэтому ответ одинаков для гостя и вошедшего и его можно
+    рендерить на сервере для поисковиков. Нет записи — пустые поля.
+    """
+    ensure_product(db, product_id)
+    row = db.execute("SELECT * FROM product_details WHERE product_id = ?", (product_id,)).fetchone()
+    if not row:
+        return {"description": {"ru": "", "uz": "", "en": ""}, "specs": []}
+    return {"description": localized(row, "description"), "specs": json.loads(row["specs"])}

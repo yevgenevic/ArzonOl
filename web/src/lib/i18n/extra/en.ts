@@ -51,5 +51,9 @@ export default {
 	"aiChat.delivery": "delivery",
 	"aiChat.allTime": "This is the product’s current lowest price.",
 	// Главная кнопка окна товара: переход в самый дешёвый магазин
-	"sheet.buyAt": "Buy at {shop}"
+	"sheet.buyAt": "Buy at {shop}",
+	// Страница товара: блоки под окном товара
+	"product.about": "Description",
+	"product.specs": "Specifications",
+	"product.similar": "Similar products"
 } satisfies Dict;

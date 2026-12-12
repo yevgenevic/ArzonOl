@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { apiGet, getCatalogRefs, getProducts } from './api';
+import { apiGet, getCatalogRefs, getProductDetails, getProducts } from './api';
 import { clearCache } from './cache.ts';
 
 vi.mock('$app/env/private', () => ({ API_ORIGIN: 'http://api.test' }));
@@ -46,4 +46,14 @@ test('products come from the products field and must be an array', async () => {
 	expect(await getProducts(json({ unlocked: false, products: [{ id: 'f01' }] }) as typeof fetch)).toEqual([{ id: 'f01' }]);
 	clearCache();
 	await expect(getProducts(json({ products: null }) as typeof fetch)).rejects.toMatchObject({ status: 503 });
+});
+
+test('product details: a failure leaves the page without the block instead of breaking it', async () => {
+	const details = { description: { ru: 'd', uz: 'd', en: 'd' }, specs: [] };
+	const fetchFn = vi.fn(json(details));
+	expect(await getProductDetails('f01', fetchFn as unknown as typeof fetch)).toEqual(details);
+	expect((fetchFn.mock.calls[0] as unknown as [string])[0]).toBe('http://api.test/api/products/f01/details');
+	clearCache();
+	expect(await getProductDetails('f01', json({}, 500) as typeof fetch)).toBeNull();
+	expect(await getProductDetails('f02', json({ description: {}, specs: null }) as typeof fetch)).toBeNull();
 });

@@ -52,7 +52,7 @@ export function sitemapXml(origin: string, paths: string[]): string {
 }
 
 /* Разметка товара для поисковиков. Из цен — только самая низкая (как видит гость) */
-export function productJsonLd(product: Product, a: { lang: Lang; name: string; url: string; origin: string }): object {
+export function productJsonLd(product: Product, a: { lang: Lang; name: string; url: string; origin: string; description?: string }): object {
 	const data: Record<string, unknown> = {
 		'@context': 'https://schema.org',
 		'@type': 'Product',
@@ -64,6 +64,7 @@ export function productJsonLd(product: Product, a: { lang: Lang; name: string; u
 			.map((src) => new URL(src, a.origin).href),
 		url: a.url
 	};
+	if (a.description) data.description = a.description;
 	if (product.minPrice != null) {
 		data.offers = {
 			'@type': 'AggregateOffer',

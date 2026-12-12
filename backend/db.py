@@ -75,6 +75,18 @@ CREATE TABLE IF NOT EXISTS products (
 );
 CREATE INDEX IF NOT EXISTS idx_products_cat ON products(category_id);
 
+-- Описание и характеристики отдельно от products: они нужны только странице
+-- товара, и общий список каталога из-за них не тяжелеет. specs — JSON-массив
+-- [{"label": {"ru","uz","en"}, "value": {"ru","uz","en"}}]. Цен здесь нет:
+-- данные открыты гостю
+CREATE TABLE IF NOT EXISTS product_details (
+    product_id     TEXT PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
+    description_ru TEXT NOT NULL DEFAULT '',
+    description_uz TEXT NOT NULL DEFAULT '',
+    description_en TEXT NOT NULL DEFAULT '',
+    specs          TEXT NOT NULL DEFAULT '[]'
+);
+
 -- Миниатюры отдельной таблицей: их число на товар может меняться
 CREATE TABLE IF NOT EXISTS product_images (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,

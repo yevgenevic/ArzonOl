@@ -310,6 +310,24 @@ class APIRegressionTests(unittest.TestCase):
             with closing(sqlite3.connect(self.db)) as conn, conn:
                 conn.execute("UPDATE offers SET url=? WHERE product_id='f02' AND platform_id='uzum'", (saved,))
 
+    def test_product_details_are_public_and_carry_no_prices(self):
+        status, body, _ = self.request('/api/products/f01/details')
+        self.assertEqual(status, 200)
+        self.assertTrue(body['description']['ru'].startswith('Угловой диван'))
+        self.assertTrue(all(body['description'][lang] for lang in ('ru', 'uz', 'en')))
+        spec = body['specs'][0]
+        self.assertEqual(spec['label'], {'ru': 'Размеры', 'uz': "O'lchamlari", 'en': 'Dimensions'})
+        self.assertEqual(spec['value']['en'], '280×180×90 cm')
+        self.assertNotIn('price', json.dumps(body))
+        self.assertEqual(self.request('/api/products/nope/details')[0], 404)
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            conn.execute("DELETE FROM product_details WHERE product_id='f02'")
+        try:
+            status, body, _ = self.request('/api/products/f02/details')
+            self.assertEqual((status, body['specs'], body['description']['ru']), (200, [], ''))
+        finally:
+            subprocess.run([sys.executable, 'seed.py'], cwd=ROOT/'backend', env=self.env, check=True, stdout=subprocess.DEVNULL)
+
     def test_concurrent_requests_preserve_user_isolation(self):
         def write(i):
             cookie=self.member if i%2 else self.other

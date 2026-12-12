@@ -72,3 +72,11 @@ test('product json-ld carries only the lowest price', () => {
 	expect(full.offers.lowPrice).toBe(1000);
 	expect(full.aggregateRating.reviewCount).toBe(7);
 });
+
+test('product json-ld carries the description only when there is one', () => {
+	const base = { id: 'f01', brand: 'B', image: '/a.jpg', thumbs: [], rating: 4, reviews: 0, minPrice: null, offersCount: 1 } as unknown as Product;
+	const a = { lang: 'ru' as const, name: 'N', url: 'https://x/p', origin: 'https://x' };
+	expect((productJsonLd(base, a) as Record<string, unknown>).description).toBeUndefined();
+	expect((productJsonLd(base, { ...a, description: '' }) as Record<string, unknown>).description).toBeUndefined();
+	expect((productJsonLd(base, { ...a, description: 'Диван' }) as Record<string, unknown>).description).toBe('Диван');
+});
