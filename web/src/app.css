@@ -85,3 +85,24 @@ a.topnav__user,
 a.rail__link {
 	text-decoration: none;
 }
+
+/* Заглушка сводки отзывов: у старой витрины высота стояла в style="" —
+   CSP 'self' инлайн-стили запрещает */
+.ai-skeleton-box--reviews {
+	height: 120px;
+}
+.ai-skeleton-box--verdict {
+	height: 140px;
+}
+.ai-skeleton-box--bundle {
+	height: 180px;
+	margin-top: 16px;
+}
+.bundle-results__spark {
+	width: 14px;
+	height: 14px;
+	display: inline-block;
+	vertical-align: -2px;
+	margin-right: 4px;
+	color: var(--color-shop-violet);
+}

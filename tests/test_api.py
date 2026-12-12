@@ -329,3 +329,35 @@ class APIRegressionTests(unittest.TestCase):
 
 
 if __name__ == '__main__': unittest.main()
+
+
+class GuestVerdictOrderTests(unittest.TestCase):
+    """Гостевой вердикт сравнения не передаёт модели магазины в порядке цены."""
+
+    def test_guest_platforms_are_sorted_by_name(self):
+        sys.path.insert(0, str(ROOT / 'backend'))
+        import ai
+        seen = []
+        db = sqlite3.connect(':memory:')
+        db.row_factory = sqlite3.Row
+        db.executescript("""
+            CREATE TABLE products (id TEXT, brand TEXT, title_ru TEXT, rating REAL, reviews INT);
+            CREATE TABLE platforms (id TEXT, name TEXT);
+            CREATE TABLE offers (product_id TEXT, platform_id TEXT, price INT, in_stock INT, delivery INT);
+            INSERT INTO products VALUES ('a','A','Альфа',4.5,3),('b','B','Бета',4.1,2);
+            INSERT INTO platforms VALUES ('z','Zood'),('u','Uzum'),('o','Olcha');
+            INSERT INTO offers VALUES ('a','z',100,1,1),('a','o',300,1,1),('a','u',200,1,1),
+                                      ('b','u',50,1,1),('b','z',70,1,1);
+        """)
+        original = ai.ask
+        ai.ask = lambda messages, **kw: seen.append(messages[1]['content']) or '{}'
+        try:
+            ai.generate_comparison_verdict(db, ['a', 'b'], 'ru', unlocked=False)
+            ai.generate_comparison_verdict(db, ['a', 'b'], 'ru', unlocked=True)
+        finally:
+            ai.ask = original
+        guest = json.loads(seen[0].split('\n', 1)[1])
+        member = json.loads(seen[1].split('\n', 1)[1])
+        self.assertEqual(guest[0]['platforms'], ['Olcha', 'Uzum', 'Zood'])
+        self.assertNotIn('min_price', guest[0])
+        self.assertEqual(member[0]['platforms'], ['Zood', 'Uzum', 'Olcha'])

@@ -7,6 +7,8 @@
 	import { session } from '#lib/state/session.svelte.ts';
 	import { toast } from '#lib/state/toast.svelte.ts';
 	import PriceChart from './PriceChart.svelte';
+	import SheetAi from './SheetAi.svelte';
+	import { assistant } from '#lib/state/assistant.svelte.ts';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import type { Product } from '#lib/types.ts';
@@ -42,6 +44,15 @@
 	const platformOf = (id: string) => catalog.refs.platforms.find((p) => p.id === id) ?? { id, name: id, color: '#787574' };
 	const inCompare = $derived(session.compare.has(product.id));
 	const tracked = $derived(session.favorites.has(product.id));
+
+	// Помощник отвечает об открытом товаре
+	$effect(() => {
+		const id = product.id;
+		assistant.setProduct(id);
+		return () => {
+			if (assistant.productId === id) assistant.setProduct(null);
+		};
+	});
 
 	function compare() {
 		const result = session.toggleCompare(product.id);
@@ -182,6 +193,9 @@
 		<button class={['btn btn--ghost', tracked && 'is-on']} type="button" id="sheet-fav" title={t('sheet.trackPrice')} aria-label={t('sheet.trackPrice')} aria-pressed={tracked} onclick={fav}><Icon name="heart" /></button>
 	</div>
 </div>
+
+<!-- ИИ-разбор во всю ширину карточки: в узкой колонке тот же текст вытягивался вверх -->
+<SheetAi {product} />
 
 {#if onClose}
 	<div class="sheet__footer">

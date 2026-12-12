@@ -29,7 +29,7 @@
 			productId = id;
 			// Нет в наличии — подсказать цель не от чего, человек назовёт её сам
 			const best = bestOffer(catalog.products.find((p) => p.id === id));
-			target = best ? Math.round(best.price * 0.9) : null;
+			target = dialogs.takeAlertTarget() ?? (best ? Math.round(best.price * 0.9) : null);
 			error = '';
 			const { trigger } = dialogs.takeOpener();
 			overlay.show(trigger, false);

@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
+	import AiAssistant from '#lib/components/AiAssistant.svelte';
 	import AlertModal from '#lib/components/AlertModal.svelte';
+	import BundleModal from '#lib/components/BundleModal.svelte';
+	import CompareVerdict from '#lib/components/CompareVerdict.svelte';
 	import AuthModal from '#lib/components/AuthModal.svelte';
 	import CatalogModal from '#lib/components/CatalogModal.svelte';
 	import CompareDrawer from '#lib/components/CompareDrawer.svelte';
@@ -82,7 +85,11 @@
 <ProductSheet />
 <AlertModal />
 <CompareDrawer />
-<CompareModal />
+<CompareModal>
+	{#snippet verdict(ids: string[])}<CompareVerdict {ids} />{/snippet}
+</CompareModal>
+<BundleModal />
+<AiAssistant />
 <AuthModal />
 
 <CookieBanner />

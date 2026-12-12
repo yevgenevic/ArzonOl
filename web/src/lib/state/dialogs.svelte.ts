@@ -6,6 +6,9 @@ let auth = $state<AuthMode | null>(null);
 let alertFor = $state<string | null>(null);
 let drawer = $state(false);
 let compareModal = $state(false);
+let bundle = $state(false);
+/* Цель, предложенная ИИ-советником; иначе окно подписки предлагает 90 % от лучшей цены */
+let alertTarget: number | null = null;
 let opener: { trigger: HTMLElement | null; byPointer: boolean } = { trigger: null, byPointer: false };
 
 const from = (e?: MouseEvent) => {
@@ -26,6 +29,14 @@ export const dialogs = {
 	get compareModal() {
 		return compareModal;
 	},
+	get bundle() {
+		return bundle;
+	},
+	takeAlertTarget() {
+		const out = alertTarget;
+		alertTarget = null;
+		return out;
+	},
 	/* Кто открыл окно — забирается один раз при показе */
 	takeOpener() {
 		const out = opener;
@@ -42,8 +53,9 @@ export const dialogs = {
 	closeAuth() {
 		auth = null;
 	},
-	openAlert(id: string, e?: MouseEvent) {
+	openAlert(id: string, e?: MouseEvent, target: number | null = null) {
 		from(e);
+		alertTarget = target;
 		alertFor = id;
 	},
 	closeAlert() {
@@ -64,5 +76,12 @@ export const dialogs = {
 	},
 	closeCompareModal() {
 		compareModal = false;
+	},
+	openBundle(e?: MouseEvent) {
+		from(e);
+		bundle = true;
+	},
+	closeBundle() {
+		bundle = false;
 	}
 };
