@@ -36,7 +36,9 @@
 
 	function update(product: Product | undefined) {
 		if (product) {
-			const reopen = shown?.id !== product.id || !overlay.open;
+			// Тот же товар снова, пока окно ещё уходит (Esc и сразу клик по карточке):
+			// окно разворачивается обратно, а не остаётся закрытым при адресе товара
+			const reopen = shown?.id !== product.id || !overlay.active;
 			shown = product;
 			if (reopen) {
 				if (sheet && backdrop) clearSheetDrag(sheet, backdrop);

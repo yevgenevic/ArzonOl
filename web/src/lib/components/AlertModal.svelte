@@ -25,7 +25,8 @@
 		overlay.attach(node);
 		const id = dialogs.alertFor;
 		if (id) {
-			if (overlay.open && productId === id) return;
+			// Пока окно уходит, оно уже не active: повторное открытие разворачивает его обратно
+			if (overlay.active && productId === id) return;
 			productId = id;
 			// Нет в наличии — подсказать цель не от чего, человек назовёт её сам
 			const best = bestOffer(catalog.products.find((p) => p.id === id));
