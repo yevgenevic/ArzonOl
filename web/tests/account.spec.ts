@@ -148,14 +148,15 @@ test('member compare is stored on the server and rolls back on a network error',
 	await signUp(page, 'compare');
 	await page.goto('/ru');
 	await card(page, 'f01').locator('.card__open').click();
+	// У вошедшего главная кнопка — покупка, сравнение — значок с состоянием
 	await page.locator('#sheet-compare').click();
-	await expect(page.locator('#sheet-compare-label')).toHaveText('В сравнении');
+	await expect(page.locator('#sheet-compare')).toHaveAttribute('aria-pressed', 'true');
 	await expect.poll(async () => (await (await page.request.get('/api/compare')).json()).compare).toEqual(['f01']);
 
 	await page.route('**/api/compare', (route) => (route.request().method() === 'PUT' ? route.abort() : route.continue()));
 	await page.locator('#sheet-compare').click();
 	await expect(page.locator('#toast')).toContainText('Не удалось сохранить');
-	await expect(page.locator('#sheet-compare-label')).toHaveText('В сравнении');
+	await expect(page.locator('#sheet-compare')).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.locator('#badge-compare')).toHaveText('1');
 });
 

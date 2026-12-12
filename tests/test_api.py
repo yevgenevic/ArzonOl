@@ -292,6 +292,24 @@ class APIRegressionTests(unittest.TestCase):
             with closing(sqlite3.connect(self.db)) as conn, conn:
                 conn.execute("UPDATE offers SET url=? WHERE product_id='t01' AND platform_id='uzum'", (saved,))
 
+    def test_demo_offers_lead_to_shop_search_and_reseed_keeps_admin_links(self):
+        def url(product, platform):
+            with closing(sqlite3.connect(self.db)) as conn:
+                return conn.execute('SELECT url FROM offers WHERE product_id=? AND platform_id=?', (product, platform)).fetchone()[0]
+        self.assertEqual(url('f01', 'olcha'), 'https://olcha.uz/ru/search?q=%D1%83%D0%B3%D0%BB%D0%BE%D0%B2%D0%BE%D0%B9+%D0%B4%D0%B8%D0%B2%D0%B0%D0%BD')
+        self.assertEqual(url('f01', 'zoodmall'), '#demo')
+        saved = url('f02', 'uzum')
+        try:
+            with closing(sqlite3.connect(self.db)) as conn, conn:
+                conn.execute("UPDATE offers SET url='https://shop.example/bed' WHERE product_id='f02' AND platform_id='uzum'")
+                conn.execute("UPDATE offers SET url='#demo' WHERE product_id='f03' AND platform_id='uzum'")
+            subprocess.run([sys.executable, 'seed.py'], cwd=ROOT/'backend', env=self.env, check=True, stdout=subprocess.DEVNULL)
+            self.assertEqual(url('f02', 'uzum'), 'https://shop.example/bed')
+            self.assertTrue(url('f03', 'uzum').startswith('https://uzum.uz/ru/search?query='))
+        finally:
+            with closing(sqlite3.connect(self.db)) as conn, conn:
+                conn.execute("UPDATE offers SET url=? WHERE product_id='f02' AND platform_id='uzum'", (saved,))
+
     def test_concurrent_requests_preserve_user_isolation(self):
         def write(i):
             cookie=self.member if i%2 else self.other
