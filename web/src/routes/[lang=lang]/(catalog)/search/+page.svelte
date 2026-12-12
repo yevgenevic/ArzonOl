@@ -3,10 +3,13 @@
 	import { createSearch } from '#lib/catalog/search.ts';
 	import { truncateMiddle } from '#lib/catalog/view.ts';
 	import Results from '#lib/components/Results.svelte';
+	import Seo from '#lib/components/Seo.svelte';
+	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
+	const { fill } = useI18n();
 	const catalog = useCatalog();
 	const engine = $derived(createSearch(catalog.products, catalog.refs.categories));
 
@@ -18,6 +21,7 @@
 	const fullTitle = $derived(`«${data.query}»`);
 </script>
 
-<svelte:head><title>ArzonOL</title></svelte:head>
+<!-- Результаты поиска в выдаче не нужны никогда -->
+<Seo title={fill('meta.search.title', { q: data.query })} noindex />
 
 <Results {title} {fullTitle} {found} />
