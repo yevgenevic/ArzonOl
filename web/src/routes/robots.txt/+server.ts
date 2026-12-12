@@ -1,18 +1,14 @@
 import { ALLOW_INDEXING } from '$app/env/private';
-import { indexingAllowed, robotsTxt } from '#lib/seo.ts';
+import { robotsAnswer } from '#lib/seo.ts';
 import { getCatalogRefs } from '#lib/server/api.ts';
 import type { RequestHandler } from './$types';
 
-/* Правила для поисковиков зависят от того, демонстрационный ли каталог.
-   Если API не отвечает, сайт закрыт: ошибка здесь не должна его открыть */
+/* Правила для поисковиков: закрыто, пока индексация не разрешена настройкой
+   и каталог демонстрационный (подробности — robotsAnswer) */
 export const GET: RequestHandler = async ({ url }) => {
-	let indexable = false;
-	try {
-		indexable = indexingAllowed(ALLOW_INDEXING, (await getCatalogRefs()).demo);
-	} catch {
-		/* остаётся закрытым */
-	}
-	return new Response(robotsTxt(indexable, url.origin), {
-		headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'max-age=300' }
+	const answer = await robotsAnswer(ALLOW_INDEXING, async () => (await getCatalogRefs()).demo, url.origin);
+	return new Response(answer.body, {
+		status: answer.status,
+		headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': answer.cache }
 	});
 };

@@ -32,7 +32,6 @@
 	const engine = $derived(createSearch(catalog.products, catalog.refs.categories));
 
 	let input = $state<HTMLInputElement>();
-	let wrap = $state<HTMLElement>();
 	let open = $state(false);
 	let active = $state<number | null>(null);
 	let recent = $state<string[]>([]);
@@ -140,11 +139,6 @@
 		input?.focus();
 	}
 
-	// Tab увёл фокус из поиска — подсказки больше не нужны
-	function onfocusout(e: FocusEvent) {
-		if (!wrap?.contains(e.relatedTarget as Node | null)) hide();
-	}
-
 	/* Полный плейсхолдер обрезался на телефоне. Не помещается в поле — показываем
 	   короткий. Меряем текстом, а не шириной экрана: у языков разная длина */
 	let short = $state(false);
@@ -214,7 +208,7 @@
 	</div>
 {/snippet}
 
-<div class={top ? ['topnav__search', searchBox.topVisible && 'is-visible'] : 'search'} id={top ? 'topnav-search' : undefined} role={top ? undefined : 'search'} bind:this={wrap} {onfocusout}>
+<div class={top ? ['topnav__search', searchBox.topVisible && 'is-visible'] : 'search'} id={top ? 'topnav-search' : undefined} role={top ? undefined : 'search'}>
 	<form
 		class={['search__field', top && 'search__field--top']}
 		id={ids.form}
@@ -247,13 +241,15 @@
 			{oninput}
 			{onkeydown}
 			onfocus={show}
+			onblur={hide}
 		/>
 		<span class="search__keyhint" aria-hidden="true" title={t('search.keyhint')}>/</span>
 		<button class="search__clear" type="button" id={ids.clear} hidden={!value} aria-label={t('search.clear')} onclick={clear}><svg><use href="#i-close" /></svg></button>
 		<button class="search__submit" type="submit" aria-label={t('search.submit')}><svg><use href="#i-arrow-right" /></svg></button>
 	</form>
 	{#if !top}<span class="visually-hidden" id="search-hint">{t('search.hint')}</span>{/if}
-	<!-- Нажатие на вариант не должно уводить фокус из поля: иначе список закрылся бы раньше клика -->
+	<!-- Список открыт, только пока фокус в поле: Tab на соседнюю кнопку его закрывает.
+	     Нажатие на вариант не должно уводить фокус из поля: иначе список закрылся бы раньше клика -->
 	<div class="search__suggest" id={ids.suggest} hidden={!open} role="listbox" aria-label={t('search.suggestions')} tabindex="-1" onmousedown={(e) => e.preventDefault()}>
 		{#if open}
 			{#if !query}

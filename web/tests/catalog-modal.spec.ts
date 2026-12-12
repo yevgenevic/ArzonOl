@@ -54,3 +54,15 @@ test('closes by the cross and by the backdrop; can be reopened right away', asyn
 	await expect(modal).toHaveClass(/is-open/);
 	await expect(modal).toBeVisible();
 });
+
+test('going back in history closes the window', async ({ page }) => {
+	await page.locator('#cats-grid a.cat[data-cat="mebel"]').click();
+	await expect(page).toHaveURL(/category\/mebel$/);
+	await page.click('#rail [data-open-catalog]');
+	await expect(page.locator('#catalog-modal')).toHaveClass(/is-open/);
+	await page.goBack();
+	await expect(page).toHaveURL(/\/ru$/);
+	await expect(page.locator('#catalog-modal')).toBeHidden();
+	await expect(page.locator('body')).not.toHaveClass(/no-scroll/);
+	await expect(page.locator('.shell')).not.toHaveAttribute('inert', '');
+});

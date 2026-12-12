@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { beforeNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
@@ -15,6 +16,10 @@
 	$effect(() => {
 		if (node) overlay.attach(node);
 	});
+
+	// Любой переход, в том числе «Назад» в браузере, закрывает окно: иначе оно
+	// осталось бы поверх другой страницы
+	beforeNavigate(() => overlay.hide());
 
 	const current = $derived(page.route.id?.endsWith('/category/[id]') ? page.params.id : undefined);
 
