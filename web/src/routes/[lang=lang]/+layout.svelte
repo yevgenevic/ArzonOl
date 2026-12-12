@@ -7,6 +7,7 @@
 	import Toast from '#lib/components/Toast.svelte';
 	import TopNav from '#lib/components/TopNav.svelte';
 	import { provideCatalog } from '#lib/catalog/context.svelte.ts';
+	import { filters } from '#lib/state/filters.svelte.ts';
 	import { region } from '#lib/state/region.svelte.ts';
 	import { theme } from '#lib/state/theme.svelte.ts';
 	import type { LayoutProps } from './$types';
@@ -19,6 +20,7 @@
 	onMount(() => {
 		theme.init();
 		region.init();
+		filters.init();
 	});
 </script>
 
