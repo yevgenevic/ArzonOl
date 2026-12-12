@@ -8,6 +8,10 @@ const PLACED = ['#topnav', '.topnav__logo', '#topnav-cats .topnav__link >> nth=0
 	'#region-btn', '#theme-toggle', '#lang', '#rail', '#rail .rail__link >> nth=0', '#rail .rail__link >> nth=2'];
 const SIZED = ['footer.footer', '.footer__col h3 >> nth=0', '.footer__col a >> nth=0', '.footer__base'];
 
+// Что на какой ширине скрыто по замыслу: на телефоне — категории и регион в шапке
+// и три кнопки языка (вместо них одна), на широком экране — нижняя панель
+const HIDDEN: Record<number, string[]> = { 375: ['#topnav-cats', '#region-btn'], 1280: ['#rail'] };
+
 async function measure(page: Page, selector: string, withPosition: boolean) {
 	const el = page.locator(selector);
 	if (!(await el.isVisible())) return 'hidden';
@@ -35,7 +39,10 @@ for (const lang of ['ru', 'uz', 'en'])
 				for (const p of [oldPage, newPage]) await p.evaluate(() => document.fonts.ready);
 				for (const selector of [...PLACED, ...SIZED]) {
 					const placed = PLACED.includes(selector);
-					expect(await measure(newPage, selector, placed), selector).toEqual(await measure(oldPage, selector, placed));
+					const fresh = await measure(newPage, selector, placed);
+					expect(fresh, selector).toEqual(await measure(oldPage, selector, placed));
+					// сравнение двух «скрыто» ничего не доказывает: на этой ширине элемент обязан быть виден
+					if (!HIDDEN[width].some((prefix) => selector.startsWith(prefix))) expect(fresh, selector).not.toBe('hidden');
 				}
 				await context.close();
 			});

@@ -12,6 +12,14 @@ export default defineConfig({
 			env: { API_ORIGIN: 'http://127.0.0.1:8100' },
 			url: 'http://localhost:4173',
 			reuseExistingServer: false
+		},
+		// Та же сборка, но API «лежит»: для tests/api-down.spec.ts. Запускается так же,
+		// как на сервере (node build), и стартует после предыдущего — сборка уже готова
+		{
+			command: 'node build',
+			env: { PORT: '4174', HOST: '127.0.0.1', API_ORIGIN: 'http://127.0.0.1:9' },
+			url: 'http://127.0.0.1:4174/robots.txt',
+			reuseExistingServer: false
 		}
 	]
 });
