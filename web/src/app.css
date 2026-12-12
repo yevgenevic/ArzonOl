@@ -36,3 +36,33 @@ a.pill {
 a.section__reset {
 	text-decoration: none;
 }
+
+/* Отдельная страница товара: та же .sheet, но статичным блоком в колонке по центру,
+   без затемнения и жеста шторки */
+.product-page__crumbs {
+	width: min(940px, 100%);
+	margin: var(--spacing-16, 16px) auto var(--spacing-8, 8px);
+	padding-inline: var(--spacing-16, 16px);
+	box-sizing: border-box;
+}
+
+.product-page__crumbs a {
+	color: var(--color-text-muted, inherit);
+	text-decoration: none;
+}
+
+.product-page__crumbs a:hover {
+	text-decoration: underline;
+}
+
+.product-page {
+	padding-inline: var(--spacing-16, 16px);
+	padding-bottom: var(--spacing-32, 32px);
+}
+
+.product-page .sheet {
+	transform: none;
+	max-height: none;
+	overflow: visible;
+	margin-inline: auto;
+}
