@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from config import ROOT
+from config import DEMO, ROOT
 from db import get_db, init_db
 import auth_routes, catalog_routes, profile_routes, admin_routes, ai_routes
 
@@ -45,7 +45,7 @@ async def security_headers(request: Request, call_next):
 @app.get("/api/health")
 def health(db=Depends(get_db)):
     db.execute("SELECT 1").fetchone()
-    return {"ok": True, "demo": True}
+    return {"ok": True, "demo": DEMO}
 
 
 @app.get("/favicon.ico", include_in_schema=False)

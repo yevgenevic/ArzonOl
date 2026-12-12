@@ -18,6 +18,25 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def start_server(env, log_path):
+    """Поднимает uvicorn на свободном порту и ждёт, пока он ответит."""
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', 0))
+        port = sock.getsockname()[1]
+    base = f'http://127.0.0.1:{port}'
+    with open(log_path, 'w') as log:
+        proc = subprocess.Popen([sys.executable, '-m', 'uvicorn', 'main:app', '--host', '127.0.0.1', '--port', str(port)], cwd=ROOT/'backend', env=env, stdout=log, stderr=log)
+    for _ in range(100):
+        try:
+            with urllib.request.urlopen(base + '/api/health', timeout=10) as response:
+                if response.status == 200:
+                    return proc, base
+        except (urllib.error.URLError, ConnectionError):
+            time.sleep(.05)
+    proc.terminate(); proc.wait()
+    raise RuntimeError(Path(log_path).read_text())
+
+
 class APIRegressionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -25,21 +44,7 @@ class APIRegressionTests(unittest.TestCase):
         cls.db = Path(cls.tmp.name) / 'test.db'
         cls.env = {**os.environ, 'ARZONOL_LOAD_ENV': '0', 'ARZONOL_DB_PATH': str(cls.db), 'OPENROUTER_API_KEY': ''}
         subprocess.run([sys.executable, 'seed.py'], cwd=ROOT/'backend', env=cls.env, check=True, stdout=subprocess.DEVNULL)
-        with socket.socket() as sock:
-            sock.bind(('127.0.0.1', 0))
-            cls.port = sock.getsockname()[1]
-        cls.base = f'http://127.0.0.1:{cls.port}'
-        cls.log = open(Path(cls.tmp.name)/'server.log', 'w+')
-        cls.proc = subprocess.Popen([sys.executable, '-m', 'uvicorn', 'main:app', '--host', '127.0.0.1', '--port', str(cls.port)], cwd=ROOT/'backend', env=cls.env, stdout=cls.log, stderr=cls.log)
-        for _ in range(100):
-            try:
-                if cls.request('/api/health')[0] == 200:
-                    break
-            except urllib.error.URLError:
-                time.sleep(.05)
-        else:
-            cls.proc.terminate(); cls.proc.wait(); cls.log.seek(0)
-            raise RuntimeError(cls.log.read())
+        cls.proc, cls.base = start_server(cls.env, Path(cls.tmp.name)/'server.log')
         cls.cookies = []
         for i in range(3):
             status, data, headers = cls.request('/api/auth/register', {'email': f'person{i}@example.com','password':'TestPassword123','name':'<b>Test</b>'})
@@ -52,7 +57,7 @@ class APIRegressionTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.proc.terminate(); cls.proc.wait(timeout=10)
-        cls.log.close(); cls.tmp.cleanup()
+        cls.tmp.cleanup()
 
     @classmethod
     def request(cls, path, body=None, cookie=None, method=None, headers=None):
@@ -307,6 +312,16 @@ class APIRegressionTests(unittest.TestCase):
             self.assertIsNone(item['platform'])
             self.assertIsNone(item['price'])
         self.assertTrue(all(item['platform'] and item['price'] for item in member['items']))
+
+    def test_demo_flag_follows_the_setting(self):
+        self.assertTrue(self.request('/api/health')[1]['demo'])
+        self.assertTrue(self.request('/api/catalog')[1]['demo'])
+        log = Path(self.tmp.name) / 'nodemo.log'
+        proc, base = start_server({**self.env, 'ARZONOL_DEMO': '0'}, log)
+        self.addCleanup(lambda: (proc.terminate(), proc.wait(timeout=10)))
+        for path in ('/api/health', '/api/catalog'):
+            with urllib.request.urlopen(base + path, timeout=10) as response:
+                self.assertIs(json.loads(response.read())['demo'], False, path)
 
     def test_z_auth_rate_limit(self):
         statuses=[self.request('/api/auth/login',{'email':'nobody@example.com','password':'wrong'})[0] for _ in range(22)]

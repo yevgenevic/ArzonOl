@@ -16,3 +16,6 @@ if os.environ.get("ARZONOL_LOAD_ENV", "1") == "1":
 _db_path = Path(os.environ.get("ARZONOL_DB_PATH", "backend/arzonol.db"))
 DB_PATH = _db_path if _db_path.is_absolute() else ROOT / _db_path
 SESSION_COOKIE = "arzonol_session"
+# Каталог демонстрационный, пока явно не сказано обратное: от признака зависит,
+# что витрина рассказывает о данных и пускает ли она поисковики
+DEMO = os.environ.get("ARZONOL_DEMO", "1") != "0"
