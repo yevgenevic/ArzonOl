@@ -348,4 +348,10 @@
 			</div>
 		</section>
 	</div>
+{:else}
+	<!-- Сессия ещё не проверена: место под кабинет занято заранее, иначе подвал
+	     стоит наверху и уезжает вниз, когда кабинет появляется -->
+	<div class="page">
+		<section class="cabinet-page cabinet-page--pending" aria-busy="true" aria-label={t('cabinet.title')}></section>
+	</div>
 {/if}

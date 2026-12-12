@@ -4,6 +4,77 @@
 /* Правила, которые у старой витрины лежат в блоке <style> страницы
    (frontend/index.html). Общие файлы стилей подключены в app.html и не
    копируются; всё новое для SvelteKit-витрины — только здесь. */
+/* Запасные шрифты с метриками настоящих. Пока Golos Text и Sofia Sans грузятся,
+   текст набран Arial, растянутым или сжатым до той же ширины строки и той же
+   высоты: после подмены шрифта строки не переносятся иначе и страница не
+   прыгает (на «Моих ценах» «Сбросить» перескакивала со второй строки на первую).
+   Числа сняты с файлов @fontsource: ширина — по образцу кириллица + латиница,
+   ascent/descent — из hhea, делённые на size-adjust */
+@font-face {
+	font-family: 'Golos Fallback';
+	src: local('Arial'), local('ArialMT');
+	font-weight: 400;
+	size-adjust: 105.41%;
+	ascent-override: 92.97%;
+	descent-override: 20.87%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: 'Golos Fallback';
+	src: local('Arial'), local('ArialMT');
+	font-weight: 500;
+	size-adjust: 106.2%;
+	ascent-override: 92.28%;
+	descent-override: 20.72%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: 'Golos Fallback';
+	src: local('Arial Bold'), local('Arial-BoldMT');
+	font-weight: 600;
+	size-adjust: 101.06%;
+	ascent-override: 96.97%;
+	descent-override: 21.77%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: 'Golos Fallback';
+	src: local('Arial Bold'), local('Arial-BoldMT');
+	font-weight: 700;
+	size-adjust: 101.95%;
+	ascent-override: 96.13%;
+	descent-override: 21.58%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: 'Sofia Fallback';
+	src: local('Arial Bold'), local('Arial-BoldMT');
+	font-weight: 700;
+	size-adjust: 63.12%;
+	ascent-override: 142.59%;
+	descent-override: 47.53%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: 'Sofia Fallback';
+	src: local('Arial Bold'), local('Arial-BoldMT');
+	font-weight: 800;
+	size-adjust: 65.79%;
+	ascent-override: 136.8%;
+	descent-override: 45.6%;
+	line-gap-override: 0%;
+}
+
+:root {
+	--font-gt-standard: 'Golos Text', 'Golos Fallback', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	--font-display: 'Sofia Sans Extra Condensed', 'Sofia Fallback', 'Arial Narrow', 'Golos Text', sans-serif;
+}
+
 svg {
 	width: 20px;
 	height: 20px;
@@ -54,8 +125,10 @@ a.section__reset {
 	text-decoration: none;
 }
 
-.product-page__crumbs a:hover {
-	text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+	.product-page__crumbs a:hover {
+		text-decoration: underline;
+	}
 }
 
 .product-page {

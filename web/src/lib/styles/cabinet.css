@@ -12,6 +12,13 @@
 	--cb-face-display: var(--font-display);
 }
 
+/* Кабинет занимает хотя бы экран: и пока проверяется сессия, и пока грузятся
+   списки. Подвал всё это время ниже края экрана и не прыгает */
+#cabinet,
+.cabinet-page--pending {
+	min-height: 100svh;
+}
+
 #cabinet .cab-tab:focus-visible,
 #cabinet .cabinet-page__back-btn:focus-visible,
 #cabinet .btn-cab-logout:focus-visible {
