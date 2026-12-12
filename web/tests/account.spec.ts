@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures.ts';
 
 /* Сквозные сценарии вошедшего покупателя. База стенда свежая на каждый прогон;
    вход ограничен 20 попытками за 10 минут с адреса — регистраций здесь немного */

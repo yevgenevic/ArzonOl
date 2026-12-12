@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 
 // Вторая копия витрины (порт 4174) смотрит на закрытый порт вместо API
 const DOWN = 'http://127.0.0.1:4174';

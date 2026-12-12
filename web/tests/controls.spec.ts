@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures.ts';
 
 const API = 'http://127.0.0.1:8100';
 type P = { id: string; cat: string; rating: number; minPrice: number | null; availability: { platform: string; inStock: boolean }[] };

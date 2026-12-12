@@ -23,8 +23,8 @@ export default defineConfig({
 				directives: {
 					'default-src': ['self'],
 					'script-src': ['self'],
-					'style-src': ['self', 'unsafe-inline', 'https://fonts.googleapis.com'],
-					'font-src': ['self', 'https://fonts.gstatic.com'],
+					'style-src': ['self', 'unsafe-inline'],
+					'font-src': ['self'],
 					'img-src': ['self', 'data:', 'https:'],
 					'connect-src': ['self'],
 					'object-src': ['none'],
@@ -35,6 +35,9 @@ export default defineConfig({
 			}
 		})
 	],
+	// Шрифты не встраиваются в CSS как data:-адреса: CSP разрешает шрифты только
+	// со своего адреса (font-src 'self'). Остальные мелкие файлы — как обычно
+	build: { assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },
 	server: { proxy },
 	preview: { proxy },
 	test: { include: ['src/**/*.test.ts'] }

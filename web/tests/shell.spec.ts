@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 
 const cases = [
 	{ lang: 'ru', home: 'Главная', furniture: 'Мебель' },

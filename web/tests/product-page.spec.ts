@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 
 const API = 'http://127.0.0.1:8100';
 const F01 = { ru: '/ru/product/uglovoy-divan-milan-f01', uz: '/uz/product/burchak-divan-milan-f01' };

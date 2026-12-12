@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { gzipSync } from 'node:zlib';
 
 // Бюджет JavaScript страницы товара: 88 KiB в gzip (сумма по файлам). На 12.12.2026 — 84.3 KiB:

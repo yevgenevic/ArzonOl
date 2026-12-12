@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures.ts';
 
 /* AI-функции. На стенде ключа AI нет: без подмены чат отвечает по каталогу,
    с подменой ответов API проверяется вывод */

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures.ts';
 
 const F01 = '/ru/product/uglovoy-divan-milan-f01';
 const card = (page: Page) => page.locator('.card[data-id=f01] .card__open').first();
