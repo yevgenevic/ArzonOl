@@ -42,6 +42,9 @@
     <button class="admin-tab" type="button" data-tab="analytics">
       <span data-i18n="tab.analytics">📊 Talab va Tahlillar</span>
     </button>
+    <button class="admin-tab" type="button" data-tab="errors">
+      <span data-i18n="tab.errors">⚠️ Xatolar</span>
+    </button>
   </nav>
 
   <!-- TAB 1: INTEGRATIONS -->
@@ -115,6 +118,41 @@
     <div class="panels" id="analytics-panels"></div>
     <p style="margin-top: 32px; font-size: 13px; color: var(--color-muted-gray);" data-i18n="an.notice">
       Qidiruv so‘rovlari va ko‘rishlar barcha foydalanuvchilar (mehmonlar ham) uchun yoziladi: talab tahlili akkaunt talab qilmaydi.
+    </p>
+  </main>
+
+  <!-- TAB 3: ERRORS — сбои скриптов у покупателей, приходят с витрины в /api/errors -->
+  <main id="tab-errors-content" hidden>
+    <div class="logs-panel">
+      <div class="section-toolbar" style="margin-bottom: 14px;">
+        <h2 class="section-title section-title--sm" data-i18n="err.title">Xaridorlardagi xatolar</h2>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" id="btn-refresh-errors">
+            <span data-i18n="btn.refreshLogs">🔄 Yangilash</span>
+          </button>
+          <button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" id="btn-clear-errors">
+            <span data-i18n="err.resolveAll">Hammasini tuzatildi deb belgilash</span>
+          </button>
+        </div>
+      </div>
+      <div style="overflow-x: auto;">
+        <table class="logs-table">
+          <thead>
+            <tr>
+              <th data-i18n="err.last">Oxirgi marta</th>
+              <th data-i18n="err.message">Xato</th>
+              <th data-i18n="err.page">Sahifa</th>
+              <th data-i18n="err.browser">Brauzer</th>
+              <th data-i18n="err.count">Necha marta</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="errors-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <p style="margin-top: 24px; font-size: 13px; color: var(--color-muted-gray);" data-i18n="err.notice">
+      Bir xil xatolar bitta qatorga birlashtiriladi. Manzillar so‘rov parametrlarisiz saqlanadi; foydalanuvchi ma’lumotlari yozilmaydi.
     </p>
   </main>
 </div>

@@ -32,3 +32,5 @@ class RateLimiter:
 
 auth_limiter = RateLimiter(20, 600)
 analytics_limiter = RateLimiter(120, 60)
+# Сломанная страница может слать ошибку в цикле: с одного адреса — не чаще 20 в минуту
+errors_limiter = RateLimiter(20, 60)
