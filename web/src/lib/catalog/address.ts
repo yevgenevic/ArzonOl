@@ -11,7 +11,7 @@ export function productSlug(title: string): string {
 		.split('')
 		.map((c) => CYR_TO_LAT[c] ?? c)
 		.join('')
-		.replace(/['‘’ʼ`]/g, '')
+		.replace(/['‘’ʼʻ`]/g, '')
 		.normalize('NFKD')
 		.replace(/\p{M}/gu, '');
 	const trim = (s: string) => s.replace(/^-+|-+$/g, '');

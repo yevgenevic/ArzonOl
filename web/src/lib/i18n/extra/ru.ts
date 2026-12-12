@@ -10,5 +10,10 @@ export default {
 	"meta.search.title": "Поиск: {q} | ArzonOL",
 	"notFound.title": "Страница не найдена",
 	"notFound.text": "Такой страницы нет. Возможно, ссылка устарела.",
-	"notFound.home": "На главную"
+	"notFound.home": "На главную",
+	"gate.allTitle": "Все цены по магазинам — после входа",
+	"gate.allText": "Выше — самая низкая цена. Войдите, чтобы увидеть цены всех восьми маркетплейсов, сроки доставки и следить за снижением.",
+	"meta.product.title": "{name} — цены в Узбекистане | ArzonOL",
+	"meta.product.description": "{brand} {name}: от {price} в {n} предложениях маркетплейсов Узбекистана. Сравните цены на ArzonOL.",
+	"meta.product.descriptionNoPrice": "{brand} {name}: сравнение цен маркетплейсов Узбекистана на ArzonOL."
 } satisfies Dict;
