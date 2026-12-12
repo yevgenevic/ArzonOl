@@ -1,8 +1,12 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import { toast } from '#lib/state/toast.svelte.ts';
 
-	const { t } = useI18n();
+	const i18n = useI18n();
+	const { t } = i18n;
+	// Полный футер — только на главной; на остальных экранах остаётся оговорка о ценах
+	const compact = $derived(page.url.pathname !== `/${i18n.lang}`);
 
 	function placeholder(event: MouseEvent) {
 		event.preventDefault();
@@ -17,7 +21,7 @@
 	];
 </script>
 
-<footer class="footer">
+<footer class={['footer', compact && 'is-compact']}>
 	<div class="footer__inner">
 		<div>
 			<div class="footer__mark">

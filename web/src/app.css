@@ -31,3 +31,8 @@ footer {
 a.pill {
 	text-align: center;
 }
+
+/* «Сбросить» в результатах — ссылка на главную (была кнопкой) */
+a.section__reset {
+	text-decoration: none;
+}
