@@ -56,7 +56,8 @@ test('closes by the cross and by the backdrop; can be reopened right away', asyn
 });
 
 test('going back in history closes the window', async ({ page }) => {
-	await page.locator('#cats-grid a.cat[data-cat="mebel"]').click();
+	// На телефоне плиток категорий нет: в раздел ведут кнопки под поиском
+	await page.locator('#categories a.pill[data-cat="mebel"]').click();
 	await expect(page).toHaveURL(/category\/mebel$/);
 	await page.click('#rail [data-open-catalog]');
 	await expect(page.locator('#catalog-modal')).toHaveClass(/is-open/);

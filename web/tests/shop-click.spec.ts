@@ -49,13 +49,14 @@ test('product window marks its links as coming from the window', async ({ page }
 	await expect(page.locator('#sheet-offers a.offer-row__btn').first()).toHaveAttribute('href', '/api/go/f01/uzum?src=sheet');
 });
 
-test('demo catalog and guests keep the compare button as the main one', async ({ page }) => {
+test('guests keep compare as the main button; demo catalog leads members to shop search', async ({ page }) => {
 	await page.goto('/ru/product/uglovoy-divan-milan-f01');
 	await expect(page.locator('#sheet-buy')).toHaveCount(0);
 	await expect(page.locator('#sheet-compare-label')).toHaveText('К сравнению');
 	await signUp(page);
 	await page.reload();
-	await expect(page.locator('#sheet-offers .offer-row--best')).toHaveCount(1);
-	await expect(page.locator('#sheet-buy')).toHaveCount(0); // ссылки-заглушки демо-каталога
-	await expect(page.locator('#sheet-offers a.offer-row__btn')).toHaveCount(0);
+	// Демо-предложения ведут на поиск в магазине; у недоступных магазинов остаётся заглушка
+	await expect(page.locator('#sheet-buy')).toHaveAttribute('href', '/api/go/f01/uzum?src=buy');
+	await expect(page.locator('#sheet-offers a.offer-row__btn')).toHaveCount(3);
+	await expect(page.locator('#sheet-offers button.offer-row__btn')).toHaveCount(2); // ZoodMall — заглушка, Texnomart — нет в наличии
 });

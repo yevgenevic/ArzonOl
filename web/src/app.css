@@ -157,3 +157,74 @@ a.rail__link {
 	padding: 0;
 	justify-content: center;
 }
+
+/* Телефон: товары на первом экране. Логотип уже есть в верхней панели, поэтому
+   большой заголовок остаётся только для поиска и чтения с экрана. Плитки
+   категорий повторяют кнопки под поиском и занимали почти экран. Фильтры
+   сжаты в две строки, магазины листаются вбок */
+@media (max-width: 768px) {
+	.hero {
+		padding: 8px 0 12px;
+	}
+	.hero .wordmark {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	.hero__tagline {
+		margin: 0 0 10px;
+		font-size: 13px;
+	}
+	#cats {
+		display: none;
+	}
+	.hero .categories {
+		display: flex;
+		flex-wrap: nowrap;
+		justify-content: flex-start;
+		gap: 6px;
+		overflow-x: auto;
+		scrollbar-width: none;
+		margin-top: 10px;
+	}
+	.hero .categories .pill {
+		flex: 1 0 auto;
+		width: auto;
+		padding: 8px 12px;
+		font-size: 13px;
+	}
+	#filter-stock {
+		white-space: nowrap;
+		min-width: 0;
+	}
+	.controls-bar__sort,
+	.controls-bar .select-wrap,
+	.controls-bar .select {
+		min-width: 0;
+		width: 100%;
+	}
+	.controls-bar {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 8px;
+		margin-bottom: 12px;
+	}
+	.controls-bar__label {
+		display: none;
+	}
+	.controls-bar__filters {
+		display: contents;
+	}
+	.controls-bar .platform-chips {
+		grid-column: 1 / -1;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.controls-bar .platform-chip {
+		flex: none;
+	}
+}

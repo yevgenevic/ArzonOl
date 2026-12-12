@@ -9,6 +9,10 @@ const SAME_BOX = ['h1.wordmark', '.hero__tagline', '#search-form', '#categories 
 // В старой разметке первым идёт скрытый блок результатов, поэтому заголовки лент ищем внутри #sections
 const SAME_STYLE = ['#sections .section__title >> nth=0', '#sections .section__count >> nth=0', '.cat >> nth=0', '.cat__name >> nth=0', '.brand-chip >> nth=0', '.partners__title'];
 
+// На телефоне шапка главной сжата по замыслу (товары на первом экране): её не сверяем
+const MOBILE_CHANGED = new Set(['h1.wordmark', '.hero__tagline', '#categories .pill >> nth=0', '#controls-bar', '#sort-select', '#filter-stock',
+	'[data-platform-filter] >> nth=0', '.cat >> nth=0', '.cat__name >> nth=0']);
+
 async function look(page: Page, selector: string, box: boolean) {
 	const el = page.locator(selector);
 	if (!(await el.isVisible())) return 'hidden';
@@ -39,7 +43,7 @@ for (const lang of ['ru', 'uz', 'en'])
 			// главная: те же товары в том же порядке в каждой ленте
 			for (let i = 0; i < 4; i++)
 				expect(await cardIds(newPage, `#sections > .section >> nth=${i}`), `лента ${i}`).toEqual(await cardIds(oldPage, `#sections > .section >> nth=${i}`));
-			for (const selector of [...SAME_BOX, ...SAME_STYLE]) {
+			for (const selector of [...SAME_BOX, ...SAME_STYLE].filter((s) => width > 768 || !MOBILE_CHANGED.has(s))) {
 				const fresh = await look(newPage, selector, SAME_BOX.includes(selector));
 				expect(fresh, selector).toEqual(await look(oldPage, selector, SAME_BOX.includes(selector)));
 				expect(fresh, selector).not.toBe('hidden');
