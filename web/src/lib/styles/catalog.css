@@ -354,3 +354,14 @@
 		transition: none;
 	}
 }
+
+/* Цена на полке: та же самая низкая цена, что на карточке гостя, шрифтом ценника */
+.orbit__price {
+	margin-top: var(--spacing-4);
+	font-family: var(--cx-face-display);
+	font-size: 22px;
+	font-weight: 800;
+	line-height: 1;
+	color: var(--cx-ink);
+	font-variant-numeric: tabular-nums;
+}
