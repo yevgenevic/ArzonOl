@@ -88,6 +88,8 @@ test('a slow model does not block the page and shows typing', async ({ page }) =
 	await page.keyboard.press('Escape');
 	await expect(page.locator('#overlay')).toBeHidden();
 	release();
+	// Пока страницу листали вниз к карточке, кнопка помощника ушла; прокрутка вверх её возвращает
+	await page.mouse.wheel(0, -300);
 	await page.locator('#ai-assistant-toggle').click();
 	await expect(page.locator('.ai-message--bot').last()).toHaveText('Готово');
 	await expect(page.locator('#ai-typing')).toHaveCount(0);
