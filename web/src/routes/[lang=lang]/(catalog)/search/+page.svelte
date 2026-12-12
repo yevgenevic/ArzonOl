@@ -2,9 +2,6 @@
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { createSearch } from '#lib/catalog/search.ts';
 	import { truncateMiddle } from '#lib/catalog/view.ts';
-	import ControlsBar from '#lib/components/ControlsBar.svelte';
-	import Hero from '#lib/components/Hero.svelte';
-	import Partners from '#lib/components/Partners.svelte';
 	import Results from '#lib/components/Results.svelte';
 	import type { PageProps } from './$types';
 
@@ -23,11 +20,4 @@
 
 <svelte:head><title>ArzonOL</title></svelte:head>
 
-<Hero />
-
-<div class="page">
-	<ControlsBar />
-	<Results {title} {fullTitle} {found} />
-</div>
-
-<Partners />
+<Results {title} {fullTitle} {found} />

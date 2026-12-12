@@ -1,15 +1,17 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { constellation } from '#lib/catalog/home.ts';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import CategoryPills from './CategoryPills.svelte';
+	import SearchBox from './SearchBox.svelte';
 	import Stars from './Stars.svelte';
-
-	let { category = null }: { category?: string | null } = $props();
 
 	const { t, tr } = useI18n();
 	const catalog = useCatalog();
 	const orbit = $derived(constellation(catalog.products));
+	// Открытая категория — из адреса: блок общий для главной, категории и поиска
+	const category = $derived(page.route.id?.endsWith('/category/[id]') ? (page.params.id ?? null) : null);
 </script>
 
 <section class="hero">
@@ -40,6 +42,8 @@
 			<span class="wordmark__main">Arzon</span><span class="wordmark__ol"><img src="/assets/img/logo.png" alt="O" class="wordmark__emblem-o" />L</span>
 		</h1>
 		<p class="hero__tagline">{t('hero.tagline')}</p>
+
+		<SearchBox variant="hero" />
 
 		<CategoryPills active={category} />
 	</div>

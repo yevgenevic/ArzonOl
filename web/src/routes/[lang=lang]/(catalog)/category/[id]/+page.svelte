@@ -1,8 +1,5 @@
 <script lang="ts">
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
-	import ControlsBar from '#lib/components/ControlsBar.svelte';
-	import Hero from '#lib/components/Hero.svelte';
-	import Partners from '#lib/components/Partners.svelte';
 	import Results from '#lib/components/Results.svelte';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import type { PageProps } from './$types';
@@ -19,11 +16,4 @@
 
 <svelte:head><title>ArzonOL</title></svelte:head>
 
-<Hero category={data.categoryId} />
-
-<div class="page">
-	<ControlsBar />
-	<Results {title} {found} />
-</div>
-
-<Partners />
+<Results {title} {found} />
