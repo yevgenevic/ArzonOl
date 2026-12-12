@@ -1,10 +1,14 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { apiGet, getCatalogRefs } from './api';
+import { apiGet, getCatalogRefs, getProducts } from './api';
+import { clearCache } from './cache.ts';
 
 vi.mock('$app/env/private', () => ({ API_ORIGIN: 'http://api.test' }));
 
 const json = (body: unknown, status = 200) => async () => new Response(JSON.stringify(body), { status });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+	vi.useRealTimers();
+	clearCache();
+});
 
 test('sends a plain GET without cookies', async () => {
 	const fetchFn = vi.fn(json({ ok: true }));
@@ -36,4 +40,10 @@ test('a hanging API is cut off after 5 seconds', async () => {
 	const pending = expect(apiGet('/api/catalog', hang as typeof fetch)).rejects.toMatchObject({ status: 503 });
 	await vi.advanceTimersByTimeAsync(5000);
 	await pending;
+});
+
+test('products come from the products field and must be an array', async () => {
+	expect(await getProducts(json({ unlocked: false, products: [{ id: 'f01' }] }) as typeof fetch)).toEqual([{ id: 'f01' }]);
+	clearCache();
+	await expect(getProducts(json({ products: null }) as typeof fetch)).rejects.toMatchObject({ status: 503 });
 });

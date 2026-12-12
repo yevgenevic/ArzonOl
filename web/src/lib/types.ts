@@ -28,3 +28,40 @@ export interface CatalogRefs {
 	platforms: Platform[];
 	regions: Region[];
 }
+
+/* Товар — элемент ответа GET /api/products. Гостю offers и history приходят
+   пустыми, из цен есть только minPrice; availability у гостя — по названию магазина */
+export interface Availability {
+	platform: string;
+	inStock: boolean;
+}
+
+export interface Offer {
+	platform: string;
+	price: number;
+	inStock: boolean;
+	delivery: number;
+	url: string;
+}
+
+export interface PricePoint {
+	date: string;
+	price: number;
+}
+
+export interface Product {
+	id: string;
+	cat: string;
+	brand: string;
+	title: Localized;
+	rating: number;
+	reviews: number;
+	sold: number;
+	image: string;
+	thumbs: string[];
+	minPrice: number | null;
+	offersCount: number;
+	availability: Availability[];
+	offers: Offer[];
+	history: PricePoint[];
+}

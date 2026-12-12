@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { API_ORIGIN } from '$app/env/private';
-import type { CatalogRefs } from '../types.ts';
+import type { CatalogRefs, Product } from '../types.ts';
+import { cached } from './cache.ts';
 
 /* Сервер SvelteKit ходит в FastAPI только за гостевыми данными: метод GET,
    без cookie. Страница с сервера всегда гостевая; всё, что открывается после
@@ -35,9 +36,23 @@ export async function apiGet<T>(path: string, fetchFn: typeof fetch = fetch): Pr
 	return outcome.data as T;
 }
 
-export async function getCatalogRefs(fetchFn: typeof fetch = fetch): Promise<CatalogRefs> {
-	const refs = await apiGet<CatalogRefs>('/api/catalog', fetchFn);
-	const lists = [refs?.categories, refs?.platforms, refs?.regions];
-	if (!lists.every(Array.isArray)) error(503, 'catalog-unavailable');
-	return refs;
+/* Гостевой каталог живёт в памяти не дольше 30 секунд (проект разрешает до 60) */
+export const CATALOG_TTL_MS = 30000;
+
+export function getCatalogRefs(fetchFn: typeof fetch = fetch): Promise<CatalogRefs> {
+	return cached('refs', CATALOG_TTL_MS, async () => {
+		const refs = await apiGet<CatalogRefs>('/api/catalog', fetchFn);
+		const lists = [refs?.categories, refs?.platforms, refs?.regions];
+		if (!lists.every(Array.isArray)) error(503, 'catalog-unavailable');
+		return refs;
+	});
+}
+
+/* Запрос идёт без cookie, поэтому ответ всегда гостевой: из цен — только minPrice */
+export function getProducts(fetchFn: typeof fetch = fetch): Promise<Product[]> {
+	return cached('products', CATALOG_TTL_MS, async () => {
+		const body = await apiGet<{ products?: unknown }>('/api/products', fetchFn);
+		if (!Array.isArray(body?.products)) error(503, 'catalog-unavailable');
+		return body.products as Product[];
+	});
 }
