@@ -1,7 +1,13 @@
 <script lang="ts">
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
+	import { toast } from '#lib/state/toast.svelte.ts';
 
 	const { t } = useI18n();
+
+	function placeholder(event: MouseEvent) {
+		event.preventDefault();
+		toast(t('demo.notice'));
+	}
 
 	// Разделы пока не существуют: ссылки-заглушки, как в старой витрине
 	const columns = [
@@ -26,7 +32,7 @@
 				<ul>
 					{#each column.links as link (link)}
 						<!-- svelte-ignore a11y_invalid_attribute -->
-						<li><a href="#">{t(`footer.link.${link}`)}</a></li>
+						<li><a href="#" onclick={placeholder}>{t(`footer.link.${link}`)}</a></li>
 					{/each}
 				</ul>
 			</div>
