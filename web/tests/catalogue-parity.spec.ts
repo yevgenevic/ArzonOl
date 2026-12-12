@@ -23,8 +23,10 @@ async function look(page: Page, selector: string, box: boolean) {
 const cardIds = (page: Page, scope: string) =>
 	page.locator(`${scope} .card`).evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.id));
 
+// Только телефон: на широком экране каталог перерисован (редизайн 2026-12-12),
+// и сверять его со старой витриной по пикселям больше нечего
 for (const lang of ['ru', 'uz', 'en'])
-	for (const width of [375, 1280])
+	for (const width of [375])
 		test(`catalogue matches the old storefront: ${lang} ${width}`, async ({ browser }) => {
 			const context = await browser.newContext({ viewport: { width, height: 900 } });
 			await context.addInitScript((l) => {

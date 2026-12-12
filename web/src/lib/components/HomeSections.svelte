@@ -5,7 +5,6 @@
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import type { Product } from '#lib/types.ts';
 	import Card from './Card.svelte';
-	import Icon from './Icon.svelte';
 	import Scroller from './Scroller.svelte';
 
 	let { filters = DEFAULT_FILTERS }: { filters?: ViewFilters } = $props();
@@ -21,7 +20,6 @@
 	<section class="section">
 		<div class="section__head">
 			<h2 class="section__title">{title}</h2>
-			<span class="section__chevron"><Icon name="chevron-right" /></span>
 			<span class="section__count">{note}</span>
 		</div>
 		<Scroller watch={items}>

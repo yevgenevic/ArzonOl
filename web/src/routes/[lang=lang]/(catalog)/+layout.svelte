@@ -5,6 +5,7 @@
 	import Partners from '#lib/components/Partners.svelte';
 	import { session } from '#lib/state/session.svelte.ts';
 	import type { LayoutProps } from './$types';
+	import '#lib/styles/catalog.css';
 
 	let { children }: LayoutProps = $props();
 </script>

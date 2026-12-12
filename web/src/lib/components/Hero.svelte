@@ -14,39 +14,46 @@
 	const orbit = $derived(constellation(catalog.products));
 	// Открытая категория — из адреса: блок общий для главной, категории и поиска
 	const category = $derived(page.route.id?.endsWith('/category/[id]') ? (page.params.id ?? null) : null);
+	/* На главной шапка — витрина: слева поиск, справа полка с товарами. На категории,
+	   поиске и «Моих ценах» она сжимается в строку, чтобы список был на первом экране */
+	const home = $derived(page.route.id === '/[lang=lang]/(catalog)');
 </script>
 
-<section class="hero">
-	<div class="hero__stage">
-		<!-- Набор выводится дважды: лента движется по кругу без шва. Второй — только для вида -->
-		<div class="constellation" id="constellation">
-			{#each [false, true] as clone (clone)}
-				{#each orbit as { product, kind, w }, index (index)}
-					{@const alt = `${product.brand} — ${tr(product.title)}`}
-					<button class="orbit orbit--{kind}" type="button" data-open={product.id} style="--w:{w}px;animation-delay:{(-index * 0.9).toFixed(1)}s" tabindex={clone ? -1 : undefined} aria-hidden={clone ? 'true' : undefined} onclick={(e) => productSheet.open(product, i18n.lang, e.currentTarget, e.detail > 0)}>
-						{#if kind === 'bare'}
-							<img src={product.image} {alt} loading="lazy" />
-						{:else}
-							<div class="orbit__media"><img src={product.image} {alt} loading="lazy" /></div>
-							<div class="orbit__meta">
-								<div class="orbit__brand">{product.brand}</div>
-								<div class="orbit__rating"><Stars rating={product.rating} /><span>{product.reviews.toLocaleString('ru-RU')}</span></div>
-							</div>
-						{/if}
-					</button>
-				{/each}
-			{/each}
+<section class={['hero', home ? 'hero--home' : 'hero--compact']}>
+	<div class="page hero__grid">
+		<div class="hero__copy">
+			<h1 class="wordmark">
+				<span class="wordmark__main">Arzon</span><span class="wordmark__ol"><img src="/assets/img/logo.png" alt="O" class="wordmark__emblem-o" />L</span>
+			</h1>
+			<p class="hero__tagline">{t('hero.tagline')}</p>
+
+			<SearchBox variant="hero" />
+
+			<CategoryPills active={category} />
 		</div>
-	</div>
 
-	<div class="page">
-		<h1 class="wordmark">
-			<span class="wordmark__main">Arzon</span><span class="wordmark__ol"><img src="/assets/img/logo.png" alt="O" class="wordmark__emblem-o" />L</span>
-		</h1>
-		<p class="hero__tagline">{t('hero.tagline')}</p>
-
-		<SearchBox variant="hero" />
-
-		<CategoryPills active={category} />
+		{#if home}
+			<div class="hero__stage">
+				<!-- Набор выводится дважды: лента движется по кругу без шва. Второй — только для вида -->
+				<div class="constellation" id="constellation">
+					{#each [false, true] as clone (clone)}
+						{#each orbit as { product, kind, w }, index (index)}
+							{@const alt = `${product.brand} — ${tr(product.title)}`}
+							<button class="orbit orbit--{kind}" type="button" data-open={product.id} style="--w:{w}px;animation-delay:{(-index * 0.9).toFixed(1)}s" tabindex={clone ? -1 : undefined} aria-hidden={clone ? 'true' : undefined} onclick={(e) => productSheet.open(product, i18n.lang, e.currentTarget, e.detail > 0)}>
+								{#if kind === 'bare'}
+									<img src={product.image} {alt} loading="lazy" />
+								{:else}
+									<div class="orbit__media"><img src={product.image} {alt} loading="lazy" /></div>
+									<div class="orbit__meta">
+										<div class="orbit__brand">{product.brand}</div>
+										<div class="orbit__rating"><Stars rating={product.rating} /><span>{product.reviews.toLocaleString('ru-RU')}</span></div>
+									</div>
+								{/if}
+							</button>
+						{/each}
+					{/each}
+				</div>
+			</div>
+		{/if}
 	</div>
 </section>
