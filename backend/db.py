@@ -75,6 +75,22 @@ CREATE TABLE IF NOT EXISTS products (
 );
 CREATE INDEX IF NOT EXISTS idx_products_cat ON products(category_id);
 
+-- Ошибки из браузеров покупателей. Одинаковые (сообщение + место) склеиваются
+-- в одну строку со счётчиком; адреса хранятся без параметров запроса
+CREATE TABLE IF NOT EXISTS client_errors (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    fingerprint TEXT    NOT NULL UNIQUE,
+    message     TEXT    NOT NULL,
+    source      TEXT    NOT NULL DEFAULT '',
+    stack       TEXT    NOT NULL DEFAULT '',
+    page        TEXT    NOT NULL DEFAULT '',
+    browser     TEXT    NOT NULL DEFAULT '',
+    count       INTEGER NOT NULL DEFAULT 1,
+    first_seen  TEXT    NOT NULL DEFAULT (datetime('now')),
+    last_seen   TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_client_errors_seen ON client_errors(last_seen);
+
 -- Описание и характеристики отдельно от products: они нужны только странице
 -- товара, и общий список каталога из-за них не тяжелеет. specs — JSON-массив
 -- [{"label": {"ru","uz","en"}, "value": {"ru","uz","en"}}]. Цен здесь нет:

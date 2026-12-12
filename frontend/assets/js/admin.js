@@ -64,6 +64,20 @@ const ADMIN_I18N = {
     'an.withTarget': 'Kutilgan narx bilan',
     'an.searches': 'Qidiruv so‘rovlari',
     'an.views': 'Tovar ko‘rishlari',
+    "tab.errors": "⚠️ Xatolar",
+    "err.title": "Xaridorlardagi xatolar",
+    "err.last": "Oxirgi marta",
+    "err.message": "Xato",
+    "err.page": "Sahifa",
+    "err.browser": "Brauzer",
+    "err.count": "Necha marta",
+    "err.resolve": "Tuzatildi",
+    "err.resolveAll": "Hammasini tuzatildi deb belgilash",
+    "err.confirmAll": "Barcha xatolarni ro‘yxatdan o‘chirasizmi? Takrorlansa, ular yana paydo bo‘ladi.",
+    "err.empty": "Xatolar yo‘q. Xaridorlarda hammasi ishlayapti.",
+    "err.resolved": "Ro‘yxatdan o‘chirildi",
+    "err.notice": "Bir xil xatolar bitta qatorga birlashtiriladi. Manzillar so‘rov parametrlarisiz saqlanadi; foydalanuvchi ma’lumotlari yozilmaydi.",
+    "err.first": "birinchi marta",
     'an.clicks30': 'Do‘konga o‘tishlar, 30 kun',
     'an.clicksByShop': 'Do‘konlar bo‘yicha o‘tishlar (30 kun)',
     'an.topClicked': 'Eng ko‘p o‘tilgan tovarlar (30 kun)',
@@ -173,6 +187,20 @@ const ADMIN_I18N = {
     'an.withTarget': 'С названной ценой',
     'an.searches': 'Поисковых запросов',
     'an.views': 'Просмотров товаров',
+    "tab.errors": "⚠️ Ошибки",
+    "err.title": "Ошибки у покупателей",
+    "err.last": "Последний раз",
+    "err.message": "Ошибка",
+    "err.page": "Страница",
+    "err.browser": "Браузер",
+    "err.count": "Сколько раз",
+    "err.resolve": "Исправлено",
+    "err.resolveAll": "Отметить все исправленными",
+    "err.confirmAll": "Убрать все ошибки из списка? Если они повторятся, появятся снова.",
+    "err.empty": "Ошибок нет. У покупателей всё работает.",
+    "err.resolved": "Убрано из списка",
+    "err.notice": "Одинаковые ошибки склеиваются в одну строку. Адреса хранятся без параметров запроса, данные пользователей не записываются.",
+    "err.first": "впервые",
     'an.clicks30': 'Переходов в магазины за 30 дней',
     'an.clicksByShop': 'Переходы по магазинам (30 дней)',
     'an.topClicked': 'Товары с наибольшим числом переходов (30 дней)',
@@ -279,6 +307,20 @@ const ADMIN_I18N = {
     'an.withTarget': 'With Target Price',
     'an.searches': 'Search Queries',
     'an.views': 'Product Views',
+    "tab.errors": "⚠️ Errors",
+    "err.title": "Errors in shoppers' browsers",
+    "err.last": "Last seen",
+    "err.message": "Error",
+    "err.page": "Page",
+    "err.browser": "Browser",
+    "err.count": "Times",
+    "err.resolve": "Fixed",
+    "err.resolveAll": "Mark all as fixed",
+    "err.confirmAll": "Remove all errors from the list? They will come back if they happen again.",
+    "err.empty": "No errors. Everything works for shoppers.",
+    "err.resolved": "Removed from the list",
+    "err.notice": "Identical errors are grouped into one row. Addresses are stored without query parameters; no user data is recorded.",
+    "err.first": "first seen",
     'an.clicks30': 'Shop clicks, 30 days',
     'an.clicksByShop': 'Clicks by shop (30 days)',
     'an.topClicked': 'Most clicked products (30 days)',
@@ -377,13 +419,13 @@ function applyLanguage(lang) {
   });
 
   // Re-render current view
-  const isIntegrations = !document.getElementById('tab-integrations-content').hidden;
-  if (isIntegrations) {
+  const current = document.querySelector('.admin-tab.is-active')?.dataset.tab || 'integrations';
+  if (current === 'integrations') {
     if (currentIntegrations.length) {
       renderIntegrationCards(currentIntegrations);
     }
   } else {
-    loadAnalytics();
+    TAB_LOADERS[current]();
   }
 }
 
@@ -430,16 +472,16 @@ function formatInterval(mins) {
   return `${t('card.every')} ${m} ${t('card.min')}`;
 }
 
-/* Tabs */
+/* Tabs: каждая вкладка — свой <main id="tab-…-content"> и своя загрузка */
+const TAB_LOADERS = { integrations: () => loadIntegrations(), analytics: () => loadAnalytics(), errors: () => loadErrors() };
 document.querySelectorAll('.admin-tab').forEach(tab => {
   tab.addEventListener('click', () => {
     document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('is-active'));
     tab.classList.add('is-active');
-    const isIntegrations = tab.dataset.tab === 'integrations';
-    document.getElementById('tab-integrations-content').hidden = !isIntegrations;
-    document.getElementById('tab-analytics-content').hidden = isIntegrations;
-    if (!isIntegrations) loadAnalytics();
-    else loadIntegrations();
+    for (const name of Object.keys(TAB_LOADERS)) {
+      document.getElementById(`tab-${name}-content`).hidden = name !== tab.dataset.tab;
+    }
+    TAB_LOADERS[tab.dataset.tab]();
   });
 });
 
@@ -854,6 +896,62 @@ function barPanel(title, rows, max) {
   return `<div class="panel"><h2 class="panel__title">${esc(title)}</h2>${body}</div>`;
 }
 
+/* Errors: сбои скриптов у покупателей */
+async function loadErrors() {
+  try {
+    const res = await fetch('/api/admin/errors', { headers: authHeaders() });
+    if (res.status === 401 || res.status === 403) {
+      showNoAccess();
+      return;
+    }
+    renderErrors((await res.json()).errors);
+  } catch (err) {
+    console.error('Errors load failed:', err);
+  }
+}
+
+function renderErrors(errors) {
+  const tbody = document.getElementById('errors-tbody');
+  document.getElementById('btn-clear-errors').disabled = !errors.length;
+  if (!errors.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--color-muted-gray);">${esc(t('err.empty'))}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = errors.map(e => `
+    <tr>
+      <td style="color: var(--color-muted-gray); font-size: 12px; white-space: nowrap;">
+        ${esc(timeAgo(e.last_seen))}<br><span title="${esc(e.first_seen)}">${esc(t('err.first'))}: ${esc(timeAgo(e.first_seen))}</span>
+      </td>
+      <td style="max-width: 420px;">
+        <details>
+          <summary style="cursor: pointer; font-weight: 600; overflow-wrap: anywhere;">${esc(e.message)}</summary>
+          <div style="margin-top: 6px; color: var(--color-muted-gray); font-size: 12px; overflow-wrap: anywhere;">${esc(e.source)}</div>
+          <pre style="margin: 6px 0 0; font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--color-muted-gray);">${esc(e.stack)}</pre>
+        </details>
+      </td>
+      <td style="font-size: 13px; overflow-wrap: anywhere;">${esc(e.page)}</td>
+      <td style="font-size: 13px; white-space: nowrap;">${esc(e.browser)}</td>
+      <td><strong>${fmt(e.count)}</strong></td>
+      <td><button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" data-resolve-error="${Number(e.id)}">${esc(t('err.resolve'))}</button></td>
+    </tr>
+  `).join('');
+}
+
+async function resolveErrors(id) {
+  const res = await fetch(id ? `/api/admin/errors/${id}` : '/api/admin/errors', { method: 'DELETE', headers: authHeaders() });
+  if (!res.ok) {
+    toast(errorText(await res.json().catch(() => null), res.status));
+    return;
+  }
+  toast(t('err.resolved'));
+  loadErrors();
+}
+
+document.getElementById('btn-refresh-errors').addEventListener('click', () => loadErrors());
+document.getElementById('btn-clear-errors').addEventListener('click', () => {
+  if (confirm(t('err.confirmAll'))) resolveErrors(null);
+});
+
 function showNoAccess() {
   document.querySelector('.admin-layout').innerHTML =
     `<div class="admin-head"><h1 class="admin-title">${t('auth.noAccess')}</h1>`
@@ -867,6 +965,11 @@ loadIntegrations();
 
 // Delegated controls are compatible with a strict script CSP.
 document.addEventListener('click', event => {
+  const resolve = event.target.closest('[data-resolve-error]');
+  if (resolve) {
+    resolveErrors(Number(resolve.dataset.resolveError));
+    return;
+  }
   const button = event.target.closest('[data-sync], [data-test], [data-settings]');
   if (!button) return;
   if (button.dataset.sync) syncOne(button.dataset.sync, button);

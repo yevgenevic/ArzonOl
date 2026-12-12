@@ -328,6 +328,33 @@ class APIRegressionTests(unittest.TestCase):
         finally:
             subprocess.run([sys.executable, 'seed.py'], cwd=ROOT/'backend', env=self.env, check=True, stdout=subprocess.DEVNULL)
 
+    def test_client_errors_are_grouped_stripped_and_admin_only(self):
+        ua = {'User-Agent': 'Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile Safari/537.36'}
+        report = {'message': 'TypeError: x is undefined', 'source': 'http://site.test/_app/a.js?v=1:10:5',
+                  'stack': 'TypeError\n    at f (http://site.test/_app/a.js?v=1:10:5)', 'page': 'http://site.test/ru/search?q=secret#top'}
+        for _ in range(3):
+            self.assertEqual(self.request('/api/errors', report, headers=ua)[0], 204)
+        # Робот не пишется, пустое сообщение отклоняется
+        self.assertEqual(self.request('/api/errors', report, headers={'User-Agent': 'Googlebot/2.1'})[0], 204)
+        self.assertEqual(self.request('/api/errors', {'message': ''}, headers=ua)[0], 422)
+
+        self.assertEqual(self.request('/api/admin/errors', cookie=self.member)[0], 403)
+        self.assertEqual(self.request('/api/admin/errors')[0], 401)
+        status, body, _ = self.request('/api/admin/errors', cookie=self.admin)
+        self.assertEqual(status, 200)
+        row = next(e for e in body['errors'] if e['message'] == 'TypeError: x is undefined')
+        self.assertEqual(row['count'], 3)
+        self.assertEqual(row['page'], '/ru/search')
+        self.assertEqual(row['source'], '/_app/a.js')
+        self.assertNotIn('secret', json.dumps(body))
+        self.assertNotIn('site.test', row['stack'])
+        self.assertEqual(row['browser'], 'Chrome · Android')
+
+        self.assertEqual(self.request(f"/api/admin/errors/{row['id']}", cookie=self.member, method='DELETE')[0], 403)
+        self.assertEqual(self.request(f"/api/admin/errors/{row['id']}", cookie=self.admin, method='DELETE')[0], 204)
+        body = self.request('/api/admin/errors', cookie=self.admin)[1]
+        self.assertFalse(any(e['message'] == 'TypeError: x is undefined' for e in body['errors']))
+
     def test_concurrent_requests_preserve_user_isolation(self):
         def write(i):
             cookie=self.member if i%2 else self.other
