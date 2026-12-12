@@ -1,0 +1,43 @@
+import { error } from '@sveltejs/kit';
+import { API_ORIGIN } from '$app/env/private';
+import type { CatalogRefs } from '../types.ts';
+
+/* Сервер SvelteKit ходит в FastAPI только за гостевыми данными: метод GET,
+   без cookie. Страница с сервера всегда гостевая; всё, что открывается после
+   входа, браузер запрашивает сам. */
+const TIMEOUT_MS = 5000;
+
+type Outcome = { status: number; data: unknown } | null;
+
+async function request(url: string, fetchFn: typeof fetch): Promise<Outcome> {
+	// Срок — через AbortController: зависший API не должен держать страницу
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+	try {
+		const response = await fetchFn(url, {
+			method: 'GET',
+			credentials: 'omit',
+			headers: { accept: 'application/json' },
+			signal: controller.signal
+		});
+		return { status: response.status, data: response.ok ? await response.json() : null };
+	} catch {
+		return null; // сеть, истёкший срок или не JSON
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
+export async function apiGet<T>(path: string, fetchFn: typeof fetch = fetch): Promise<T> {
+	const outcome = await request(API_ORIGIN + path, fetchFn);
+	if (outcome?.status === 404) error(404, 'not-found');
+	if (!outcome || outcome.status < 200 || outcome.status > 299) error(503, 'catalog-unavailable');
+	return outcome.data as T;
+}
+
+export async function getCatalogRefs(fetchFn: typeof fetch = fetch): Promise<CatalogRefs> {
+	const refs = await apiGet<CatalogRefs>('/api/catalog', fetchFn);
+	const lists = [refs?.categories, refs?.platforms, refs?.regions];
+	if (!lists.every(Array.isArray)) error(503, 'catalog-unavailable');
+	return refs;
+}
