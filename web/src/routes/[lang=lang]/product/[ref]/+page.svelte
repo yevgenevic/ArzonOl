@@ -10,6 +10,7 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import type { PageProps } from './$types';
+	import '#lib/styles/product-page.css';
 
 	let { data }: PageProps = $props();
 
