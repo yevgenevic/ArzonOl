@@ -209,11 +209,16 @@ a.rail__link {
 		min-width: 0;
 		width: 100%;
 	}
+	/* Первая строка — сортировка на всю ширину (название не обрезается),
+	   вторая — «Только в наличии» и магазины, листаются вбок */
 	.controls-bar {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-columns: auto minmax(0, 1fr);
 		gap: 8px;
 		margin-bottom: 12px;
+	}
+	.controls-bar__sort {
+		grid-column: 1 / -1;
 	}
 	.controls-bar__label {
 		display: none;
@@ -222,7 +227,7 @@ a.rail__link {
 		display: contents;
 	}
 	.controls-bar .platform-chips {
-		grid-column: 1 / -1;
+		grid-column: 2;
 		flex-wrap: nowrap;
 		overflow-x: auto;
 		scrollbar-width: none;
@@ -286,5 +291,29 @@ a.rail__link {
 	.product-about {
 		grid-template-columns: minmax(0, 1fr);
 		padding: var(--spacing-16, 16px);
+	}
+}
+
+/* Кнопка помощника уходит вниз, пока страницу листают вниз (AiAssistant.svelte):
+   иначе она закрывает цены в карточках. translate, а не transform: transform
+   у кнопки занят откликом на наведение и нажатие */
+.ai-fab {
+	transition:
+		transform 140ms var(--ease-out),
+		translate 220ms var(--ease-out),
+		opacity 180ms var(--ease-out);
+}
+.ai-fab.is-tucked {
+	translate: 0 calc(100% + 40px);
+	opacity: 0;
+	pointer-events: none;
+}
+.ai-fab:focus-visible {
+	translate: none;
+	opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+	.ai-fab {
+		transition: none;
 	}
 }

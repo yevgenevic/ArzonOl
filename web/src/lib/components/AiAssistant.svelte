@@ -30,9 +30,28 @@
 		}
 		return () => clearTimeout(timer);
 	});
+
+	/* Кнопка висит над содержимым и закрывала цены в карточках. Пока страницу
+	   листают вниз, она уходит; при прокрутке вверх и у самого верха возвращается.
+	   Открытый помощник и кнопка в фокусе не прячутся */
+	let tucked = $state(false);
+	let button = $state<HTMLButtonElement>();
+	onMount(() => {
+		let last = scrollY;
+		function onScroll() {
+			const y = scrollY;
+			const delta = y - last;
+			if (Math.abs(delta) < 8) return;
+			last = y;
+			const keep = assistant.open || hinting || document.activeElement === button;
+			tucked = !keep && delta > 0 && y > 160;
+		}
+		addEventListener('scroll', onScroll, { passive: true });
+		return () => removeEventListener('scroll', onScroll);
+	});
 </script>
 
-<button class={['ai-fab', hinting && 'is-hinting']} id="ai-assistant-toggle" type="button" aria-controls="ai-assistant" aria-expanded={assistant.open} aria-label={t('ai.open')} title={t('ai.open')} onclick={toggle}>
+<button bind:this={button} class={['ai-fab', hinting && 'is-hinting', tucked && !assistant.open && 'is-tucked']} id="ai-assistant-toggle" type="button" aria-controls="ai-assistant" aria-expanded={assistant.open} aria-label={t('ai.open')} title={t('ai.open')} onclick={toggle}>
 	<span class="ai-fab__glyph" aria-hidden="true">
 		<svg class="ai-fab__spark" aria-hidden="true"><use href="#i-spark" /></svg>
 		<svg class="ai-fab__close" aria-hidden="true"><use href="#i-close" /></svg>
