@@ -7,7 +7,8 @@ const STYLE = ['font-family', 'font-size', 'font-weight', 'line-height', 'color'
 	'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'text-decoration-line'];
 // Без ценника (.tag): у гостя он другой по замыслу. Высоту карточки он меняет, поэтому у карточки сверяем только ширину
 const SAME_BOX = ['h1.wordmark', '.hero__tagline', '#search-form', '#categories .pill >> nth=0', '#controls-bar', '#sort-select', '#filter-stock',
-	'[data-platform-filter] >> nth=0', '.card >> nth=0 >> .card__media', '.card >> nth=0 >> .card__brand', '.card >> nth=0 >> .card__title', '.card >> nth=0 >> .fav'];
+	'[data-platform-filter] >> nth=0', '.card >> nth=0 >> .fav'];
+// Карточка плоская по замыслу (без рамки, фото и текст во всю ширину): её фото, бренд и название не сверяем
 // В старой разметке первым идёт скрытый блок результатов, поэтому заголовки лент ищем внутри #sections
 const SAME_STYLE = ['#sections .section__title >> nth=0', '#sections .section__count >> nth=0', '.cat >> nth=0', '.cat__name >> nth=0', '.brand-chip >> nth=0', '.partners__title'];
 

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Category, Product } from '../types.ts';
 import { DEFAULT_FILTERS } from './view.ts';
-import { CONSTELLATION, PARTNERS, SECTIONS, bestsellers, constellation, homeSections } from './home.ts';
+import { CONSTELLATION, PARTNERS, SECTIONS, constellation, homeSections } from './home.ts';
 
 const cat = (id: string): Category => ({ id, icon: '#000', glyph: 'g', label: { ru: id, uz: id, en: id }, hint: { ru: '', uz: '', en: '' } });
 const product = (id: string, c: string, minPrice: number | null): Product => ({ id, cat: c, brand: 'B', title: { ru: id, uz: id, en: id }, rating: 0, reviews: 0, sold: 0, image: '', thumbs: [], minPrice, offersCount: 0, availability: [], offers: [], history: [] });
@@ -26,9 +26,7 @@ test('a category without products still gets an empty section', () => {
 	expect(homeSections([], [cat('mebel')], DEFAULT_FILTERS)).toEqual([{ category: cat('mebel'), items: [] }]);
 });
 
-test('bestsellers are the first eight; constellation skips missing products', () => {
-	const many = Array.from({ length: 12 }, (_, i) => product('p' + i, 'mebel', i + 1));
-	expect(bestsellers(many, DEFAULT_FILTERS).map((p) => p.id)).toEqual(['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7']);
+test('constellation skips missing products', () => {
 	expect(constellation([product('f01', 'mebel', 1)])).toEqual([{ product: product('f01', 'mebel', 1), kind: 'bare', w: 132 }]);
 	expect(constellation([])).toEqual([]);
 });

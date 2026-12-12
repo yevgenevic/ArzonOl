@@ -8,9 +8,9 @@ const STYLE = ['font-family', 'font-size', 'font-weight', 'line-height', 'color'
 // у шапки и нижней панели сверяем положение, у подвала — только размеры: над ним у старой витрины есть содержимое
 const PLACED = ['#topnav', '.topnav__logo', '#topnav-cats .topnav__link >> nth=0', '#topnav-cats .topnav__link >> nth=1',
 	'#region-btn', '#theme-toggle', '#lang', '#rail', '#rail .rail__link >> nth=0', '#rail .rail__link >> nth=2'];
-const SIZED = ['footer.footer', '.footer__col h3 >> nth=0', '.footer__col a >> nth=0', '.footer__base'];
-// Нижняя строка подвала короче по замыслу («Демо-версия» вместо трёх названий через точку),
-// на телефоне она больше не переносится: подвал и его строка сверяются только по ширине
+const SIZED = ['footer.footer', '.footer__base'];
+// Подвал короче по замыслу: без колонок ссылок-заглушек и с «Демо-версия» вместо трёх
+// названий через точку. Подвал и его нижняя строка сверяются только по ширине
 const WIDTH_ONLY = ['footer.footer', '.footer__base'];
 
 // Что на какой ширине скрыто по замыслу: на телефоне — категории и регион в шапке

@@ -57,14 +57,6 @@ test('cookie banner appears once and remembers the answer', async ({ page }) => 
 	await expect(page.locator('#cookie')).toBeHidden();
 });
 
-test('placeholder footer links show the demo notice instead of navigating', async ({ page }) => {
-	await page.addInitScript(() => localStorage.setItem('arzonol:cookies', '"reject"'));
-	await page.goto('/en');
-	await page.locator('footer.footer a[href="#"]').first().click();
-	await expect(page.locator('#toast.is-open')).not.toBeEmpty();
-	await expect(page).toHaveURL(/\/en$/);
-});
-
 test('broken or blocked storage does not break the shell', async ({ browser }) => {
 	const errors: string[] = [];
 	const corrupt = await browser.newContext();

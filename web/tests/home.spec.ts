@@ -24,9 +24,8 @@ test('home has the old blocks', async ({ page }) => {
 	await expect(page.locator('#categories a.pill')).toHaveCount(3);
 	await expect(page.locator('#cats-grid a.cat')).toHaveCount(3);
 	await expect(page.locator('#cats-grid a.cat').first()).toHaveAttribute('href', '/ru/category/mebel');
-	await expect(page.locator('#sections > .section')).toHaveCount(4);
-	await expect(page.locator('#sections > .section').last().locator('.card')).toHaveCount(8);
-	await expect(page.locator('#sections > .section').last().locator('.card__rank')).toHaveText(['1', '2', '3', '4', '5', '6', '7', '8']);
+	await expect(page.locator('#sections > .section')).toHaveCount(3);
+	await expect(page.locator('#sections .card__rank')).toHaveCount(0);
 	await expect(page.locator('#partners-groups .partners__group').first().locator('.brand-chip')).toHaveCount(8);
 	await expect(page.locator('#partners-groups .partners__group').last().locator('.brand-chip')).toHaveCount(7);
 	await expect(page.locator('footer.footer')).not.toHaveClass(/is-compact/);
