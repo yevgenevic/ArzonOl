@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { sendView } from '#lib/analytics.ts';
+	import { productPath } from '#lib/catalog/address.ts';
+	import { productJsonLd } from '#lib/seo.ts';
+	import { page } from '$app/state';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import ProductView from '#lib/components/ProductView.svelte';
 	import Seo from '#lib/components/Seo.svelte';
@@ -29,7 +32,12 @@
 	onMount(() => void sendView(data.product.id));
 </script>
 
-<Seo title={fill('meta.product.title', { name })} {description} />
+<Seo
+	title={fill('meta.product.title', { name })}
+	{description}
+	alternatesFor={(l) => productPath(product, l)}
+	jsonLd={productJsonLd(product, { lang: i18n.lang, name, url: page.url.origin + page.url.pathname, origin: page.url.origin })}
+/>
 
 {#if category}
 	<nav class="product-page__crumbs"><a href="/{i18n.lang}/category/{category.id}">{tr(category.label)}</a></nav>

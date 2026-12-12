@@ -36,3 +36,11 @@ test('robots.txt forbids crawling and there is no sitemap while demo', async ({ 
 	expect(await robots.text()).toBe('User-agent: *\nDisallow: /\n');
 	expect((await request.get('/sitemap.xml')).status()).toBe(404);
 });
+
+test('product page: noindex while closed, no structured data, alternates use each language slug', async ({ page }) => {
+	await page.goto('/ru/product/uglovoy-divan-milan-f01');
+	await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+	await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
+	const hrefs = await page.locator('link[rel="alternate"][hreflang]').evaluateAll((els) => els.map((el) => new URL(el.getAttribute('href')!).pathname));
+	expect(hrefs).toEqual(['/ru/product/uglovoy-divan-milan-f01', '/uz/product/burchak-divan-milan-f01', '/en/product/corner-sofa-milan-f01', '/ru/product/uglovoy-divan-milan-f01']);
+});

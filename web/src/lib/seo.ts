@@ -1,5 +1,7 @@
 import { swapLang } from './i18n/detect.ts';
-import { LANGS } from './i18n/index.ts';
+import { galleryImages } from './catalog/product.ts';
+import { LANGS, type Lang } from './i18n/index.ts';
+import type { Product } from './types.ts';
 
 /* Поисковикам витрина открывается, только когда это разрешено настройкой
    ALLOW_INDEXING=1 и каталог перестал быть демонстрационным (ARZONOL_DEMO=0).
@@ -43,10 +45,40 @@ export async function robotsAnswer(
 const escapeXml = (text: string) =>
 	text.replace(/[&<>'"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&apos;', '"': '&quot;' })[c]!);
 
-/* Главная и категории на трёх языках; товары добавит этап «Товар» */
-export function sitemapXml(origin: string, categoryIds: string[]): string {
-	const paths = ['', ...categoryIds.map((id) => `/category/${encodeURI(id)}`)];
-	const urls = LANGS.flatMap((l) => paths.map((path) => `${origin}/${l.id}${path}`));
-	const body = urls.map((loc) => `\t<url><loc>${escapeXml(loc)}</loc></url>`).join('\n');
+/* Карта сайта из готовых путей (/ru, /ru/category/…, /ru/product/…) */
+export function sitemapXml(origin: string, paths: string[]): string {
+	const body = paths.map((path) => `\t<url><loc>${escapeXml(origin + encodeURI(path))}</loc></url>`).join('\n');
 	return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
+}
+
+/* Разметка товара для поисковиков. Из цен — только самая низкая (как видит гость) */
+export function productJsonLd(product: Product, a: { lang: Lang; name: string; url: string; origin: string }): object {
+	const data: Record<string, unknown> = {
+		'@context': 'https://schema.org',
+		'@type': 'Product',
+		name: a.name,
+		brand: { '@type': 'Brand', name: product.brand },
+		sku: product.id,
+		image: galleryImages(product)
+			.filter(Boolean)
+			.map((src) => new URL(src, a.origin).href),
+		url: a.url
+	};
+	if (product.minPrice != null) {
+		data.offers = {
+			'@type': 'AggregateOffer',
+			lowPrice: product.minPrice,
+			priceCurrency: 'UZS',
+			offerCount: product.offersCount,
+			availability: 'https://schema.org/InStock'
+		};
+	}
+	if (product.reviews > 0) data.aggregateRating = { '@type': 'AggregateRating', ratingValue: product.rating, reviewCount: product.reviews };
+	return data;
+}
+
+/* JSON внутри <script>: ни одна строка данных не закроет тег */
+export function jsonLdScript(data: object): string {
+	const json = JSON.stringify(data).replace(/[<>&\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+	return `<script type="application/ld+json">${json}</script>`;
 }
