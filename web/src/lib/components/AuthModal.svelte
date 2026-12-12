@@ -28,7 +28,8 @@
 		const wanted = dialogs.auth;
 		if (wanted) {
 			mode = wanted;
-			if (!overlay.open) {
+			// open ещё true, пока окно уходит; открыть заново нужно и тогда
+			if (!overlay.active) {
 				// Каждое открытие — с чистой формой
 				name = email = password = error = '';
 				showPassword = false;

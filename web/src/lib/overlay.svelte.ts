@@ -50,6 +50,8 @@ function unlockScroll(id: object) {
 export interface Overlay {
 	/* Окно на экране, включая время ухода */
 	readonly open: boolean;
+	/* Открыто и не уходит: во время ухода open ещё true, а active — уже false */
+	readonly active: boolean;
 	/* trigger — элемент, открывший окно: ему вернётся фокус. byPointer — открыто
 	   мышью или касанием: фокус ставится на само окно, без обводки крестика */
 	show(trigger?: HTMLElement | null, byPointer?: boolean): void;
@@ -162,6 +164,9 @@ export function createOverlay(options: { lockScroll?: boolean; onEscape?: () => 
 	}
 
 	return {
+		get active() {
+			return active;
+		},
 		get open() {
 			return open;
 		},

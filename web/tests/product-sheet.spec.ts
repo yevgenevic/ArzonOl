@@ -28,6 +28,18 @@ test('back closes the window, forward opens it again', async ({ page }) => {
 	await expect(page.locator('#overlay')).toHaveClass(/is-open/);
 });
 
+// Передумали: Esc и сразу снова карточка, пока окно ещё гаснет. Окно разворачивается
+// обратно, а не остаётся закрытым при адресе товара
+test('the window opens again when the card is clicked while it is closing', async ({ page }) => {
+	await openFromHome(page);
+	await page.keyboard.press('Escape');
+	await expect(page).toHaveURL('/ru');
+	await card(page).click({ force: true });
+	await expect(page).toHaveURL(F01);
+	await expect(page.locator('#overlay')).toHaveClass(/is-open/);
+	await expect(page.locator('#overlay')).toHaveCSS('opacity', '1');
+});
+
 for (const how of ['cross', 'bottom', 'backdrop', 'escape'] as const) {
 	test(`${how} closes the window and takes the history entry back`, async ({ page }) => {
 		// Нижняя кнопка на телефоне скрыта (как в старой витрине), затемнение — только на телефоне
