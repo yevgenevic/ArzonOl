@@ -26,3 +26,8 @@ footer {
 	margin-top: var(--spacing-16, 16px);
 	text-decoration: none;
 }
+
+/* Категории стали ссылками (были кнопками): возвращаем выравнивание кнопки */
+a.pill {
+	text-align: center;
+}
