@@ -8,6 +8,7 @@
 	import Rail from '#lib/components/Rail.svelte';
 	import Toast from '#lib/components/Toast.svelte';
 	import TopNav from '#lib/components/TopNav.svelte';
+	import { installPhotoHandlers } from '#lib/photo.ts';
 	import { provideCatalog } from '#lib/catalog/context.svelte.ts';
 	import { filters } from '#lib/state/filters.svelte.ts';
 	import { region } from '#lib/state/region.svelte.ts';
@@ -26,6 +27,7 @@
 		theme.init();
 		region.init();
 		filters.init();
+		return installPhotoHandlers(document);
 	});
 
 	// Набранный, но не отправленный текст поиска живёт до перехода на другую страницу.
