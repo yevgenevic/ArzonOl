@@ -18,7 +18,8 @@
 	--cx-face-display: var(--font-display);
 	--cx-face-body: var(--font-gt-standard);
 	--cx-gap: var(--spacing-48);
-	--cx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+	/* Та же кривая, что у всей витрины: своя почти такая же только расходилась бы с ней */
+	--cx-ease: var(--ease-out);
 }
 
 /* ------------------------------------------------------------------
@@ -352,6 +353,20 @@
 	.cat,
 	.cat__name {
 		transition: none;
+	}
+}
+
+/* Карточка на полке — кнопка: при нажатии сжимается, как остальные кнопки
+   витрины (блок «Отклик на нажатие» в styles.css её не перечисляет). Сдвиг полки
+   идёт через translate, поэтому transform свободен. При reduced-motion — без сжатия */
+.orbit:not(:disabled):active {
+	transform: scale(0.97);
+	transition-duration: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.orbit:not(:disabled):active {
+		transform: none;
 	}
 }
 
