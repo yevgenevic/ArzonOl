@@ -879,10 +879,13 @@ async function loadAnalytics() {
           <div class="list-row">
             <img src="${esc(p.image)}" alt="" loading="lazy">
             <div class="list-row__main">
-              <div class="list-row__name">${esc(trField(p.title))}</div>
-              <div class="list-row__meta">${esc(p.brand)} · ${p.current == null ? t('an.outOfStock') : `${t('an.now')}: ${fmt(p.current)} ${t('an.currency')}`}</div>
+              <div class="list-row__name list-row__name--wrap">${esc(trField(p.title))}</div>
+              <div class="list-row__meta">${esc(p.brand)}</div>
+              <div class="list-row__prices">
+                <span class="list-row__meta">${p.current == null ? t('an.outOfStock') : `${t('an.now')}: ${fmt(p.current)} ${t('an.currency')}`}</span>
+                <span class="list-row__value">${t('an.waiting')}: ${fmt(p.avgTarget)} ${t('an.currency')}</span>
+              </div>
             </div>
-            <div class="list-row__value">${t('an.waiting')}: ${fmt(p.avgTarget)} ${t('an.currency')}</div>
           </div>`).join('')
       : `<p class="list-row__meta">${t('an.empty')}</p>`;
 
