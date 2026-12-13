@@ -19,6 +19,9 @@
   --ad-warn: var(--color-warning);
   --ad-danger: var(--color-danger);
   --ad-shade: var(--color-slate-ink);
+  /* Буква на цвете магазина и затемнение под окном одинаковы в обеих темах */
+  --ad-on-shop: #fdfefd;
+  --ad-scrim: rgb(10 15 13 / 0.56);
   --ad-face: var(--font-gt-standard);
   --ad-face-head: var(--font-display);
 
@@ -444,8 +447,8 @@ body {
   width: 32px;
   height: 32px;
   border-radius: var(--radius-md);
-  background: var(--shop, var(--ad-shade));
-  color: var(--ad-on-accent);
+  background: var(--shop, var(--ad-muted));
+  color: var(--ad-on-shop);
   font-weight: 700;
   font-size: var(--ad-t-sm);
 }
@@ -634,7 +637,7 @@ body {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgb(from var(--ad-ink) r g b / 0.48);
+  background: var(--ad-scrim);
 }
 
 .admin-modal-overlay[hidden] {

@@ -129,6 +129,8 @@ const ADMIN_I18N = {
     'test.testing': 'Aloqa tekshirilmoqda…',
     'test.success': 'Demo tekshiruv yakunlandi.',
     'test.error': 'Ulanishda xatolik:',
+    'theme.toDark': 'Tungi mavzu',
+    'theme.toLight': 'Kunduzgi mavzu',
     'btn.settings': 'Sozlamalar',
     // Демо-сообщения бэкенда приходят по-русски: показываем их на языке панели
     'logs.demoMessage': 'Demo-ishga tushirish: narxlar yangilanmadi, do‘konga so‘rov yuborilmadi',
@@ -255,6 +257,8 @@ const ADMIN_I18N = {
     'test.testing': 'Проверка соединения…',
     'test.success': 'Демо-проверка завершена.',
     'test.error': 'Ошибка подключения:',
+    'theme.toDark': 'Тёмная тема',
+    'theme.toLight': 'Светлая тема',
     'btn.settings': 'Настройки',
     // Демо-сообщения бэкенда приходят по-русски: показываем их на языке панели
     'logs.demoMessage': 'Демо-запуск: цены не обновлялись, запрос в магазин не отправлялся',
@@ -381,6 +385,8 @@ const ADMIN_I18N = {
     'test.testing': 'Testing connection…',
     'test.success': 'Demo validation complete.',
     'test.error': 'Connection failed:',
+    'theme.toDark': 'Dark theme',
+    'theme.toLight': 'Light theme',
     'btn.settings': 'Settings',
     // Демо-сообщения бэкенда приходят по-русски: показываем их на языке панели
     'logs.demoMessage': 'Demo run: prices were not updated, no request was sent to the shop',
@@ -424,6 +430,7 @@ function applyLanguage(lang) {
   localStorage.setItem('arzonol:lang', lang);
   document.documentElement.lang = lang;
   document.title = `${t('title')} | ArzonOL`;
+  renderThemeToggle();
 
   // Update switcher buttons
   document.querySelectorAll('.admin-lang-btn').forEach(btn => {
@@ -967,6 +974,22 @@ function showNoAccess() {
     + `<a class="admin-btn-back" href="/">${t('nav.back')}</a></div>`
     + `<p class="admin-note">${t('auth.noAccessDesc')}</p>`;
 }
+
+/* Тема: тот же ключ, что у витрины, так что выбор общий. theme-init.js уже
+   поставил data-theme до отрисовки; кнопка подписана тем, куда переключит */
+function currentTheme() {
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+}
+function renderThemeToggle() {
+  const btn = document.getElementById('admin-theme-toggle');
+  if (btn) btn.textContent = t(currentTheme() === 'dark' ? 'theme.toLight' : 'theme.toDark');
+}
+document.getElementById('admin-theme-toggle').addEventListener('click', () => {
+  const next = currentTheme() === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('arzonol:theme-choice', JSON.stringify(next)); } catch (e) { /* без хранилища тема живёт до перезагрузки */ }
+  renderThemeToggle();
+});
 
 // Initial Boot with selected language
 applyLanguage(ADMIN_LANG);
