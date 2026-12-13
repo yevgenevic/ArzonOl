@@ -7,9 +7,9 @@ const ADMIN_I18N = {
   uz: {
     "demo.notice": "Demo panel: do‘konlar ulanmagan. Ishga tushirish narxlarni yangilamaydi. Haqiqiy API kalitlarni kiritmang.",
     'title': 'Boshqaruv paneli',
-    'nav.back': '← Saytga qaytish',
-    'tab.integrations': '🔌 Marketpleyslar integratsiyasi & API',
-    'tab.analytics': '📊 Talab va Tahlillar',
+    'nav.back': 'Saytga qaytish',
+    'tab.integrations': 'Marketpleyslar integratsiyasi & API',
+    'tab.analytics': 'Talab va Tahlillar',
 
     // KPI
     'kpi.platforms': 'Marketpleyslar',
@@ -25,9 +25,9 @@ const ADMIN_I18N = {
     // Toolbar
     'section.sources': 'Ulangan narx manbalari',
     'btn.syncAll': 'Barchasini demo ishga tushirish',
-    'btn.addPlatform': '➕ Marketpleys qo‘shish',
+    'btn.addPlatform': 'Marketpleys qo‘shish',
     'section.logs': 'Sinxronizatsiya jurnali (Live Logs)',
-    'btn.refreshLogs': '🔄 Yangilash',
+    'btn.refreshLogs': 'Yangilash',
 
     // Card
     'card.noSite': 'sayt ko‘rsatilmagan',
@@ -64,7 +64,7 @@ const ADMIN_I18N = {
     'an.withTarget': 'Kutilgan narx bilan',
     'an.searches': 'Qidiruv so‘rovlari',
     'an.views': 'Tovar ko‘rishlari',
-    "tab.errors": "⚠️ Xatolar",
+    "tab.errors": "Xatolar",
     "err.title": "Xaridorlardagi xatolar",
     "err.last": "Oxirgi marta",
     "err.message": "Xato",
@@ -104,13 +104,13 @@ const ADMIN_I18N = {
     'modal.affiliateHint': 'Do‘konga o‘tish havolasiga qo‘shiladi. {click_id} — o‘tish raqami. Bo‘sh bo‘lsa — utm belgilari',
     'modal.interval': 'Avtomatik yangilanish oralig‘i',
     'modal.status': 'Kanal holati',
-    'modal.activeOpt': '🟢 Faol (Avto-sinxronizatsiyaga ulangan)',
-    'modal.pausedOpt': '🟡 To‘xtatilgan (Pauza)',
-    'modal.btnTest': '🧪 Aloqani tekshirish',
-    'modal.btnSave': '💾 Saqlash',
+    'modal.activeOpt': 'Faol (Avto-sinxronizatsiyaga ulangan)',
+    'modal.pausedOpt': 'To‘xtatilgan (Pauza)',
+    'modal.btnTest': 'Aloqani tekshirish',
+    'modal.btnSave': 'Saqlash',
 
     // Add Modal
-    'modal.addTitle': '➕ Yangi marketpleys / do‘kon qo‘shish',
+    'modal.addTitle': 'Yangi marketpleys / do‘kon qo‘shish',
     'modal.nameLabel': 'Do‘kon / Maydon nomi',
     'modal.namePlaceholder': 'Masalan: Sello Market',
     'modal.idLabel': 'Noyob ID (lotincha)',
@@ -119,16 +119,17 @@ const ADMIN_I18N = {
     'modal.colorLabel': 'Brend rangi (HEX)',
     'modal.siteLabel': 'Do‘kon veb-sayti',
     'modal.feedLabel': 'Feed URL / API Endpoint',
-    'modal.btnAddSubmit': '➕ Maydonni ulash',
+    'modal.btnAddSubmit': 'Maydonni ulash',
 
     // Notifications & Errors
     'toast.syncAllStart': 'Barcha faol manbalarni sinxronlash boshlandi...',
     'toast.syncSuccess': 'muvaffaqiyatli sinxronlandi!',
     'toast.saved': 'Sozlamalar muvaffaqiyatli saqlandi!',
     'toast.added': 'Yangi marketpleys qo‘shildi!',
-    'test.testing': '⏳ Aloqa tekshirilmoqda...',
+    'test.testing': 'Aloqa tekshirilmoqda...',
     'test.success': 'Demo tekshiruv yakunlandi.',
     'test.error': 'Ulanishda xatolik:',
+    'btn.settings': 'Sozlamalar',
     // Демо-сообщения бэкенда приходят по-русски: показываем их на языке панели
     'logs.demoMessage': 'Demo-ishga tushirish: narxlar yangilanmadi, do‘konga so‘rov yuborilmadi',
     'toast.demoSync': 'Demo-ishga tushirish tugadi. Narxlar va tekshiruv sanalari o‘zgarmadi.',
@@ -140,9 +141,9 @@ const ADMIN_I18N = {
   ru: {
     "demo.notice": "Демо-панель: магазины не подключены. Запуски не обновляют цены. Не вводите настоящие API-ключи.",
     'title': 'Панель управления',
-    'nav.back': '← на витрину',
-    'tab.integrations': '🔌 Интеграции и API маркетплейсов',
-    'tab.analytics': '📊 Спрос и Аналитика',
+    'nav.back': 'На витрину',
+    'tab.integrations': 'Интеграции и API маркетплейсов',
+    'tab.analytics': 'Спрос и Аналитика',
 
     'kpi.platforms': 'Маркетплейсов',
     'kpi.active': 'Активных каналов',
@@ -156,9 +157,9 @@ const ADMIN_I18N = {
 
     'section.sources': 'Подключенные источники цен',
     'btn.syncAll': 'Демо-запуск всех',
-    'btn.addPlatform': '➕ Добавить маркетплейс',
+    'btn.addPlatform': 'Добавить маркетплейс',
     'section.logs': 'Журнал синхронизаций (Live Logs)',
-    'btn.refreshLogs': '🔄 Обновить журнал',
+    'btn.refreshLogs': 'Обновить журнал',
 
     'card.noSite': 'нет сайта',
     'card.prices': 'Цен в каталоге',
@@ -192,7 +193,7 @@ const ADMIN_I18N = {
     'an.withTarget': 'С названной ценой',
     'an.searches': 'Поисковых запросов',
     'an.views': 'Просмотров товаров',
-    "tab.errors": "⚠️ Ошибки",
+    "tab.errors": "Ошибки",
     "err.title": "Ошибки у покупателей",
     "err.last": "Последний раз",
     "err.message": "Ошибка",
@@ -231,12 +232,12 @@ const ADMIN_I18N = {
     'modal.affiliateHint': 'Добавляются к ссылке перехода в магазин. {click_id} — номер перехода. Пусто — метки utm',
     'modal.interval': 'Интервал обновления (демо-настройка)',
     'modal.status': 'Статус канала',
-    'modal.activeOpt': '🟢 Активен в демо-режиме',
-    'modal.pausedOpt': '🟡 Приостановлен (Пауза)',
-    'modal.btnTest': '🧪 Проверить связь',
-    'modal.btnSave': '💾 Сохранить',
+    'modal.activeOpt': 'Активен в демо-режиме',
+    'modal.pausedOpt': 'Приостановлен (Пауза)',
+    'modal.btnTest': 'Проверить связь',
+    'modal.btnSave': 'Сохранить',
 
-    'modal.addTitle': '➕ Добавить новый маркетплейс / магазин',
+    'modal.addTitle': 'Добавить новый маркетплейс / магазин',
     'modal.nameLabel': 'Название площадки',
     'modal.namePlaceholder': 'Например: Sello Market',
     'modal.idLabel': 'Уникальный ID (латиницей)',
@@ -245,15 +246,16 @@ const ADMIN_I18N = {
     'modal.colorLabel': 'Фирменный цвет (HEX)',
     'modal.siteLabel': 'Веб-сайт магазина',
     'modal.feedLabel': 'URL фида / API Endpoint',
-    'modal.btnAddSubmit': '➕ Подключить площадку',
+    'modal.btnAddSubmit': 'Подключить площадку',
 
     'toast.syncAllStart': 'Запуск синхронизации всех активных площадок...',
     'toast.syncSuccess': 'успешно синхронизирован!',
     'toast.saved': 'Настройки успешно сохранены!',
     'toast.added': 'Маркетплейс успешно добавлен!',
-    'test.testing': '⏳ Проверка соединения...',
+    'test.testing': 'Проверка соединения...',
     'test.success': 'Демо-проверка завершена.',
     'test.error': 'Ошибка подключения:',
+    'btn.settings': 'Настройки',
     // Демо-сообщения бэкенда приходят по-русски: показываем их на языке панели
     'logs.demoMessage': 'Демо-запуск: цены не обновлялись, запрос в магазин не отправлялся',
     'toast.demoSync': 'Демо-запуск завершён. Цены и даты проверки не изменены.',
@@ -265,9 +267,9 @@ const ADMIN_I18N = {
   en: {
     "demo.notice": "Demo panel: no stores are connected. Runs do not update prices. Do not enter real API keys.",
     'title': 'Admin Dashboard',
-    'nav.back': '← Back to Store',
-    'tab.integrations': '🔌 Marketplace Integrations & API',
-    'tab.analytics': '📊 Demand & Analytics',
+    'nav.back': 'Back to the store',
+    'tab.integrations': 'Marketplace Integrations & API',
+    'tab.analytics': 'Demand & Analytics',
 
     'kpi.platforms': 'Marketplaces',
     'kpi.active': 'Active Channels',
@@ -281,9 +283,9 @@ const ADMIN_I18N = {
 
     'section.sources': 'Connected Price Sources',
     'btn.syncAll': 'Demo run: all',
-    'btn.addPlatform': '➕ Add Marketplace',
+    'btn.addPlatform': 'Add Marketplace',
     'section.logs': 'Live Sync Logs',
-    'btn.refreshLogs': '🔄 Refresh Logs',
+    'btn.refreshLogs': 'Refresh Logs',
 
     'card.noSite': 'no website',
     'card.prices': 'Catalog Prices',
@@ -317,7 +319,7 @@ const ADMIN_I18N = {
     'an.withTarget': 'With Target Price',
     'an.searches': 'Search Queries',
     'an.views': 'Product Views',
-    "tab.errors": "⚠️ Errors",
+    "tab.errors": "Errors",
     "err.title": "Errors in shoppers' browsers",
     "err.last": "Last seen",
     "err.message": "Error",
@@ -356,12 +358,12 @@ const ADMIN_I18N = {
     'modal.affiliateHint': 'Added to the link to the shop. {click_id} is the click number. Empty means utm tags',
     'modal.interval': 'Sync interval (demo setting)',
     'modal.status': 'Channel Status',
-    'modal.activeOpt': '🟢 Active in demo mode',
-    'modal.pausedOpt': '🟡 Paused',
-    'modal.btnTest': '🧪 Test Connection',
-    'modal.btnSave': '💾 Save',
+    'modal.activeOpt': 'Active in demo mode',
+    'modal.pausedOpt': 'Paused',
+    'modal.btnTest': 'Test Connection',
+    'modal.btnSave': 'Save',
 
-    'modal.addTitle': '➕ Add New Marketplace / Store',
+    'modal.addTitle': 'Add New Marketplace / Store',
     'modal.nameLabel': 'Marketplace / Store Name',
     'modal.namePlaceholder': 'e.g. Sello Market',
     'modal.idLabel': 'Unique ID (latin lowercase)',
@@ -370,15 +372,16 @@ const ADMIN_I18N = {
     'modal.colorLabel': 'Brand Color (HEX)',
     'modal.siteLabel': 'Store Website URL',
     'modal.feedLabel': 'Feed URL / API Endpoint',
-    'modal.btnAddSubmit': '➕ Connect Marketplace',
+    'modal.btnAddSubmit': 'Connect Marketplace',
 
     'toast.syncAllStart': 'Starting sync for all active channels...',
     'toast.syncSuccess': 'synced successfully!',
     'toast.saved': 'Settings saved successfully!',
     'toast.added': 'Marketplace added successfully!',
-    'test.testing': '⏳ Testing connection...',
+    'test.testing': 'Testing connection...',
     'test.success': 'Demo validation complete.',
     'test.error': 'Connection failed:',
+    'btn.settings': 'Settings',
     // Демо-сообщения бэкенда приходят по-русски: показываем их на языке панели
     'logs.demoMessage': 'Demo run: prices were not updated, no request was sent to the shop',
     'toast.demoSync': 'Demo run finished. Prices and check dates are unchanged.',
@@ -503,13 +506,13 @@ document.querySelectorAll('.admin-tab').forEach(tab => {
 function renderIntegrationCards(platforms) {
   const grid = document.getElementById('marketplaces-grid');
   grid.innerHTML = platforms.map(p => {
-    const typeLabel = p.integration_type === 'api' ? '🔑 REST API' : (p.integration_type === 'feed' ? '📄 XML Feed' : '🕷️ Scraper');
+    const typeLabel = p.integration_type === 'api' ? 'REST API' : (p.integration_type === 'feed' ? 'XML Feed' : 'Scraper');
     const isPaused = p.status === 'paused';
     const statusLabel = isPaused ? t('card.paused') : t('card.active');
     const statusClass = isPaused ? 'badge-status--paused' : 'badge-status--active';
 
     return `
-      <div class="marketplace-card" style="border-top: 4px solid ${esc(p.color)}">
+      <div class="marketplace-card">
         <div>
           <div class="marketplace-card__header">
             <div class="marketplace-card__brand">
@@ -519,7 +522,7 @@ function renderIntegrationCards(platforms) {
               <div>
                 <h3 class="marketplace-card__title">${esc(p.name)}</h3>
                 <a class="marketplace-card__site" href="${esc(safeURL(p.site_url || '#'))}" target="_blank" rel="noopener">
-                  ${esc(p.site_url ? p.site_url.replace(/^https?:\/\//, '') : t('card.noSite'))} ↗
+                  ${esc(p.site_url ? p.site_url.replace(/^https?:\/\//, '') : t('card.noSite'))}
                 </a>
               </div>
             </div>
@@ -555,13 +558,13 @@ function renderIntegrationCards(platforms) {
 
         <div class="marketplace-card__footer">
           <button class="btn-admin btn-admin--primary btn-admin--sm" style="flex: 1;" data-sync="${esc(p.id)}">
-            <span>🔄</span> ${t('btn.sync')}
+            ${t('btn.sync')}
           </button>
           <button class="btn-admin btn-admin--secondary btn-admin--sm" data-test="${esc(p.id)}">
-            🧪 ${t('btn.test')}
+            ${t('btn.test')}
           </button>
           <button class="btn-admin btn-admin--secondary btn-admin--sm" data-settings="${esc(p.id)}">
-            ⚙️
+            ${t('btn.settings')}
           </button>
         </div>
       </div>
@@ -628,7 +631,7 @@ function renderLogs(logs) {
 /* Actions */
 async function syncOne(platformId, btn) {
   const original = btn.innerHTML;
-  btn.innerHTML = '<span class="is-spinning">🔄</span>';
+  btn.innerHTML = '<span class="spinner is-spinning" aria-hidden="true"></span>';
   btn.disabled = true;
 
   try {
@@ -638,10 +641,10 @@ async function syncOne(platformId, btn) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(errorText(data, res.status));
-    toast(`✅ ${data.demo ? t('toast.demoSync') : data.message || t('toast.syncSuccess')}`);
+    toast(`${data.demo ? t('toast.demoSync') : data.message || t('toast.syncSuccess')}`);
     await loadIntegrations();
   } catch (err) {
-    toast(`❌ ${err.message}`);
+    toast(`${err.message}`);
   } finally {
     btn.innerHTML = original;
     btn.disabled = false;
@@ -661,10 +664,10 @@ document.getElementById('btn-sync-all').addEventListener('click', async function
     });
     const data = await res.json();
     if (!res.ok) throw new Error(errorText(data, res.status));
-    toast(`✅ ${data.demo ? t('toast.demoSyncAll') : data.message || t('toast.syncSuccess')}`);
+    toast(`${data.demo ? t('toast.demoSyncAll') : data.message || t('toast.syncSuccess')}`);
     await loadIntegrations();
   } catch (err) {
-    toast(`❌ ${err.message}`);
+    toast(`${err.message}`);
   } finally {
     icon.classList.remove('is-spinning');
     this.disabled = false;
@@ -732,14 +735,14 @@ document.getElementById('btn-test-connection').addEventListener('click', async (
     if (!res.ok) throw new Error(errorText(data, res.status));
     if (data.success) {
       resBox.className = 'test-result-box is-success';
-      resBox.textContent = `✅ ${t('test.success')} ${data.demo ? t('test.demo') : data.message || ''}`;
+      resBox.textContent = `${t('test.success')} ${data.demo ? t('test.demo') : data.message || ''}`;
     } else {
       resBox.className = 'test-result-box is-error';
-      resBox.textContent = `❌ ${t('test.error')} ${data.message || ''}`;
+      resBox.textContent = `${t('test.error')} ${data.message || ''}`;
     }
   } catch (err) {
     resBox.className = 'test-result-box is-error';
-    resBox.textContent = `❌ ${t('test.error')} ${err.message}`;
+    resBox.textContent = `${t('test.error')} ${err.message}`;
   }
 });
 
@@ -760,9 +763,9 @@ async function testOne(platformId) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(errorText(data, res.status));
-    toast(data.success ? `ℹ️ ${data.demo ? t('test.demo') : data.message}` : `❌ ${t('test.error')} ${data.message}`);
+    toast(data.success ? `${data.demo ? t('test.demo') : data.message}` : `${t('test.error')} ${data.message}`);
   } catch (err) {
-    toast(`❌ ${t('test.error')} ${err.message}`);
+    toast(`${t('test.error')} ${err.message}`);
   }
 }
 
@@ -791,11 +794,11 @@ document.getElementById('settings-form').addEventListener('submit', async e => {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(errorText(data, res.status));
-    toast('✅ ' + t('toast.saved'));
+    toast('' + t('toast.saved'));
     document.getElementById('settings-modal').hidden = true;
     await loadIntegrations();
   } catch (err) {
-    toast('❌ ' + err.message);
+    toast('' + err.message);
   }
 });
 
@@ -833,12 +836,12 @@ document.getElementById('add-platform-form').addEventListener('submit', async e 
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(errorText(data, res.status));
-    toast('✅ ' + t('toast.added'));
+    toast('' + t('toast.added'));
     document.getElementById('add-platform-modal').hidden = true;
     document.getElementById('add-platform-form').reset();
     await loadIntegrations();
   } catch (err) {
-    toast('❌ ' + err.message);
+    toast('' + err.message);
   }
 });
 
@@ -948,7 +951,7 @@ function renderErrors(errors) {
         </details>
       </td>
       <td style="font-size: 13px; overflow-wrap: anywhere;">${esc(e.page)}</td>
-      <td style="font-size: 13px; white-space: nowrap;">${esc(e.browser)}</td>
+      <td style="font-size: 13px; white-space: nowrap;">${esc(String(e.browser || '').replace(' · ', ', '))}</td>
       <td><strong>${fmt(e.count)}</strong></td>
       <td><button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" data-resolve-error="${Number(e.id)}">${esc(t('err.resolve'))}</button></td>
     </tr>

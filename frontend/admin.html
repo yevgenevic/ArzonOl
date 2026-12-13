@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="/assets/css/styles.css?v=25">
 <!-- Тема витрины: цвета, шрифты, радиусы — админка в том же визуальном языке -->
 <link rel="stylesheet" href="/assets/css/theme-tsennik.css?v=25">
-<link rel="stylesheet" href="/assets/css/admin.css?v=6">
+<link rel="stylesheet" href="/assets/css/admin.css?v=7">
 </head>
 <body>
 
@@ -30,20 +30,20 @@
         <button type="button" class="admin-lang-btn" data-admin-lang="ru">RU</button>
         <button type="button" class="admin-lang-btn" data-admin-lang="en">EN</button>
       </div>
-      <a class="admin-btn-back" href="/" data-i18n="nav.back">← Saytga qaytish</a>
+      <a class="admin-btn-back" href="/" data-i18n="nav.back">Saytga qaytish</a>
     </div>
   </header>
 
   <!-- Navigation Tabs -->
   <nav class="admin-tabs" role="tablist">
     <button class="admin-tab is-active" type="button" data-tab="integrations">
-      <span data-i18n="tab.integrations">🔌 Marketpleyslar integratsiyasi & API</span>
+      <span data-i18n="tab.integrations">Marketpleyslar integratsiyasi & API</span>
     </button>
     <button class="admin-tab" type="button" data-tab="analytics">
-      <span data-i18n="tab.analytics">📊 Talab va Tahlillar</span>
+      <span data-i18n="tab.analytics">Talab va Tahlillar</span>
     </button>
     <button class="admin-tab" type="button" data-tab="errors">
-      <span data-i18n="tab.errors">⚠️ Xatolar</span>
+      <span data-i18n="tab.errors">Xatolar</span>
     </button>
   </nav>
 
@@ -74,10 +74,10 @@
       <h2 class="section-title" data-i18n="section.sources">Ulangan narx manbalari</h2>
       <div class="section-actions">
         <button class="btn-admin btn-admin--secondary" type="button" id="btn-sync-all">
-          <span id="sync-all-icon">🔄</span> <span data-i18n="btn.syncAll">Barchasini sinxronlash</span>
+          <span class="spinner" id="sync-all-icon" aria-hidden="true"></span><span data-i18n="btn.syncAll">Barchasini sinxronlash</span>
         </button>
         <button class="btn-admin btn-admin--primary" type="button" id="btn-add-platform">
-          <span data-i18n="btn.addPlatform">➕ Marketpleys qo‘shish</span>
+          <span data-i18n="btn.addPlatform">Marketpleys qo‘shish</span>
         </button>
       </div>
     </div>
@@ -90,7 +90,7 @@
       <div class="section-toolbar" style="margin-bottom: 14px;">
         <h2 class="section-title section-title--sm" data-i18n="section.logs">Sinxronizatsiya jurnali (Live Logs)</h2>
         <button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" id="btn-refresh-logs">
-          <span data-i18n="btn.refreshLogs">🔄 Yangilash</span>
+          <span data-i18n="btn.refreshLogs">Yangilash</span>
         </button>
       </div>
       <div style="overflow-x: auto;">
@@ -128,7 +128,7 @@
         <h2 class="section-title section-title--sm" data-i18n="err.title">Xaridorlardagi xatolar</h2>
         <div style="display: flex; gap: 8px;">
           <button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" id="btn-refresh-errors">
-            <span data-i18n="btn.refreshLogs">🔄 Yangilash</span>
+            <span data-i18n="btn.refreshLogs">Yangilash</span>
           </button>
           <button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" id="btn-clear-errors">
             <span data-i18n="err.resolveAll">Hammasini tuzatildi deb belgilash</span>
@@ -176,15 +176,15 @@
         <div class="type-radios">
           <label class="type-radio" id="type-radio-api">
             <input type="radio" name="integration_type" value="api">
-            <span>🔑 REST API</span>
+            <span>REST API</span>
           </label>
           <label class="type-radio" id="type-radio-feed">
             <input type="radio" name="integration_type" value="feed">
-            <span>📄 XML/YML Feed</span>
+            <span>XML/YML Feed</span>
           </label>
           <label class="type-radio" id="type-radio-scraper">
             <input type="radio" name="integration_type" value="scraper">
-            <span>🕷️ Web Scraper</span>
+            <span>Web Scraper</span>
           </label>
         </div>
       </div>
@@ -221,8 +221,8 @@
       <div class="form-group">
         <label class="form-label" for="form-status" data-i18n="modal.status">Kanal holati</label>
         <select class="form-select" id="form-status">
-          <option value="active">🟢 Faol (Avto-sinxronizatsiyaga ulangan)</option>
-          <option value="paused">🟡 To‘xtatilgan (Pauza)</option>
+          <option value="active">Faol (Avto-sinxronizatsiyaga ulangan)</option>
+          <option value="paused">To‘xtatilgan (Pauza)</option>
         </select>
       </div>
 
@@ -230,10 +230,10 @@
 
       <div style="display: flex; gap: 10px; margin-top: 24px;">
         <button class="btn-admin btn-admin--secondary" type="button" id="btn-test-connection" style="flex: 1;">
-          <span data-i18n="modal.btnTest">🧪 Aloqani tekshirish</span>
+          <span data-i18n="modal.btnTest">Aloqani tekshirish</span>
         </button>
         <button class="btn-admin btn-admin--primary" type="submit" style="flex: 1;">
-          <span data-i18n="modal.btnSave">💾 Saqlash</span>
+          <span data-i18n="modal.btnSave">Saqlash</span>
         </button>
       </div>
     </form>
@@ -244,7 +244,7 @@
 <div class="admin-modal-overlay" id="add-platform-modal" hidden>
   <div class="admin-modal">
     <div class="admin-modal__head">
-      <h3 class="admin-modal__title" data-i18n="modal.addTitle">➕ Yangi marketpleys / do‘kon qo‘shish</h3>
+      <h3 class="admin-modal__title" data-i18n="modal.addTitle">Yangi marketpleys / do‘kon qo‘shish</h3>
       <button class="admin-modal__close" type="button" data-close-modal>×</button>
     </div>
 
@@ -276,9 +276,9 @@
       <div class="form-group">
         <label class="form-label" for="new-platform-type" data-i18n="modal.integrationType">Integratsiya turi</label>
         <select class="form-select" id="new-platform-type">
-          <option value="api">🔑 REST API</option>
-          <option value="feed">📄 XML/YML Feed</option>
-          <option value="scraper">🕷️ Web Scraper</option>
+          <option value="api">REST API</option>
+          <option value="feed">XML/YML Feed</option>
+          <option value="scraper">Web Scraper</option>
         </select>
       </div>
 
@@ -289,7 +289,7 @@
 
       <div style="margin-top: 24px;">
         <button class="btn-admin btn-admin--primary" type="submit" style="width: 100%;">
-          <span data-i18n="modal.btnAddSubmit">➕ Maydonni ulash</span>
+          <span data-i18n="modal.btnAddSubmit">Maydonni ulash</span>
         </button>
       </div>
     </form>
@@ -299,6 +299,6 @@
 <div class="toast-notify" id="admin-toast" role="status" aria-live="polite"></div>
 
 <script src="/assets/js/api.js?v=4"></script>
-<script src="/assets/js/admin.js?v=7"></script>
+<script src="/assets/js/admin.js?v=8"></script>
 </body>
 </html>

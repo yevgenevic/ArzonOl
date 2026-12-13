@@ -649,3 +649,119 @@
     }
   }
   @keyframes modalFade { from { opacity: 0; } }
+
+
+  /* ---------------------------------------------------------------------
+     Новый вид (13.12.2026) — как витрина после редизайна: разделы на линейках,
+     а не в карточках; крупные цифры без рамок; иконки-эмодзи убраны.
+     Цвет магазина остаётся на его квадратике с буквой: это информация.
+     --------------------------------------------------------------------- */
+  .demo-notice {
+    background: transparent;
+    border: 0;
+    border-left: 3px solid var(--color-ink-black, #111217);
+    border-radius: 0;
+    padding: 4px 0 4px 12px;
+  }
+
+  .admin-tab {
+    padding: 12px 0;
+    margin-right: 24px;
+  }
+
+  /* Счётчики: крупные цифры на линейке, без плашек */
+  .tiles {
+    gap: 0 32px;
+    padding: 20px 0;
+    border-top: 2px solid var(--color-ink-black, #111217);
+    border-bottom: 1px solid var(--color-faint-border, rgba(0,0,0,0.08));
+  }
+  .tile-stat {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 8px 0;
+  }
+
+  .section-toolbar {
+    padding-top: 16px;
+    border-top: 2px solid var(--color-ink-black, #111217);
+  }
+
+  /* Магазины: строки сетки на линейках вместо белых карточек с цветной полосой.
+     Числа магазина — прямо в строке, без серой подложки внутри карточки */
+  .marketplaces-grid {
+    gap: 0 32px;
+  }
+  .marketplace-card {
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--color-ink-black, #111217);
+    border-radius: 0;
+    box-shadow: none;
+    padding: 20px 0 28px;
+  }
+  .marketplace-metrics {
+    background: transparent;
+    padding: 0;
+    border-radius: 0;
+  }
+  .metric-item__val {
+    font-size: 36px;
+  }
+
+  /* Журнал, ошибки и аналитика — тоже без рамок: заголовок на линейке */
+  .logs-panel,
+  .panel {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+  }
+  .logs-panel {
+    margin-top: 48px;
+  }
+  .logs-panel > .section-toolbar,
+  .panel {
+    padding-top: 16px;
+    border-top: 1px solid var(--color-ink-black, #111217);
+  }
+  .panels {
+    gap: 40px 32px;
+  }
+  .bar span {
+    background: var(--color-ink-black, #111217);
+  }
+
+  /* Крутилка вместо эмодзи 🔄: видна только пока идёт запуск */
+  .spinner {
+    display: none;
+    width: 12px;
+    height: 12px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    vertical-align: -1px;
+  }
+  .spinner.is-spinning {
+    display: inline-block;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .spinner.is-spinning {
+      animation: none;
+      border-right-color: currentColor;
+      opacity: 0.5;
+    }
+  }
+
+  /* Телефон: счётчики по два в строку, а не столбиком на весь экран */
+  @media (max-width: 600px) {
+    .tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 16px;
+    }
+    .admin-tab {
+      margin-right: 16px;
+      text-align: left;
+    }
+  }
