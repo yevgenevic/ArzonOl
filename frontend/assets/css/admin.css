@@ -597,6 +597,10 @@
   .list-row__name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .list-row__meta { font-size: var(--text-caption); color: var(--color-muted-gray, #6b7280); }
   .list-row__value { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* Ожидаемые цены: название целиком (до двух строк), цены — строкой под ним */
+  .list-row { align-items: flex-start; }
+  .list-row__name--wrap { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .list-row__prices { display: flex; flex-wrap: wrap; column-gap: 12px; row-gap: 2px; margin-top: 4px; }
 
   .toast-notify {
     position: fixed;
