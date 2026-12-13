@@ -122,6 +122,7 @@ body {
 
 .admin-nav-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -164,7 +165,9 @@ body {
   color: var(--ad-ink);
   font-size: var(--ad-t-sm);
   font-weight: 600;
+  white-space: nowrap;
   text-decoration: none;
+  cursor: pointer;
   transition: border-color var(--ad-dur) ease;
 }
 
@@ -216,15 +219,16 @@ body {
 }
 
 .tile-stat__value {
-  font-size: var(--ad-t-2xl);
-  font-weight: 600;
-  line-height: 1.1;
+  font-family: var(--ad-face-head);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
 .tile-stat__value--text {
-  font-size: var(--ad-t-xl);
-  line-height: 1.45;
+  font-size: var(--ad-t-2xl);
+  line-height: 1.25;
 }
 
 .tile-stat__label {
@@ -401,7 +405,8 @@ body {
   min-width: 200px;
 }
 
-.ledger__actions {
+.ledger .ledger__actions {
+  padding-right: 0;
   text-align: right;
   white-space: nowrap;
 }
@@ -629,6 +634,11 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Пустая панель — короткой строкой после заполненных */
+.panel--empty .panel__title {
+  font-size: var(--ad-t-lg);
+}
+
 /* ---------- Окна настроек и нового магазина ---------- */
 .admin-modal-overlay {
   position: fixed;
@@ -798,9 +808,14 @@ body {
 }
 
 .form-actions {
+  position: sticky;
+  bottom: -24px; /* до края окна, поверх его нижнего отступа: «Сохранить» всегда видна */
   display: flex;
   gap: 8px;
-  margin-top: 24px;
+  margin: 24px -24px -24px;
+  padding: 16px 24px 24px;
+  border-top: 1px solid var(--ad-line);
+  background: var(--ad-paper);
 }
 
 .form-actions .btn-admin {
@@ -908,6 +923,77 @@ body {
 
   .type-radios {
     grid-template-columns: 1fr;
+  }
+
+  /* Вкладки переносятся, а не уезжают за край */
+  .admin-tabs {
+    flex-wrap: wrap;
+    gap: 0 20px;
+    overflow-x: visible;
+  }
+
+  /* Реестр на телефоне: строка магазина становится блоком — имя и статус,
+     затем «подпись значение» в две колонки, затем три кнопки во всю ширину */
+  .ledger {
+    min-width: 0;
+  }
+
+  .ledger thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ledger tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--ad-line);
+  }
+
+  .ledger tbody th,
+  .ledger td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .ledger tbody th {
+    min-width: 0;
+  }
+
+  .ledger td:nth-child(2) {
+    justify-self: end;
+    align-self: center;
+  }
+
+  .ledger td[data-label] {
+    text-align: left;
+  }
+
+  .ledger td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--ad-muted);
+    font-size: var(--ad-t-xs);
+  }
+
+  .ledger .ledger__actions {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .ledger__actions .btn-admin {
+    flex: 1;
+  }
+
+  .ledger__actions .btn-admin + .btn-admin {
+    margin-left: 0;
   }
 }
 
