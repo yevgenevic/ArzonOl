@@ -52,7 +52,7 @@ const ADMIN_I18N = {
     'th.status': 'Holat',
     'th.updated': 'Yangilandi',
     'th.message': 'Xabar',
-    'logs.loading': 'Yuklanmoqda...',
+    'logs.loading': 'Yuklanmoqda…',
     'logs.empty': 'Loglar mavjud emas',
     'logs.success': 'Muvaffaqiyatli',
     'logs.error': 'Xatolik',
@@ -101,7 +101,7 @@ const ADMIN_I18N = {
     'modal.feedUrl': 'Endpoint URL / Feed URL',
     'modal.feedUrlHint': 'XML/YML/JSON tovarlar katalogi yoki API endpoint havolasi',
     'modal.affiliate': 'Hamkorlik havolasi parametrlari',
-    'modal.affiliateHint': 'Do‘konga o‘tish havolasiga qo‘shiladi. {click_id} — o‘tish raqami. Bo‘sh bo‘lsa — utm belgilari',
+    'modal.affiliateHint': 'Do‘konga o‘tish havolasiga qo‘shiladi. {click_id}: o‘tish raqami. Bo‘sh bo‘lsa, utm belgilari qo‘yiladi',
     'modal.interval': 'Avtomatik yangilanish oralig‘i',
     'modal.status': 'Kanal holati',
     'modal.activeOpt': 'Faol (Avto-sinxronizatsiyaga ulangan)',
@@ -122,11 +122,11 @@ const ADMIN_I18N = {
     'modal.btnAddSubmit': 'Maydonni ulash',
 
     // Notifications & Errors
-    'toast.syncAllStart': 'Barcha faol manbalarni sinxronlash boshlandi...',
+    'toast.syncAllStart': 'Barcha faol manbalarni sinxronlash boshlandi…',
     'toast.syncSuccess': 'muvaffaqiyatli sinxronlandi!',
     'toast.saved': 'Sozlamalar muvaffaqiyatli saqlandi!',
     'toast.added': 'Yangi marketpleys qo‘shildi!',
-    'test.testing': 'Aloqa tekshirilmoqda...',
+    'test.testing': 'Aloqa tekshirilmoqda…',
     'test.success': 'Demo tekshiruv yakunlandi.',
     'test.error': 'Ulanishda xatolik:',
     'btn.settings': 'Sozlamalar',
@@ -182,7 +182,7 @@ const ADMIN_I18N = {
     'th.status': 'Статус',
     'th.updated': 'Обновлено',
     'th.message': 'Сообщение',
-    'logs.loading': 'Загрузка...',
+    'logs.loading': 'Загрузка…',
     'logs.empty': 'Журнал пока пуст',
     'logs.success': 'Успешно',
     'logs.error': 'Ошибка',
@@ -229,7 +229,7 @@ const ADMIN_I18N = {
     'modal.feedUrl': 'Endpoint URL / Feed URL',
     'modal.feedUrlHint': 'Ссылка на XML/YML/JSON фид каталога или API endpoint',
     'modal.affiliate': 'Параметры партнёрской ссылки',
-    'modal.affiliateHint': 'Добавляются к ссылке перехода в магазин. {click_id} — номер перехода. Пусто — метки utm',
+    'modal.affiliateHint': 'Добавляются к ссылке перехода в магазин. {click_id}: номер перехода. Если пусто, ставятся метки utm',
     'modal.interval': 'Интервал обновления (демо-настройка)',
     'modal.status': 'Статус канала',
     'modal.activeOpt': 'Активен в демо-режиме',
@@ -248,11 +248,11 @@ const ADMIN_I18N = {
     'modal.feedLabel': 'URL фида / API Endpoint',
     'modal.btnAddSubmit': 'Подключить площадку',
 
-    'toast.syncAllStart': 'Запуск синхронизации всех активных площадок...',
+    'toast.syncAllStart': 'Запуск синхронизации всех активных площадок…',
     'toast.syncSuccess': 'успешно синхронизирован!',
     'toast.saved': 'Настройки успешно сохранены!',
     'toast.added': 'Маркетплейс успешно добавлен!',
-    'test.testing': 'Проверка соединения...',
+    'test.testing': 'Проверка соединения…',
     'test.success': 'Демо-проверка завершена.',
     'test.error': 'Ошибка подключения:',
     'btn.settings': 'Настройки',
@@ -308,7 +308,7 @@ const ADMIN_I18N = {
     'th.status': 'Status',
     'th.updated': 'Updated',
     'th.message': 'Message',
-    'logs.loading': 'Loading...',
+    'logs.loading': 'Loading…',
     'logs.empty': 'No sync logs yet',
     'logs.success': 'Success',
     'logs.error': 'Error',
@@ -374,11 +374,11 @@ const ADMIN_I18N = {
     'modal.feedLabel': 'Feed URL / API Endpoint',
     'modal.btnAddSubmit': 'Connect Marketplace',
 
-    'toast.syncAllStart': 'Starting sync for all active channels...',
+    'toast.syncAllStart': 'Starting sync for all active channels…',
     'toast.syncSuccess': 'synced successfully!',
     'toast.saved': 'Settings saved successfully!',
     'toast.added': 'Marketplace added successfully!',
-    'test.testing': 'Testing connection...',
+    'test.testing': 'Testing connection…',
     'test.success': 'Demo validation complete.',
     'test.error': 'Connection failed:',
     'btn.settings': 'Settings',
@@ -423,7 +423,7 @@ function applyLanguage(lang) {
   ADMIN_LANG = lang;
   localStorage.setItem('arzonol:lang', lang);
   document.documentElement.lang = lang;
-  document.title = `ArzonOL — ${t('title')}`;
+  document.title = `${t('title')} | ArzonOL`;
 
   // Update switcher buttons
   document.querySelectorAll('.admin-lang-btn').forEach(btn => {
@@ -504,72 +504,60 @@ document.querySelectorAll('.admin-tab').forEach(tab => {
 });
 
 function renderIntegrationCards(platforms) {
+  // Реестр магазинов: одна строка на магазин. Кнопки — те же data-sync / data-test / data-settings
   const grid = document.getElementById('marketplaces-grid');
-  grid.innerHTML = platforms.map(p => {
+  if (!platforms.length) {
+    grid.innerHTML = `<p class="cell-empty">${t('logs.empty')}</p>`;
+    return;
+  }
+  const rows = platforms.map(p => {
     const typeLabel = p.integration_type === 'api' ? 'REST API' : (p.integration_type === 'feed' ? 'XML Feed' : 'Scraper');
     const isPaused = p.status === 'paused';
     const statusLabel = isPaused ? t('card.paused') : t('card.active');
     const statusClass = isPaused ? 'badge-status--paused' : 'badge-status--active';
-
+    const site = p.site_url
+      ? `<a class="shop__site" href="${esc(safeURL(p.site_url))}" target="_blank" rel="noopener">${esc(p.site_url.replace(/^https?:\/\//, ''))}</a>`
+      : `<span class="shop__site">${t('card.noSite')}</span>`;
     return `
-      <div class="marketplace-card">
-        <div>
-          <div class="marketplace-card__header">
-            <div class="marketplace-card__brand">
-              <div class="marketplace-card__avatar" style="background: ${esc(p.color)}">
-                ${esc(firstGrapheme(p.name))}
-              </div>
-              <div>
-                <h3 class="marketplace-card__title">${esc(p.name)}</h3>
-                <a class="marketplace-card__site" href="${esc(safeURL(p.site_url || '#'))}" target="_blank" rel="noopener">
-                  ${esc(p.site_url ? p.site_url.replace(/^https?:\/\//, '') : t('card.noSite'))}
-                </a>
-              </div>
-            </div>
-            <span class="badge-status ${statusClass}">${statusLabel}</span>
-          </div>
-
-          <div class="marketplace-card__body">
-            <div class="marketplace-metrics">
-              <div>
-                <div class="metric-item__val">${fmt(p.offers_count)}</div>
-                <div class="metric-item__lbl">${t('card.prices')}</div>
-              </div>
-              <div>
-                <div class="metric-item__val">${fmt(p.in_stock_count)}</div>
-                <div class="metric-item__lbl">${t('card.inStock')}</div>
-              </div>
-            </div>
-
-            <div class="marketplace-info-row">
-              <span>${t('card.channelType')}</span>
-              <span class="badge-type">${typeLabel}</span>
-            </div>
-            <div class="marketplace-info-row">
-              <span>${t('card.interval')}</span>
-              <span><strong>${formatInterval(p.sync_interval)}</strong></span>
-            </div>
-            <div class="marketplace-info-row">
-              <span>${t('card.lastSync')}</span>
-              <span><strong>${timeAgo(p.last_sync_at)}</strong></span>
-            </div>
-          </div>
-        </div>
-
-        <div class="marketplace-card__footer">
-          <button class="btn-admin btn-admin--primary btn-admin--sm" style="flex: 1;" data-sync="${esc(p.id)}">
-            ${t('btn.sync')}
-          </button>
-          <button class="btn-admin btn-admin--secondary btn-admin--sm" data-test="${esc(p.id)}">
-            ${t('btn.test')}
-          </button>
-          <button class="btn-admin btn-admin--secondary btn-admin--sm" data-settings="${esc(p.id)}">
-            ${t('btn.settings')}
-          </button>
-        </div>
-      </div>
-    `;
+      <tr class="marketplace-card">
+        <th scope="row">
+          <span class="shop">
+            <span class="marketplace-card__avatar" style="--shop: ${esc(p.color)}" aria-hidden="true">${esc(firstGrapheme(p.name))}</span>
+            <span class="shop__text">
+              <span class="marketplace-card__title">${esc(p.name)}</span>
+              ${site}
+            </span>
+          </span>
+        </th>
+        <td><span class="badge-status ${statusClass}">${statusLabel}</span></td>
+        <td class="num">${fmt(p.offers_count)}</td>
+        <td class="num">${fmt(p.in_stock_count)}</td>
+        <td>${typeLabel}</td>
+        <td>${formatInterval(p.sync_interval)}</td>
+        <td>${timeAgo(p.last_sync_at)}</td>
+        <td class="ledger__actions">
+          <button class="btn-admin btn-admin--primary btn-admin--sm" type="button" data-sync="${esc(p.id)}">${t('btn.sync')}</button>
+          <button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" data-test="${esc(p.id)}">${t('btn.test')}</button>
+          <button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" data-settings="${esc(p.id)}">${t('btn.settings')}</button>
+        </td>
+      </tr>`;
   }).join('');
+  grid.innerHTML = `
+    <table class="logs-table ledger">
+      <thead>
+        <tr>
+          <th scope="col">${t('th.platform')}</th>
+          <th scope="col">${t('th.status')}</th>
+          <th scope="col" class="num">${t('card.prices')}</th>
+          <th scope="col" class="num">${t('card.inStock')}</th>
+          <th scope="col">${t('card.channelType').replace(/:$/, '')}</th>
+          <th scope="col">${t('card.interval').replace(/:$/, '')}</th>
+          <th scope="col">${t('card.lastSync').replace(/:$/, '')}</th>
+          <th scope="col"><span class="visually-hidden">${t('btn.settings')}</span></th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`;
 }
 
 /* Load Integrations */
@@ -603,16 +591,16 @@ async function loadIntegrations() {
 function renderLogs(logs) {
   const tbody = document.getElementById('logs-tbody');
   if (!logs || !logs.length) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--color-muted-gray);">${t('logs.empty')}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" class="cell-empty">${t('logs.empty')}</td></tr>`;
     return;
   }
   tbody.innerHTML = logs.map(l => `
     <tr>
-      <td style="color: var(--color-muted-gray); font-size: 12px;">${esc(l.created_at)}</td>
+      <td class="cell-muted cell-nowrap">${esc(l.created_at)}</td>
       <td>
-        <span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600;">
-          <span style="width: 8px; height: 8px; border-radius: 50%; background: ${esc(l.platform_color || '#5b3bf5')}"></span>
-          ${esc(l.platform_name || l.platform_id)}
+        <span class="shop shop--inline">
+          <span class="marketplace-card__avatar marketplace-card__avatar--xs" style="--shop: ${esc(l.platform_color || '')}" aria-hidden="true">${esc(firstGrapheme(l.platform_name || l.platform_id))}</span>
+          <span class="marketplace-card__title">${esc(l.platform_name || l.platform_id)}</span>
         </span>
       </td>
       <td>
@@ -621,7 +609,7 @@ function renderLogs(logs) {
         </span>
       </td>
       <td><strong>${fmt(l.items_updated)}</strong> ${t('logs.pricesUnit')}</td>
-      <td style="color: var(--color-muted-gray); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${esc(l.status === 'demo' ? t('logs.demoMessage') : l.message)}">
+      <td class="cell-muted cell-clip" title="${esc(l.status === 'demo' ? t('logs.demoMessage') : l.message)}">
         ${esc(l.status === 'demo' ? t('logs.demoMessage') : l.message)}
       </td>
     </tr>
@@ -684,7 +672,7 @@ function openSettings(platformId) {
   document.getElementById('form-platform-id').value = p.id;
   document.getElementById('modal-platform-name').textContent = `${t('modal.settingsTitle')}: «${p.name}»`;
   const avatar = document.getElementById('modal-brand-avatar');
-  avatar.style.background = p.color;
+  avatar.style.setProperty('--shop', p.color);
   avatar.textContent = firstGrapheme(p.name);
 
   document.getElementById('form-api-key').value = '';
@@ -935,24 +923,24 @@ function renderErrors(errors) {
   const tbody = document.getElementById('errors-tbody');
   document.getElementById('btn-clear-errors').disabled = !errors.length;
   if (!errors.length) {
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--color-muted-gray);">${esc(t('err.empty'))}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="cell-empty">${esc(t('err.empty'))}</td></tr>`;
     return;
   }
   tbody.innerHTML = errors.map(e => `
     <tr>
-      <td style="color: var(--color-muted-gray); font-size: 12px; white-space: nowrap;">
+      <td class="cell-muted cell-nowrap">
         ${esc(timeAgo(e.last_seen))}<br><span title="${esc(e.first_seen)}">${esc(t('err.first'))}: ${esc(timeAgo(e.first_seen))}</span>
       </td>
-      <td style="max-width: 420px;">
+      <td class="err">
         <details>
-          <summary style="cursor: pointer; font-weight: 600; overflow-wrap: anywhere;">${esc(e.message)}</summary>
-          <div style="margin-top: 6px; color: var(--color-muted-gray); font-size: 12px; overflow-wrap: anywhere;">${esc(e.source)}</div>
-          <pre style="margin: 6px 0 0; font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--color-muted-gray);">${esc(e.stack)}</pre>
+          <summary class="err__message">${esc(e.message)}</summary>
+          <div class="err__source">${esc(e.source)}</div>
+          <pre class="err__stack">${esc(e.stack)}</pre>
         </details>
       </td>
-      <td style="font-size: 13px; overflow-wrap: anywhere;">${esc(e.page)}</td>
-      <td style="font-size: 13px; white-space: nowrap;">${esc(String(e.browser || '').replace(' · ', ', '))}</td>
-      <td><strong>${fmt(e.count)}</strong></td>
+      <td class="cell-wrap">${esc(e.page)}</td>
+      <td class="cell-nowrap">${esc(String(e.browser || '').replace(' · ', ', '))}</td>
+      <td class="num"><strong>${fmt(e.count)}</strong></td>
       <td><button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" data-resolve-error="${Number(e.id)}">${esc(t('err.resolve'))}</button></td>
     </tr>
   `).join('');
@@ -977,7 +965,7 @@ function showNoAccess() {
   document.querySelector('.admin-layout').innerHTML =
     `<div class="admin-head"><h1 class="admin-title">${t('auth.noAccess')}</h1>`
     + `<a class="admin-btn-back" href="/">${t('nav.back')}</a></div>`
-    + `<p style="color: var(--color-muted-gray); font-size: 15px;">${t('auth.noAccessDesc')}</p>`;
+    + `<p class="admin-note">${t('auth.noAccessDesc')}</p>`;
 }
 
 // Initial Boot with selected language

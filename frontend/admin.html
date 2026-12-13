@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ArzonOL — Boshqaruv paneli</title>
+<title>Boshqaruv paneli | ArzonOL</title>
 <link rel="icon" type="image/png" href="/assets/img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="/assets/css/styles.css?v=25">
 <!-- Тема витрины: цвета, шрифты, радиусы — админка в том же визуальном языке -->
 <link rel="stylesheet" href="/assets/css/theme-tsennik.css?v=25">
-<link rel="stylesheet" href="/assets/css/admin.css?v=7">
+<link rel="stylesheet" href="/assets/css/admin.css?v=9">
 </head>
 <body>
 
@@ -64,7 +64,7 @@
         <div class="tile-stat__label" data-i18n="kpi.offers">Narx va takliflar</div>
       </div>
       <div class="tile-stat">
-        <div class="tile-stat__value tile-stat__value--text" id="kpi-last-sync">—</div>
+        <div class="tile-stat__value tile-stat__value--text" id="kpi-last-sync">…</div>
         <div class="tile-stat__label" data-i18n="kpi.lastSync">Oxirgi Sync</div>
       </div>
     </div>
@@ -83,17 +83,17 @@
     </div>
 
     <!-- Cards Grid -->
-    <div class="marketplaces-grid" id="marketplaces-grid"></div>
+    <div class="table-wrap marketplaces-grid" id="marketplaces-grid"></div>
 
     <!-- Sync Logs -->
     <div class="logs-panel">
-      <div class="section-toolbar" style="margin-bottom: 14px;">
+      <div class="section-toolbar">
         <h2 class="section-title section-title--sm" data-i18n="section.logs">Sinxronizatsiya jurnali (Live Logs)</h2>
         <button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" id="btn-refresh-logs">
           <span data-i18n="btn.refreshLogs">Yangilash</span>
         </button>
       </div>
-      <div style="overflow-x: auto;">
+      <div class="table-wrap">
         <table class="logs-table">
           <thead>
             <tr>
@@ -105,7 +105,7 @@
             </tr>
           </thead>
           <tbody id="logs-tbody">
-            <tr><td colspan="5" style="text-align: center; color: var(--color-muted-gray);" data-i18n="logs.loading">Yuklanmoqda...</td></tr>
+            <tr><td colspan="5" class="cell-empty" data-i18n="logs.loading">Yuklanmoqda…</td></tr>
           </tbody>
         </table>
       </div>
@@ -116,7 +116,7 @@
   <main id="tab-analytics-content" hidden>
     <div class="tiles" id="analytics-tiles"></div>
     <div class="panels" id="analytics-panels"></div>
-    <p style="margin-top: 32px; font-size: 13px; color: var(--color-muted-gray);" data-i18n="an.notice">
+    <p class="admin-note" data-i18n="an.notice">
       Qidiruv so‘rovlari va ko‘rishlar barcha foydalanuvchilar (mehmonlar ham) uchun yoziladi: talab tahlili akkaunt talab qilmaydi.
     </p>
   </main>
@@ -124,9 +124,9 @@
   <!-- TAB 3: ERRORS — сбои скриптов у покупателей, приходят с витрины в /api/errors -->
   <main id="tab-errors-content" hidden>
     <div class="logs-panel">
-      <div class="section-toolbar" style="margin-bottom: 14px;">
+      <div class="section-toolbar">
         <h2 class="section-title section-title--sm" data-i18n="err.title">Xaridorlardagi xatolar</h2>
-        <div style="display: flex; gap: 8px;">
+        <div class="section-actions">
           <button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" id="btn-refresh-errors">
             <span data-i18n="btn.refreshLogs">Yangilash</span>
           </button>
@@ -135,7 +135,7 @@
           </button>
         </div>
       </div>
-      <div style="overflow-x: auto;">
+      <div class="table-wrap">
         <table class="logs-table">
           <thead>
             <tr>
@@ -151,7 +151,7 @@
         </table>
       </div>
     </div>
-    <p style="margin-top: 24px; font-size: 13px; color: var(--color-muted-gray);" data-i18n="err.notice">
+    <p class="admin-note" data-i18n="err.notice">
       Bir xil xatolar bitta qatorga birlashtiriladi. Manzillar so‘rov parametrlarisiz saqlanadi; foydalanuvchi ma’lumotlari yozilmaydi.
     </p>
   </main>
@@ -161,11 +161,11 @@
 <div class="admin-modal-overlay" id="settings-modal" hidden>
   <div class="admin-modal">
     <div class="admin-modal__head">
-      <div style="display: flex; align-items: center; gap: 10px;">
-        <div id="modal-brand-avatar" class="marketplace-card__avatar" style="width: 32px; height: 32px; font-size: 13px;"></div>
+      <div class="admin-modal__brand">
+        <div id="modal-brand-avatar" class="marketplace-card__avatar"></div>
         <h3 class="admin-modal__title" id="modal-platform-name" data-i18n="modal.settingsTitle">Marketpleysni sozlash</h3>
       </div>
-      <button class="admin-modal__close" type="button" data-close-modal>×</button>
+      <button class="admin-modal__close" type="button" data-close-modal aria-label="Close">×</button>
     </div>
 
     <form id="settings-form">
@@ -204,7 +204,7 @@
       <div class="form-group">
         <label class="form-label" for="form-affiliate" data-i18n="modal.affiliate">Hamkorlik havolasi parametrlari</label>
         <input class="form-input" id="form-affiliate" type="text" placeholder="ref=arzonol&amp;sub={click_id}" maxlength="500" autocomplete="off">
-        <div class="form-hint" data-i18n="modal.affiliateHint">Do‘konga o‘tish havolasiga qo‘shiladi. {click_id} — o‘tish raqami. Bo‘sh bo‘lsa — utm belgilari</div>
+        <div class="form-hint" data-i18n="modal.affiliateHint">Do‘konga o‘tish havolasiga qo‘shiladi. {click_id}: o‘tish raqami. Bo‘sh bo‘lsa, utm belgilari qo‘yiladi</div>
       </div>
 
       <div class="form-group">
@@ -228,11 +228,11 @@
 
       <div class="test-result-box" id="modal-test-result"></div>
 
-      <div style="display: flex; gap: 10px; margin-top: 24px;">
-        <button class="btn-admin btn-admin--secondary" type="button" id="btn-test-connection" style="flex: 1;">
+      <div class="form-actions">
+        <button class="btn-admin btn-admin--secondary" type="button" id="btn-test-connection">
           <span data-i18n="modal.btnTest">Aloqani tekshirish</span>
         </button>
-        <button class="btn-admin btn-admin--primary" type="submit" style="flex: 1;">
+        <button class="btn-admin btn-admin--primary" type="submit">
           <span data-i18n="modal.btnSave">Saqlash</span>
         </button>
       </div>
@@ -245,7 +245,7 @@
   <div class="admin-modal">
     <div class="admin-modal__head">
       <h3 class="admin-modal__title" data-i18n="modal.addTitle">Yangi marketpleys / do‘kon qo‘shish</h3>
-      <button class="admin-modal__close" type="button" data-close-modal>×</button>
+      <button class="admin-modal__close" type="button" data-close-modal aria-label="Close">×</button>
     </div>
 
     <form id="add-platform-form">
@@ -262,9 +262,9 @@
 
       <div class="form-group">
         <label class="form-label" for="new-platform-color" data-i18n="modal.colorLabel">Brend rangi (HEX)</label>
-        <div style="display: flex; gap: 8px;">
-          <input class="form-input" id="new-platform-color" type="text" value="#5b3bf5" required pattern="#[0-9a-fA-F]{6}" maxlength="7" style="flex: 1;">
-          <input type="color" id="new-platform-color-picker" value="#5b3bf5" style="width: 44px; height: 42px; border: 0; padding: 0; cursor: pointer; border-radius: 8px;">
+        <div class="color-field">
+          <input class="form-input" id="new-platform-color" type="text" value="#5b3bf5" required pattern="#[0-9a-fA-F]{6}" maxlength="7">
+          <input class="color-field__picker" type="color" id="new-platform-color-picker" value="#5b3bf5" aria-label="HEX">
         </div>
       </div>
 
@@ -287,8 +287,8 @@
         <input class="form-input" id="new-platform-feed" type="url" placeholder="https://sello.uz/export/feed.xml" maxlength="2048">
       </div>
 
-      <div style="margin-top: 24px;">
-        <button class="btn-admin btn-admin--primary" type="submit" style="width: 100%;">
+      <div class="form-actions">
+        <button class="btn-admin btn-admin--primary" type="submit">
           <span data-i18n="modal.btnAddSubmit">Maydonni ulash</span>
         </button>
       </div>
@@ -299,6 +299,6 @@
 <div class="toast-notify" id="admin-toast" role="status" aria-live="polite"></div>
 
 <script src="/assets/js/api.js?v=4"></script>
-<script src="/assets/js/admin.js?v=8"></script>
+<script src="/assets/js/admin.js?v=10"></script>
 </body>
 </html>
