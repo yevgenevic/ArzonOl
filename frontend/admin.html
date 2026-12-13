@@ -5,13 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Boshqaruv paneli | ArzonOL</title>
 <link rel="icon" type="image/png" href="/assets/img/logo.png">
+<!-- Тема до первой отрисовки: тот же выбор, что на витрине (arzonol:theme-choice) -->
+<script src="/assets/js/theme-init.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Sofia+Sans+Extra+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/css/styles.css?v=25">
 <!-- Тема витрины: цвета, шрифты, радиусы — админка в том же визуальном языке -->
 <link rel="stylesheet" href="/assets/css/theme-tsennik.css?v=25">
-<link rel="stylesheet" href="/assets/css/admin.css?v=9">
+<link rel="stylesheet" href="/assets/css/admin.css?v=10">
 </head>
 <body>
 
@@ -30,6 +32,7 @@
         <button type="button" class="admin-lang-btn" data-admin-lang="ru">RU</button>
         <button type="button" class="admin-lang-btn" data-admin-lang="en">EN</button>
       </div>
+      <button class="admin-btn-back" type="button" id="admin-theme-toggle"></button>
       <a class="admin-btn-back" href="/" data-i18n="nav.back">Saytga qaytish</a>
     </div>
   </header>
@@ -299,6 +302,6 @@
 <div class="toast-notify" id="admin-toast" role="status" aria-live="polite"></div>
 
 <script src="/assets/js/api.js?v=4"></script>
-<script src="/assets/js/admin.js?v=10"></script>
+<script src="/assets/js/admin.js?v=11"></script>
 </body>
 </html>
