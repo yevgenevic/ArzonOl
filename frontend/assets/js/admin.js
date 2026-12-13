@@ -443,15 +443,14 @@ function applyLanguage(lang) {
     el.textContent = t(key);
   });
 
-  // Re-render current view
+  // Интервалы в окне настроек — тем же текстом, что в реестре
+  document.querySelectorAll('#form-interval option').forEach(option => {
+    option.textContent = formatInterval(option.value);
+  });
+
+  // Вкладку перезагружаем целиком: счётчики, реестр и журнал тоже пишутся на языке панели
   const current = document.querySelector('.admin-tab.is-active')?.dataset.tab || 'integrations';
-  if (current === 'integrations') {
-    if (currentIntegrations.length) {
-      renderIntegrationCards(currentIntegrations);
-    }
-  } else {
-    TAB_LOADERS[current]();
-  }
+  TAB_LOADERS[current]();
 }
 
 // Language switcher clicks
@@ -992,8 +991,7 @@ document.getElementById('admin-theme-toggle').addEventListener('click', () => {
 });
 
 // Initial Boot with selected language
-applyLanguage(ADMIN_LANG);
-loadIntegrations();
+applyLanguage(ADMIN_LANG); // она же загружает первую вкладку
 
 // Delegated controls are compatible with a strict script CSP.
 document.addEventListener('click', event => {
