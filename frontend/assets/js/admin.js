@@ -176,7 +176,7 @@ const ADMIN_I18N = {
     'card.day': 'Раз в сутки',
     'card.active': 'Активен',
     'card.paused': 'Пауза',
-    'btn.sync': 'Demo',
+    'btn.sync': 'Демо',
     'btn.test': 'Тест',
 
     'th.time': 'Время',
@@ -509,6 +509,9 @@ document.querySelectorAll('.admin-tab').forEach(tab => {
   });
 });
 
+// Подпись колонки без двоеточия: на телефоне строка реестра читается как «подпись значение»
+const cellLabel = key => t(key).replace(/:$/, '');
+
 function renderIntegrationCards(platforms) {
   // Реестр магазинов: одна строка на магазин. Кнопки — те же data-sync / data-test / data-settings
   const grid = document.getElementById('marketplaces-grid');
@@ -536,13 +539,13 @@ function renderIntegrationCards(platforms) {
           </span>
         </th>
         <td><span class="badge-status ${statusClass}">${statusLabel}</span></td>
-        <td class="num">${fmt(p.offers_count)}</td>
-        <td class="num">${fmt(p.in_stock_count)}</td>
-        <td>${typeLabel}</td>
-        <td>${formatInterval(p.sync_interval)}</td>
-        <td>${timeAgo(p.last_sync_at)}</td>
+        <td data-label="${esc(cellLabel('card.prices'))}" class="num">${fmt(p.offers_count)}</td>
+        <td data-label="${esc(cellLabel('card.inStock'))}" class="num">${fmt(p.in_stock_count)}</td>
+        <td data-label="${esc(cellLabel('card.channelType'))}">${typeLabel}</td>
+        <td data-label="${esc(cellLabel('card.interval'))}">${formatInterval(p.sync_interval)}</td>
+        <td data-label="${esc(cellLabel('card.lastSync'))}">${timeAgo(p.last_sync_at)}</td>
         <td class="ledger__actions">
-          <button class="btn-admin btn-admin--primary btn-admin--sm" type="button" data-sync="${esc(p.id)}">${t('btn.sync')}</button>
+          <button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" data-sync="${esc(p.id)}">${t('btn.sync')}</button>
           <button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" data-test="${esc(p.id)}">${t('btn.test')}</button>
           <button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" data-settings="${esc(p.id)}">${t('btn.settings')}</button>
         </td>
@@ -556,9 +559,9 @@ function renderIntegrationCards(platforms) {
           <th scope="col">${t('th.status')}</th>
           <th scope="col" class="num">${t('card.prices')}</th>
           <th scope="col" class="num">${t('card.inStock')}</th>
-          <th scope="col">${t('card.channelType').replace(/:$/, '')}</th>
-          <th scope="col">${t('card.interval').replace(/:$/, '')}</th>
-          <th scope="col">${t('card.lastSync').replace(/:$/, '')}</th>
+          <th scope="col">${cellLabel('card.channelType')}</th>
+          <th scope="col">${cellLabel('card.interval')}</th>
+          <th scope="col">${cellLabel('card.lastSync')}</th>
           <th scope="col"><span class="visually-hidden">${t('btn.settings')}</span></th>
         </tr>
       </thead>
@@ -611,7 +614,7 @@ function renderLogs(logs) {
       </td>
       <td>
         <span class="badge-status ${l.status === 'error' ? 'badge-status--error' : 'badge-status--active'}">
-          ${l.status === 'demo' ? 'Demo' : l.status === 'success' ? t('logs.success') : t('logs.error')}
+          ${l.status === 'demo' ? t('btn.sync') : l.status === 'success' ? t('logs.success') : t('logs.error')}
         </span>
       </td>
       <td><strong>${fmt(l.items_updated)}</strong> ${t('logs.pricesUnit')}</td>
@@ -886,13 +889,17 @@ async function loadAnalytics() {
           </div>`).join('')
       : `<p class="list-row__meta">${t('an.empty')}</p>`;
 
+    // Заполненные панели первыми: пустые не оставляют дыру в начале вкладки
+    const panels = [
+      [byShop.length, barPanel(t('an.clicksByShop'), byShop, Math.max(1, ...byShop.map(x => x.count)))],
+      [topC.length, barPanel(t('an.topClicked'), topC, Math.max(1, ...topC.map(x => x.count)))],
+      [topQ.length, barPanel(t('an.topQueries'), topQ, Math.max(1, ...topQ.map(x => x.count)))],
+      [topV.length, barPanel(t('an.topViewed'), topV, Math.max(1, ...topV.map(x => x.count)))],
+      [reg.length, barPanel(t('an.byRegion'), reg, Math.max(1, ...reg.map(x => x.count)))],
+      [d.mostWanted.length, `<div class="panel${d.mostWanted.length ? '' : ' panel--empty'}"><h2 class="panel__title">${t('an.wantedTitle')}</h2>${wanted}</div>`],
+    ];
     document.getElementById('analytics-panels').innerHTML =
-        barPanel(t('an.clicksByShop'), byShop, Math.max(1, ...byShop.map(x => x.count)))
-      + barPanel(t('an.topClicked'), topC, Math.max(1, ...topC.map(x => x.count)))
-      + barPanel(t('an.topQueries'), topQ, Math.max(1, ...topQ.map(x => x.count)))
-      + barPanel(t('an.topViewed'), topV, Math.max(1, ...topV.map(x => x.count)))
-      + barPanel(t('an.byRegion'), reg, Math.max(1, ...reg.map(x => x.count)))
-      + `<div class="panel"><h2 class="panel__title">${t('an.wantedTitle')}</h2>${wanted}</div>`;
+      panels.filter(([n]) => n).concat(panels.filter(([n]) => !n)).map(([, html]) => html).join('');
   } catch (err) {
     console.error('Analytics yuklashda xatolik:', err);
   }
@@ -908,7 +915,7 @@ function barPanel(title, rows, max) {
       <span class="bar-row__count">${fmt(r.count)}</span>
       <span class="bar"><span style="width:${Math.round((r.count / max) * 100)}%"></span></span>
     </div>`).join('') : `<p class="list-row__meta">${t('an.empty')}</p>`;
-  return `<div class="panel"><h2 class="panel__title">${esc(title)}</h2>${body}</div>`;
+  return `<div class="panel${rows.length ? '' : ' panel--empty'}"><h2 class="panel__title">${esc(title)}</h2>${body}</div>`;
 }
 
 /* Errors: сбои скриптов у покупателей */
