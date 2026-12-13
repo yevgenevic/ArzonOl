@@ -129,6 +129,11 @@ const ADMIN_I18N = {
     'test.testing': '⏳ Aloqa tekshirilmoqda...',
     'test.success': 'Demo tekshiruv yakunlandi.',
     'test.error': 'Ulanishda xatolik:',
+    // Демо-сообщения бэкенда приходят по-русски: показываем их на языке панели
+    'logs.demoMessage': 'Demo-ishga tushirish: narxlar yangilanmadi, do‘konga so‘rov yuborilmadi',
+    'toast.demoSync': 'Demo-ishga tushirish tugadi. Narxlar va tekshiruv sanalari o‘zgarmadi.',
+    'toast.demoSyncAll': 'Demo-ishga tushirish tugadi. Do‘konlar ulanmagan.',
+    'test.demo': 'Demo: sozlamalar formati tekshirildi. Do‘konga so‘rov yuborilmadi.',
     'auth.noAccess': 'Kirish cheklangan',
     'auth.noAccessDesc': 'Iltimos, administrator akkauntida (masalan, demo@arzonol.uz) kiring va qaytib keling.'
   },
@@ -249,6 +254,11 @@ const ADMIN_I18N = {
     'test.testing': '⏳ Проверка соединения...',
     'test.success': 'Демо-проверка завершена.',
     'test.error': 'Ошибка подключения:',
+    // Демо-сообщения бэкенда приходят по-русски: показываем их на языке панели
+    'logs.demoMessage': 'Демо-запуск: цены не обновлялись, запрос в магазин не отправлялся',
+    'toast.demoSync': 'Демо-запуск завершён. Цены и даты проверки не изменены.',
+    'toast.demoSyncAll': 'Демо-запуск завершён. Магазины не подключены.',
+    'test.demo': 'Демо: формат настроек проверен. Запрос в магазин не отправлялся.',
     'auth.noAccess': 'Нет доступа',
     'auth.noAccessDesc': 'Войдите на сайте под учётной записью администратора (например, demo@arzonol.uz), затем вернитесь сюда.'
   },
@@ -369,6 +379,11 @@ const ADMIN_I18N = {
     'test.testing': '⏳ Testing connection...',
     'test.success': 'Demo validation complete.',
     'test.error': 'Connection failed:',
+    // Демо-сообщения бэкенда приходят по-русски: показываем их на языке панели
+    'logs.demoMessage': 'Demo run: prices were not updated, no request was sent to the shop',
+    'toast.demoSync': 'Demo run finished. Prices and check dates are unchanged.',
+    'toast.demoSyncAll': 'Demo run finished. No shops are connected.',
+    'test.demo': 'Demo: the settings format was checked. No request was sent to the shop.',
     'auth.noAccess': 'Access Restricted',
     'auth.noAccessDesc': 'Please log in on the website with an administrator account (e.g., demo@arzonol.uz), then return here.'
   }
@@ -603,8 +618,8 @@ function renderLogs(logs) {
         </span>
       </td>
       <td><strong>${fmt(l.items_updated)}</strong> ${t('logs.pricesUnit')}</td>
-      <td style="color: var(--color-muted-gray); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-        ${esc(l.message)}
+      <td style="color: var(--color-muted-gray); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${esc(l.status === 'demo' ? t('logs.demoMessage') : l.message)}">
+        ${esc(l.status === 'demo' ? t('logs.demoMessage') : l.message)}
       </td>
     </tr>
   `).join('');
@@ -623,7 +638,7 @@ async function syncOne(platformId, btn) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(errorText(data, res.status));
-    toast(`✅ ${data.message || t('toast.syncSuccess')}`);
+    toast(`✅ ${data.demo ? t('toast.demoSync') : data.message || t('toast.syncSuccess')}`);
     await loadIntegrations();
   } catch (err) {
     toast(`❌ ${err.message}`);
@@ -646,7 +661,7 @@ document.getElementById('btn-sync-all').addEventListener('click', async function
     });
     const data = await res.json();
     if (!res.ok) throw new Error(errorText(data, res.status));
-    toast(`✅ ${data.message || t('toast.syncSuccess')}`);
+    toast(`✅ ${data.demo ? t('toast.demoSyncAll') : data.message || t('toast.syncSuccess')}`);
     await loadIntegrations();
   } catch (err) {
     toast(`❌ ${err.message}`);
@@ -717,7 +732,7 @@ document.getElementById('btn-test-connection').addEventListener('click', async (
     if (!res.ok) throw new Error(errorText(data, res.status));
     if (data.success) {
       resBox.className = 'test-result-box is-success';
-      resBox.textContent = `✅ ${t('test.success')} ${data.message || ''}`;
+      resBox.textContent = `✅ ${t('test.success')} ${data.demo ? t('test.demo') : data.message || ''}`;
     } else {
       resBox.className = 'test-result-box is-error';
       resBox.textContent = `❌ ${t('test.error')} ${data.message || ''}`;
@@ -745,7 +760,7 @@ async function testOne(platformId) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(errorText(data, res.status));
-    toast(data.success ? `ℹ️ ${data.message}` : `❌ ${t('test.error')} ${data.message}`);
+    toast(data.success ? `ℹ️ ${data.demo ? t('test.demo') : data.message}` : `❌ ${t('test.error')} ${data.message}`);
   } catch (err) {
     toast(`❌ ${t('test.error')} ${err.message}`);
   }
