@@ -63,6 +63,8 @@ export default {
 	"scroller.next": "Scroll forward",
 	// Подвал: вместо «Политика · Условия · Демо-версия» — этих документов ещё нет
 	"footer.demo": "Demo version",
+	"footer.faq": "Questions and answers",
+	"footer.contacts": "Contacts",
 	// Главная: разброс цен, плитки категорий, комплект под бюджет, как это работает
 	"gap.title": "Same product, different prices",
 	"gap.sub": "Red shows how much you could overpay if you don't compare",

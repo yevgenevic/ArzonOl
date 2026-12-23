@@ -1,6 +1,7 @@
 <script lang="ts">
 	import CatsGrid from '#lib/components/CatsGrid.svelte';
 	import ControlsBar from '#lib/components/ControlsBar.svelte';
+	import Faq from '#lib/components/Faq.svelte';
 	import HomeSections from '#lib/components/HomeSections.svelte';
 	import HowItWorks from '#lib/components/HowItWorks.svelte';
 	import KitBuilder from '#lib/components/KitBuilder.svelte';
@@ -28,3 +29,4 @@
 <ControlsBar />
 <HomeSections filters={filters.value} between={kit} />
 <HowItWorks />
+<Faq />

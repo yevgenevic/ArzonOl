@@ -206,3 +206,19 @@ for (const theme of ['light', 'dark'] as const)
 			}
 		}
 	});
+
+test('questions: one answer open at a time, the assistant opens from here', async ({ page }) => {
+	await page.goto('/ru');
+	const items = page.locator('#faq .faq__item');
+	await expect(items).toHaveCount(6);
+	// Две колонки, в каждой открыт первый ответ, низ у колонок общий
+	await expect(page.locator('#faq .faq__item[open]')).toHaveCount(2);
+	const bottoms = await page.locator('#faq .faq__list').evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().bottom)));
+	expect(Math.abs(bottoms[0] - bottoms[1])).toBeLessThanOrEqual(1);
+	await items.nth(5).locator('summary').click();
+	await expect(items.nth(5).locator('.faq__a')).toBeVisible();
+	await expect(items.nth(5).locator('.faq__a')).toContainText('демо-режиме');
+	await expect(items.nth(3).locator('.faq__a')).toBeHidden();
+	await page.locator('#faq-ask').click();
+	await expect(page.locator('#ai-assistant')).toBeVisible();
+});

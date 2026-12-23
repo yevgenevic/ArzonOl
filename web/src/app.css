@@ -257,11 +257,6 @@ a.rail__link {
 	}
 }
 
-/* Подвал без колонок ссылок-заглушек: знак и описание, строка не шире текста */
-footer.footer .footer__inner {
-	grid-template-columns: minmax(0, 36rem);
-}
-
 /* Рейтинг: оценка и число отзывов — два куска с промежутком, без средней точки */
 .sheet__rating-value {
 	font-weight: 600;

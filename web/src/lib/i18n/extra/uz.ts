@@ -63,6 +63,8 @@ export default {
 	"scroller.next": "Oldinga aylantirish",
 	// Подвал: вместо «Политика · Условия · Демо-версия» — этих документов ещё нет
 	"footer.demo": "Demo-versiya",
+	"footer.faq": "Savol va javoblar",
+	"footer.contacts": "Aloqa",
 	// Главная: разброс цен, плитки категорий, комплект под бюджет, как это работает
 	"gap.title": "Bitta tovar, turli narxlar",
 	"gap.sub": "Qizil rang solishtirmasangiz qancha ortiqcha to'lashingiz mumkinligini ko'rsatadi",
