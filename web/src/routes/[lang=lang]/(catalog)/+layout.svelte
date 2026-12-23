@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import ControlsBar from '#lib/components/ControlsBar.svelte';
 	import Hero from '#lib/components/Hero.svelte';
 	import Lazy from '#lib/components/Lazy.svelte';
@@ -8,15 +9,18 @@
 	import '#lib/styles/catalog.css';
 
 	let { children }: LayoutProps = $props();
+
+	const home = $derived(page.route.id === '/[lang=lang]/(catalog)');
 </script>
 
-<!-- Общая рамка главной, категории и поиска. Как в старой витрине, шапка с
-     поиском и панель фильтров не перерисовываются при переходах: поле поиска
-     сохраняет фокус, лента над заголовком не начинает движение заново -->
+<!-- Общая рамка главной, категории и поиска. Шапка с поиском не
+     перерисовывается при переходах: поле поиска сохраняет фокус, лента над
+     заголовком не начинает движение заново -->
 <Hero />
 
 <div class="page">
-	<ControlsBar />
+	<!-- На главной панель стоит ниже, у лент: её рисует сама страница -->
+	{#if !home}<ControlsBar />{/if}
 	<!-- Уведомления бывают только у вошедших: гостю их код не грузится -->
 	<Lazy load={() => import('#lib/components/Notifications.svelte')} when={session.notifications.length > 0} />
 	{@render children()}

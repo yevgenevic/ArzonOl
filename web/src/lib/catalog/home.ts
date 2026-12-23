@@ -1,3 +1,4 @@
+import type { Localized } from '../i18n/index.ts';
 import type { Category, Product } from '../types.ts';
 import { sortAndFilter, type ViewFilters } from './view.ts';
 
@@ -75,3 +76,53 @@ export function constellation(products: Product[]): { product: Product; kind: 'b
 		return product ? [{ product, kind, w }] : [];
 	});
 }
+
+/* Плитки категорий: чьё фото стоит на плитке и что из неё можно открыть сразу.
+   Подразделов у каталога нет, поэтому строка ведёт в поиск по слову q */
+export interface TileLink {
+	label: Localized;
+	q: Localized;
+}
+
+const link = (ru: string, uz: string, en: string, qRu: string, qUz: string, qEn: string): TileLink => ({ label: { ru, uz, en }, q: { ru: qRu, uz: qUz, en: qEn } });
+
+export const TILES: Record<string, { photo: string; links: TileLink[] }> = {
+	mebel: {
+		photo: 'f01',
+		links: [
+			link('Диваны', 'Divanlar', 'Sofas', 'диван', 'divan', 'sofa'),
+			link('Шкафы', 'Shkaflar', 'Wardrobes', 'шкаф', 'shkaf', 'wardrobe'),
+			link('Кровати', 'Krovatlar', 'Beds', 'кровать', 'krovat', 'double bed'),
+			link('Столы', 'Stollar', 'Tables', 'стол', 'stoli', 'table')
+		]
+	},
+	qurilish: {
+		photo: 'q02',
+		links: [
+			link('Плитка', 'Koshin', 'Tiles', 'плитка', 'koshin', 'tile'),
+			link('Ламинат', 'Laminat', 'Laminate', 'ламинат', 'laminat', 'laminate'),
+			link('Краска', "Bo'yoq", 'Paint', 'краска', "bo'yoq", 'paint'),
+			link('Обои', 'Oboy', 'Wallpaper', 'обои', 'oboy', 'wallpaper')
+		]
+	},
+	texnika: {
+		photo: 't02',
+		links: [
+			link('Холодильники', 'Muzlatkichlar', 'Refrigerators', 'холодильник', 'muzlatkich', 'refrigerator'),
+			link('Стиральные машины', 'Kir yuvish mashinalari', 'Washing machines', 'стиральная', 'kir yuvish', 'washing machine'),
+			link('Телевизоры', 'Televizorlar', 'TVs', 'телевизор', 'televizor', 'smart tv'),
+			link('Кондиционеры', 'Konditsionerlar', 'Air conditioners', 'кондиционер', 'konditsioner', 'air conditioner')
+		]
+	}
+};
+
+/* Фото плитки; снятого с продажи товара может не быть — тогда первое фото категории */
+export function tilePhoto(category: string, products: Product[]): string | undefined {
+	const own = products.filter((p) => p.cat === category && p.image);
+	return (own.find((p) => p.id === TILES[category]?.photo) ?? own[0])?.image;
+}
+
+/* Кирпич, ламинат, краска продаются листами, мешками и квадратными метрами:
+   цена в комплекте — за одну единицу, об этом надо предупредить */
+const UNIT = /м²|лист|мешок|рулон|\d\s(шт|кг|л|м)(?=[\s,.]|$)/i;
+export const soldByUnit = (p: Product): boolean => p.cat === 'qurilish' && UNIT.test(p.title.ru);

@@ -16,6 +16,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import kits
 import config  # Load local configuration once; never override explicit environment.
 from security import RateLimiter
 
@@ -30,15 +31,6 @@ RATE_LIMIT = 100           # запросов с одного IP (увеличе
 RATE_WINDOW = 600          # за 10 минут
 
 LANG_NAMES = {"ru": "Russian", "uz": "Uzbek (latin script)", "en": "English"}
-
-# Служебные слова запроса: без них "ofis uchun stul" совпадало с
-# "Oshxona uchun xrom jo'mrak" по предлогу и кран попадал в комплект.
-STOPWORDS = {
-    "для", "под", "нужен", "нужна", "нужно", "нужны", "хочу", "мне", "это",
-    "или", "все", "весь", "вся", "чтобы", "надо",
-    "uchun", "kerak", "menga", "bor", "yoki", "hamma", "boshqa",
-    "the", "for", "and", "need", "want", "with", "some", "all",
-}
 
 
 def api_key() -> str:
@@ -754,104 +746,21 @@ def generate_reviews_summary(db, product_id: str, lang: str = "ru") -> dict:
 # ==============================================================================
 
 def generate_bundle(db, query: str, budget: int | None = None, category_id: str | None = None,
-                    lang: str = "ru", unlocked: bool = False) -> dict:
-    """Подбирает оптимальный набор взаимодополняющих товаров из каталога под бюджет пользователя:
+                    lang: str = "ru", unlocked: bool = False, explain: bool = True) -> dict:
+    """Подбирает набор взаимодополняющих товаров под бюджет пользователя (состав — kits.py):
     - bundle_title: название набора
     - items: список товаров с выбранными лучшими ценами
     - total_price: общая стоимость комплекта
     - total_savings: общая экономия комплекта на маркетплейсах
-    - rationale: объяснение ИИ, почему именно этот набор оптимален
+    - rationale: объяснение ИИ, почему именно этот набор оптимален; без explain
+      модель не вызывается, и ответ приходит сразу
     """
     lang_code = lang if lang in ("ru", "uz", "en") else "ru"
     lang_name = LANG_NAMES.get(lang_code, "Russian")
-
-    # Получаем все товары каталога с их минимальными ценами
-    rows = db.execute("SELECT * FROM products").fetchall()
-    offers_rows = db.execute("SELECT product_id, platform_id, price, in_stock FROM offers WHERE in_stock = 1 ORDER BY price").fetchall()
-    
-    product_min_offers: dict[str, dict] = {}
-    product_max_offers: dict[str, int] = {}
-    for o in offers_rows:
-        pid = o["product_id"]
-        if pid not in product_min_offers:
-            product_min_offers[pid] = dict(o)
-        product_max_offers[pid] = max(product_max_offers.get(pid, o["price"]), o["price"])
-
-    catalog_items = []
-    for row in rows:
-        r = dict(row)
-        pid = r["id"]
-        min_off = product_min_offers.get(pid)
-        if not min_off:
-            continue
-        title = r.get(f"title_{lang_code}") or r.get("title_ru") or r.get("title_uz") or ""
-        # запрос может быть на любом языке независимо от языка интерфейса,
-        # поэтому релевантность считаем по названиям на всех языках сразу
-        search_text = " ".join(filter(None, [
-            r.get("title_ru"), r.get("title_uz"), r.get("title_en"),
-            r["brand"], r["category_id"],
-        ])).lower()
-        catalog_items.append({
-            "id": pid,
-            "cat": r["category_id"],
-            "brand": r["brand"],
-            "title": title,
-            "search_text": search_text,
-            "price": min_off["price"],
-            "max_price": product_max_offers.get(pid, min_off["price"]),
-            "image": r["image"],
-            "platform": min_off["platform_id"],
-            "rating": r["rating"],
-        })
-
-    # Фильтруем / ранжируем товары по релевантности запросу
-    q_words = [w.lower() for w in re.findall(r"\w+", query)
-               if len(w) > 2 and w.lower() not in STOPWORDS]
-
-    def score_item(item):
-        score = 0
-        if category_id and item["cat"] == category_id:
-            score += 10
-        for w in q_words:
-            if w in item["search_text"]:
-                score += 5
-        return score
-
-    # берём только товары, реально связанные с запросом: без этого фильтра
-    # в комплект попадал любой дешёвый товар из хвоста списка
-    relevant = [it for it in catalog_items if score_item(it) > 0]
-    scored = sorted(relevant, key=score_item, reverse=True)
-
-    # Одного совпадения на комплект не хватает, поэтому дополняем его товарами
-    # из тех же категорий. Чужие категории сюда не попадают — именно из-за них
-    # к запросу про офисный стул подмешивались смеситель и керамогранит.
-    relevant_cats = {it["cat"] for it in scored}
-    picked_ids = {it["id"] for it in scored}
-    companions = sorted(
-        (it for it in catalog_items
-         if it["cat"] in relevant_cats and it["id"] not in picked_ids),
-        key=lambda it: it["price"],
-    )
-
-    # Подбираем до 4 товаров, не выходя за бюджет
-    picked = []
-    current_sum = 0
-    target_budget = budget if budget and budget > 0 else 15_000_000
-
-    def take(candidates):
-        nonlocal current_sum
-        for item in candidates:
-            if len(picked) >= 4:
-                return
-            if current_sum + item["price"] <= target_budget:
-                picked.append(item)
-                current_sum += item["price"]
-
-    take(scored)
-    # дополняем только уже собранное ядро: иначе на запрос «холодильник»
-    # с малым бюджетом возвращался комплект вообще без холодильника
-    if picked:
-        take(companions)
+    target_budget = budget if budget and budget > 0 else kits.DEFAULT_BUDGET
+    picked = [{**item, "title": item["title"][lang_code] or item["title"]["ru"]}
+              for item in kits.pick_kit(kits.load_items(db), query, budget, category_id)]
+    current_sum = sum(p["price"] for p in picked)
 
     bundle_title = f"Комплект: {query.strip().capitalize()}" if lang_code == "ru" else (
         f"To'plam: {query.strip().capitalize()}" if lang_code == "uz" else f"Bundle: {query.strip().capitalize()}"
@@ -895,7 +804,8 @@ def generate_bundle(db, query: str, budget: int | None = None, category_id: str 
     )
 
     try:
-        rationale = ask([{"role": "system", "content": sys_prompt}, {"role": "user", "content": user_msg}], max_tokens=250)
+        rationale = ask([{"role": "system", "content": sys_prompt}, {"role": "user", "content": user_msg}],
+                        max_tokens=250) if explain else ""
     except Exception:
         if lang_code == "uz":
             rationale = f"Tanlangan {len(picked)} ta mahsulot sizning byudjetingizga to'liq mos keladi va turli marketpleyslardagi eng arzon narxlar asosida jamlandi."

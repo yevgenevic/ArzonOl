@@ -127,18 +127,11 @@
 	letter-spacing: 0;
 }
 
-:root :is(.section__title, .cats__title, .partners__title),
+:root :is(.section__title, .partners__title),
 :root .product-page .product-similar .section__title {
 	font-size: var(--blue-title);
 	font-weight: 700;
 	line-height: 1.12;
-	letter-spacing: var(--blue-tracking);
-}
-
-:root .cat__name {
-	font-size: 36px;
-	font-weight: 700;
-	line-height: 1.1;
 	letter-spacing: var(--blue-tracking);
 }
 
@@ -270,12 +263,6 @@
 }
 
 /* Разделы одного тона: у каждого своя иконка, а не свой цвет */
-:root .cat__icon {
-	background: var(--blue-tile);
-	border-radius: var(--radius-2xl-2);
-}
-
-:root .cat__icon svg,
 :root .catalog-drawer__item-icon svg {
 	color: var(--blue-tile-ink);
 }
@@ -284,7 +271,17 @@
 	background: var(--blue-tile);
 }
 
-:root :is(.cats__grid, .partners) {
+/* «Только в наличии»: место под галочку пустовало, и надпись стояла криво.
+   Теперь там пустая клетка, в которой галочка и появляется */
+:root .filter-pill[aria-pressed='false'] .filter-pill__icon {
+	border-radius: 4px;
+	box-shadow: inset 0 0 0 1.5px var(--color-warm-fog);
+	color: transparent;
+	opacity: 1;
+	transform: none;
+}
+
+:root .partners {
 	border-top-width: 1px;
 	border-color: var(--color-faint-border);
 }
@@ -481,7 +478,7 @@
 	border-color: var(--blue-fill);
 }
 
-:root :is(.pill.is-active, .cat.is-active, .suggest__item.is-active) {
+:root :is(.pill.is-active, .suggest__item.is-active) {
 	box-shadow: inset 0 0 0 1.5px var(--blue-fill);
 }
 
@@ -495,7 +492,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-	:root :is(.topnav__btn, .pill, .cat, .fav, .orbit, .scroller__arrow, .suggest__chip, .catalog-drawer__item, .section__reset,
+	:root :is(.topnav__btn, .pill, .fav, .orbit, .scroller__arrow, .suggest__chip, .catalog-drawer__item, .section__reset,
 		.section__clear:not(.is-armed), .sheet__close, .auth-card__close, .btn-sheet-close-bottom):hover {
 		border-color: var(--blue-fill);
 	}
@@ -949,12 +946,6 @@
 /* ------------------------------------------------------------------
    Ширина экрана
    ------------------------------------------------------------------ */
-
-@media (min-width: 769px) {
-	:root .cat {
-		padding-block: 20px;
-	}
-}
 
 /* Планшет и небольшой ноутбук: в шапке всё в одну строку, и справа срезалась кнопка
    аккаунта. Имя уступает место: остаётся кружок с буквой, имя есть в кабинете */

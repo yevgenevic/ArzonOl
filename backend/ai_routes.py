@@ -47,6 +47,10 @@ def ai_guard(request: Request):
     """Общая защита ИИ-эндпоинтов: без неё ключ OpenRouter жёгся без ограничений."""
     if not ai.is_configured():
         raise HTTPException(503, "AI not configured")
+    rate_guard(request)
+
+
+def rate_guard(request: Request):
     client_ip = request.client.host if request.client else "unknown"
     if ai.rate_limited(client_ip):
         raise HTTPException(429, "Too many requests")
@@ -86,6 +90,7 @@ def ai_reviews_summary(product_id: str, request: Request,
 @router.post("/api/ai/bundle-builder")
 def ai_bundle_builder(body: BundleIn, request: Request, user=Depends(current_user), db=Depends(get_db)):
     """ИИ-сборщик комплектов под задачу и бюджет из каталога."""
-    ai_guard(request)
+    # состав подбирается без модели: она нужна только для пояснения
+    (ai_guard if body.explain else rate_guard)(request)
     return ai.generate_bundle(db, body.query, body.budget, body.category_id, body.lang,
-                              unlocked=user is not None)
+                              unlocked=user is not None, explain=body.explain)

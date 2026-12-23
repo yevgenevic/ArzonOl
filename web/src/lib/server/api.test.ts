@@ -1,6 +1,8 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { apiGet, getCatalogRefs, getProductDetails, getProducts } from './api';
+import { apiGet, getCatalogRefs, getProductDetails, getProducts, getShowcase } from './api';
 import { clearCache } from './cache.ts';
+import { demoGet } from './demo/index.ts';
+import type { Showcase } from '../types.ts';
 
 vi.mock('$app/env/private', () => ({ API_ORIGIN: 'http://api.test' }));
 
@@ -56,4 +58,20 @@ test('product details: a failure leaves the page without the block instead of br
 	clearCache();
 	expect(await getProductDetails('f01', json({}, 500) as typeof fetch)).toBeNull();
 	expect(await getProductDetails('f02', json({ description: {}, specs: null }) as typeof fetch)).toBeNull();
+});
+
+test('the home page lives without the showcase', async () => {
+	const good = { featured: null, more: [], kits: [] };
+	expect(await getShowcase(json(good) as typeof fetch)).toEqual(good);
+	clearCache();
+	expect(await getShowcase(json({}, 500) as typeof fetch)).toBeNull();
+	expect(await getShowcase(json({ more: null }) as typeof fetch)).toBeNull();
+});
+
+test('the demo snapshot has the showcase and every product it names', () => {
+	const ids = new Set((demoGet('/api/products').data as { products: { id: string }[] }).products.map((p) => p.id));
+	const { featured, more, kits } = demoGet('/api/showcase').data as Showcase;
+	const named = [featured!.id, ...more.map((m) => m.id), ...kits.flatMap((k) => k.ids)];
+	expect(named).toHaveLength(16);
+	expect(named.filter((id) => !ids.has(id))).toEqual([]);
 });

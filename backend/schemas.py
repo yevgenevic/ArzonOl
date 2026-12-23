@@ -61,6 +61,7 @@ class BundleIn(BaseModel):
     budget: int | None = Field(default=None, gt=0, le=10**12)
     category_id: str | None = None
     lang: Literal["ru", "uz", "en"] = "ru"
+    explain: bool = True
 
 
 class UserOut(BaseModel):

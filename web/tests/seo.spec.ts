@@ -14,7 +14,7 @@ test('titles are in the server html and follow navigation', async ({ page, reque
 	expect(await (await request.get('/ru/category/mebel')).text()).toContain('<title>Мебель — цены в Узбекистане | ArzonOL</title>');
 	await page.goto('/ru');
 	await expect(page).toHaveTitle('ArzonOL — агрегатор цен на мебель, технику и стройматериалы в Узбекистане');
-	await page.locator('#cats-grid a.cat[data-cat="mebel"]').click();
+	await page.locator('#cats-grid a[data-cat="mebel"]').click();
 	await expect(page).toHaveTitle('Мебель — цены в Узбекистане | ArzonOL');
 	await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'http://localhost:4173/ru/category/mebel');
 });

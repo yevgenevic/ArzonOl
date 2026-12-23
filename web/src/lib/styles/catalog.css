@@ -142,111 +142,6 @@
 }
 
 /* ------------------------------------------------------------------
-   Категории: указатель строками вместо трёх плиток
-   ------------------------------------------------------------------ */
-
-@media (min-width: 769px) {
-	.cats {
-		margin-bottom: calc(var(--spacing-48) * 2);
-	}
-
-	.cats__head {
-		align-items: baseline;
-		margin-bottom: var(--spacing-24);
-	}
-
-	.cats__sub {
-		font-size: var(--text-body);
-	}
-
-	.cats__grid {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 0;
-		border-top: 2px solid var(--cx-ink);
-	}
-
-	.cat {
-		display: grid;
-		grid-template-columns: 64px minmax(0, 1fr) minmax(0, 20rem);
-		align-items: center;
-		column-gap: var(--spacing-32);
-		min-height: 0;
-		padding: var(--spacing-24) var(--spacing-16);
-		background: transparent;
-		border: 0;
-		border-bottom: 1px solid var(--cx-line);
-		border-radius: 0;
-		box-shadow: none;
-		color: var(--cx-ink);
-		text-decoration: none;
-		transition: background-color 160ms var(--cx-ease);
-	}
-
-	.cat__icon {
-		display: grid;
-		place-items: center;
-		width: 64px;
-		height: 64px;
-		border-radius: var(--radius-lg);
-		background: var(--cat);
-	}
-
-	.cat__icon svg {
-		width: 32px;
-		height: 32px;
-		color: var(--cx-surface);
-	}
-
-	.cat__name {
-		margin: 0;
-		font-size: clamp(44px, 4.4vw, 64px);
-		line-height: 0.9;
-		overflow-wrap: break-word;
-		min-width: 0;
-		transition: color 160ms var(--cx-ease);
-	}
-
-	.cat__meta {
-		display: grid;
-		justify-items: end;
-		gap: var(--spacing-4);
-		margin: 0;
-		text-align: right;
-		font-size: var(--text-body);
-	}
-
-	.cat__count {
-		font-weight: 600;
-		color: var(--cx-ink);
-	}
-
-	.cat__hint {
-		color: var(--cx-muted);
-	}
-
-	.cat:active {
-		background: var(--color-canvas-mist);
-	}
-
-	.cat:focus-visible {
-		outline: 2px solid var(--cx-accent);
-		outline-offset: -2px;
-		transition: none;
-	}
-}
-
-@media (min-width: 769px) and (hover: hover) and (pointer: fine) {
-	.cat:hover {
-		background: var(--cx-surface);
-		border-color: var(--cx-line);
-	}
-
-	.cat:hover .cat__name {
-		color: var(--cx-accent);
-	}
-}
-
-/* ------------------------------------------------------------------
    Ленты товаров
    ------------------------------------------------------------------ */
 
@@ -258,8 +153,7 @@
 	margin-left: auto;
 }
 
-.section__title,
-.cat__name {
+.section__title {
 	text-wrap: balance;
 }
 
@@ -436,13 +330,6 @@
 @media (min-width: 769px) {
 	.results .section__head {
 		margin-bottom: var(--spacing-24);
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.cat,
-	.cat__name {
-		transition: none;
 	}
 }
 

@@ -75,3 +75,11 @@ export interface ProductDetails {
 	description: Localized;
 	specs: ProductSpec[];
 }
+
+/* Блоки главной — ответ GET /api/showcase. Сумм в нём нет: over — на сколько
+   процентов магазин дороже самого дешёвого */
+export interface Showcase {
+	featured: { id: string; offers: { platform: string; over: number }[] } | null;
+	more: { id: string; over: number }[];
+	kits: { key: string; budget: number; ids: string[] }[];
+}

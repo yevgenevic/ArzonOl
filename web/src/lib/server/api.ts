@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { API_ORIGIN } from '$app/env/private';
-import type { CatalogRefs, Product, ProductDetails } from '../types.ts';
+import type { CatalogRefs, Product, ProductDetails, Showcase } from '../types.ts';
 import { cached } from './cache.ts';
 import { demoGet } from './demo/index.ts';
 
@@ -57,6 +57,20 @@ export function getProducts(fetchFn: typeof fetch = fetch): Promise<Product[]> {
 		if (!Array.isArray(body?.products)) error(503, 'catalog-unavailable');
 		return body.products as Product[];
 	});
+}
+
+/* Разброс цен и примеры комплектов для главной. Без них главная всё равно нужна:
+   при сбое эти два блока просто не показываются */
+export async function getShowcase(fetchFn: typeof fetch = fetch): Promise<Showcase | null> {
+	try {
+		return await cached('showcase', CATALOG_TTL_MS, async () => {
+			const body = await apiGet<Showcase>('/api/showcase', fetchFn);
+			if (!Array.isArray(body?.more) || !Array.isArray(body?.kits)) error(503, 'catalog-unavailable');
+			return body;
+		});
+	} catch {
+		return null;
+	}
 }
 
 /* Описание и характеристики. Без них страница товара всё равно нужна, поэтому

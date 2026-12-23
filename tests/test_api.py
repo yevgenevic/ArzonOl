@@ -4,6 +4,7 @@ import concurrent.futures
 import http.cookies
 import json
 import os
+import re
 from pathlib import Path
 import socket
 import sqlite3
@@ -460,6 +461,47 @@ class APIRegressionTests(unittest.TestCase):
             self.assertIsNone(item['platform'])
             self.assertIsNone(item['price'])
         self.assertTrue(all(item['platform'] and item['price'] for item in member['items']))
+
+    def kit(self, query, budget=None, **extra):
+        status, body, _ = self.request('/api/ai/bundle-builder', {'query': query, 'budget': budget, 'explain': False, **extra}, cookie=self.member)
+        self.assertEqual(status, 200, body)
+        return [item['id'] for item in body['items']], body
+
+    def test_kit_matches_the_room_and_fits_the_budget(self):
+        kitchen, body = self.kit('Техника для кухни', 15_000_000)
+        self.assertEqual(set(kitchen), {'t07', 't12', 't05', 'q08'})
+        self.assertLessEqual(body['total_price'], 15_000_000)
+        self.assertEqual(body['rationale'], '')
+        for query in ('oshxona texnikasi', 'kitchen appliances'):
+            self.assertEqual(self.kit(query, 15_000_000)[0], kitchen, query)
+        self.assertEqual(set(self.kit('Мебель для спальни', 15_000_000)[0]), {'f02', 'f10', 'f03', 'f06'})
+        # Телевизор — это телевизор, а не тумба под него; диван в гостиной главный
+        self.assertEqual(set(self.kit('Гостиная', 16_000_000)[0]), {'f01', 't04', 'f09', 'f08'})
+        self.assertIn('f01', self.kit('Гостиная под ключ', 12_000_000)[0])
+        self.assertTrue(all(pid.startswith('q') for pid in self.kit('Ремонт спальни', 8_000_000)[0]))
+
+    def test_kit_is_empty_when_the_asked_item_is_missing_or_too_expensive(self):
+        for query, budget in (('холодильник', 5_000_000), ('телефон', 10_000_000), ('космический корабль', None)):
+            ids, body = self.kit(query, budget)
+            self.assertEqual(ids, [], query)
+            self.assertTrue(body['rationale'], query)
+
+    def test_showcase_shows_percents_and_no_closed_price(self):
+        status, body, _ = self.request('/api/showcase')
+        self.assertEqual(status, 200)
+        members = {p['id']: p for p in self.request('/api/products', cookie=self.member)[1]['products']}
+        shown = {o['platform']: o['over'] for o in body['featured']['offers']}
+        offers = [o for o in members[body['featured']['id']]['offers'] if o['inStock']]
+        self.assertEqual(shown, {o['platform']: round((o['price'] / offers[0]['price'] - 1) * 100) for o in offers})
+        self.assertEqual(min(shown.values()), 0)
+        self.assertEqual(len(body['more']), 3)
+        self.assertTrue(all(set(m) == {'id', 'over'} and m['over'] > 0 for m in body['more']))
+        self.assertNotIn(body['featured']['id'], [m['id'] for m in body['more']])
+        # сумм в ответе нет, кроме бюджетов готовых комплектов
+        prices = {str(o['price']) for p in members.values() for o in p['offers']}
+        budgets = {str(k['budget']) for k in body['kits']}
+        self.assertFalse(set(re.findall(r'\d+', json.dumps(body))) & (prices - budgets))
+        self.assertEqual([len(k['ids']) for k in body['kits']], [4, 4, 4])
 
     def test_demo_flag_follows_the_setting(self):
         self.assertTrue(self.request('/api/health')[1]['demo'])

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { homeSections } from '#lib/catalog/home.ts';
 	import { DEFAULT_FILTERS, type ViewFilters } from '#lib/catalog/view.ts';
@@ -7,7 +8,8 @@
 	import Card from './Card.svelte';
 	import Scroller from './Scroller.svelte';
 
-	let { filters = DEFAULT_FILTERS }: { filters?: ViewFilters } = $props();
+	/* between — блок после первой ленты, чтобы три ленты не шли подряд */
+	let { filters = DEFAULT_FILTERS, between }: { filters?: ViewFilters; between?: Snippet } = $props();
 
 	const { t, tr, plural } = useI18n();
 	const catalog = useCatalog();
@@ -32,7 +34,8 @@
 <!-- Ленты по категориям. «Популярные» убраны: в демо-каталоге они повторяли
      ленту стройматериалов, а настоящей популярности пока нет -->
 <div class="sections" id="sections">
-	{#each sections as { category, items } (category.id)}
+	{#each sections as { category, items }, i (category.id)}
 		{@render rail(tr(category.label), `${items.length} ${plural('count', items.length)}`, items)}
+		{#if i === 0}{@render between?.()}{/if}
 	{/each}
 </div>

@@ -355,9 +355,6 @@ footer.footer .footer__inner {
 		margin: 0 0 10px;
 		font-size: 13px;
 	}
-	#cats {
-		display: none;
-	}
 	.hero .categories {
 		display: flex;
 		flex-wrap: nowrap;

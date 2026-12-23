@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import type { Category, Product } from '../types.ts';
 import { DEFAULT_FILTERS } from './view.ts';
-import { CONSTELLATION, PARTNERS, SECTIONS, constellation, homeSections, partnerCount } from './home.ts';
+import { CONSTELLATION, PARTNERS, SECTIONS, TILES, constellation, homeSections, partnerCount, soldByUnit, tilePhoto } from './home.ts';
+import { createSearch } from './search.ts';
 
 const cat = (id: string): Category => ({ id, icon: '#000', glyph: 'g', label: { ru: id, uz: id, en: id }, hint: { ru: '', uz: '', en: '' } });
 const product = (id: string, c: string, minPrice: number | null): Product => ({ id, cat: c, brand: 'B', title: { ru: id, uz: id, en: id }, rating: 0, reviews: 0, sold: 0, image: '', thumbs: [], minPrice, offersCount: 0, availability: [], offers: [], history: [] });
@@ -38,4 +40,30 @@ test('a company sign shows how many products it has, for guests and members', ()
 	expect(partnerCount([guest, member], uzum)).toBe(2);
 	expect(partnerCount([guest, member], artel)).toBe(1);
 	expect(partnerCount([], uzum)).toBe(0);
+});
+
+const demo = JSON.parse(readFileSync('../backend/data/demo_catalog.json', 'utf8')) as { PRODUCTS: Product[]; CATEGORIES: Category[] };
+
+test('every tile line finds its product first, in all three languages', () => {
+	const expected: Record<string, string[]> = { mebel: ['f01', 'f03', 'f02', 'f04'], qurilish: ['q11', 'q04', 'q03', 'q10'], texnika: ['t01', 't02', 't04', 't03'] };
+	const { search } = createSearch(demo.PRODUCTS, demo.CATEGORIES);
+	for (const [category, ids] of Object.entries(expected))
+		for (const lang of ['ru', 'uz', 'en'] as const)
+			TILES[category].links.forEach(({ q }, i) => {
+				const found = search(q[lang], lang).map((p) => p.id);
+				expect(found, `${category} ${lang} ${q[lang]}`).toContain(ids[i]);
+				expect(found.length, `${category} ${lang} ${q[lang]}: ${found}`).toBeLessThanOrEqual(3);
+			});
+});
+
+test('a tile takes its own photo, else the first one of the category', () => {
+	const p = (id: string, image: string) => ({ ...product(id, 'mebel', 1), image });
+	expect(tilePhoto('mebel', [p('a', 'a.jpg'), p('f01', 'sofa.jpg')])).toBe('sofa.jpg');
+	expect(tilePhoto('mebel', [p('a', ''), p('b', 'b.jpg')])).toBe('b.jpg');
+	expect(tilePhoto('texnika', [p('a', 'a.jpg')])).toBeUndefined();
+});
+
+test('building materials sold by unit are told from single items', () => {
+	const byUnit = demo.PRODUCTS.filter(soldByUnit).map((p) => p.id);
+	expect(byUnit).toEqual(['q01', 'q02', 'q03', 'q04', 'q05', 'q06', 'q07', 'q09', 'q10', 'q11', 'q12']);
 });

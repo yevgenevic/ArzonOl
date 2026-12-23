@@ -109,7 +109,7 @@ test('in-app navigation scrolls to the list; a direct visit starts at the top', 
 	await page.goto('/ru/category/mebel');
 	expect(await page.evaluate(() => scrollY)).toBe(0);
 	await page.goto('/ru');
-	await page.locator('#cats-grid a.cat[data-cat="texnika"]').click();
+	await page.locator('#cats-grid a[data-cat="texnika"]').click();
 	await expect(page).toHaveURL(/\/ru\/category\/texnika$/);
 	await expect.poll(async () => (await page.locator('#results').boundingBox())!.y).toBeLessThan(400);
 	expect((await page.locator('#results').boundingBox())!.y).toBeGreaterThanOrEqual(0);

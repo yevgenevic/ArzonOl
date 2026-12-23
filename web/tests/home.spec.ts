@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.ts';
+import { expect, test, type Page } from './fixtures.ts';
 
 const API = 'http://127.0.0.1:8100';
 const digits = (text: string | null) => (text ?? '').replace(/\D/g, '');
@@ -22,8 +22,8 @@ test('home has the old blocks', async ({ page }) => {
 	await expect(page.locator('#constellation .orbit')).toHaveCount(24);
 	await expect(page.locator('#constellation .orbit[aria-hidden="true"]')).toHaveCount(12);
 	await expect(page.locator('#categories a.pill')).toHaveCount(3);
-	await expect(page.locator('#cats-grid a.cat')).toHaveCount(3);
-	await expect(page.locator('#cats-grid a.cat').first()).toHaveAttribute('href', '/ru/category/mebel');
+	await expect(page.locator('#cats-grid a[data-cat]')).toHaveCount(3);
+	await expect(page.locator('#cats-grid a[data-cat]').first()).toHaveAttribute('href', '/ru/category/mebel');
 	await expect(page.locator('#sections > .section')).toHaveCount(3);
 	await expect(page.locator('#sections .card__rank')).toHaveCount(0);
 	await expect(page.locator('#partners-groups .partners__group').first().locator('ul:not([aria-hidden]) .brand-chip')).toHaveCount(8);
@@ -64,3 +64,145 @@ test('scroller arrows move the rail', async ({ page }) => {
 	await expect.poll(() => scroller.locator('.scroller__track').evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
 	await expect(scroller.locator('[data-scroll="-1"]')).toBeEnabled();
 });
+
+/* Новые блоки главной (2026-12-23): разброс цен, плитки категорий, комплект, как это работает */
+type P = { id: string; cat: string; minPrice: number; offers: { platform: string; price: number; inStock: boolean }[] };
+const showcase = async (page: Page) => (await page.request.get(`${API}/api/showcase`)).json();
+
+async function signUp(page: Page) {
+	const response = await page.request.post('/api/auth/register', {
+		data: { email: `home-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`, password: 'test12345', name: 'Тест', lang: 'ru', region: 'tashkent' }
+	});
+	expect(response.status()).toBe(200);
+}
+
+test('home blocks stand in order, the filters are next to the rails', async ({ page }) => {
+	await page.goto('/ru');
+	const order = await page.locator('#price-gap, #cats, #controls-bar, #sections > *, #how, #partners').evaluateAll((els) => els.map((el) => el.id || 'section'));
+	expect(order).toEqual(['price-gap', 'cats', 'controls-bar', 'section', 'kit', 'section', 'section', 'how', 'partners']);
+	await page.goto('/ru/category/mebel');
+	await expect(page.locator('#controls-bar')).toHaveCount(1);
+	await expect(page.locator('#price-gap, #kit, #how')).toHaveCount(0);
+});
+
+test('price gap: a guest sees one price and percents, a member sees every price', async ({ page }) => {
+	const { featured, more } = await showcase(page);
+	const { products } = await (await page.request.get(`${API}/api/products`)).json();
+	const min = products.find((p: P) => p.id === featured.id).minPrice;
+	await page.goto('/ru');
+	const bars = page.locator('.gap__bar');
+	await expect(bars).toHaveCount(featured.offers.length);
+	expect(digits(await bars.first().locator('.gap__base').textContent())).toBe(String(min));
+	for (const [i, offer] of featured.offers.entries()) {
+		if (i === 0) continue;
+		await expect(bars.nth(i).locator('.gap__base')).toHaveText('');
+		await expect(bars.nth(i).locator('.gap__pct')).toContainText(`+${offer.over}%`);
+	}
+	await expect(page.locator('.gap__row')).toHaveCount(more.length);
+	// Красная часть полоски — ровно переплата относительно синей
+	const last = bars.last();
+	const [base, over] = await Promise.all(['.gap__base', '.gap__over'].map(async (s) => (await last.locator(s).boundingBox())!.width));
+	expect(over / base).toBeCloseTo(featured.offers.at(-1).over / 100, 1);
+	await page.locator('#price-gap [data-auth=register]').click();
+	await expect(page.locator('#auth-modal')).toHaveClass(/is-open/);
+
+	await signUp(page);
+	await page.goto('/ru');
+	const open = (await (await page.request.get('/api/products')).json()).products.find((p: P) => p.id === featured.id);
+	await expect(page.locator('#price-gap [data-auth]')).toHaveCount(0);
+	for (const [i, offer] of featured.offers.entries()) {
+		const price = open.offers.find((o: { platform: string }) => o.platform === offer.platform).price;
+		await expect.poll(async () => digits(await bars.nth(i).locator('.gap__base').textContent())).toBe(String(price));
+	}
+	await page.locator('.gap__foot .btn').click();
+	await expect(page.locator('#overlay')).toHaveClass(/is-open/);
+});
+
+test('category tile: the whole tile opens the category, a line opens the search', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.goto('/ru');
+	const tile = page.locator('.tile').nth(2);
+	await expect(tile.locator('.tile__links a')).toHaveCount(4);
+	await tile.getByRole('link', { name: 'Телевизоры' }).click();
+	await expect(page).toHaveURL(/\/ru\/search\?q=/);
+	await expect(page.locator('.card[data-id="t04"]').first()).toBeVisible();
+	await page.goBack();
+	await tile.locator('.tile__photo').scrollIntoViewIfNeeded();
+	const box = (await tile.boundingBox())!;
+	await page.mouse.click(box.x + box.width - 40, box.y + box.height - 40);
+	await expect(page).toHaveURL(/\/ru\/category\/texnika$/);
+});
+
+test('kit: ready examples open at once, own request goes to the server', async ({ page }) => {
+	const { kits } = await showcase(page);
+	const { products } = await (await page.request.get(`${API}/api/products`)).json();
+	const sum = (ids: string[]) => String(ids.reduce((s, id) => s + products.find((p: P) => p.id === id).minPrice, 0));
+	const shown = () => page.locator('[data-kit-item]').evaluateAll((els) => els.map((el) => el.getAttribute('data-kit-item')));
+	let asked = 0;
+	page.on('request', (r) => r.url().includes('/bundle-builder') && asked++);
+	await page.goto('/ru');
+	await expect(page.locator('#kit-query')).toHaveValue('Техника для кухни');
+	expect(await shown()).toEqual(kits[0].ids);
+	expect(digits(await page.locator('#kit-total').textContent())).toBe(sum(kits[0].ids));
+	await page.locator('[data-kit=bedroom]').click();
+	await expect(page.locator('#kit-query')).toHaveValue('Мебель для спальни');
+	expect(await shown()).toEqual(kits[1].ids);
+	expect(asked).toBe(0);
+
+	await page.fill('#kit-query', 'диван');
+	await page.fill('#kit-budget', '12000000');
+	await page.locator('.kit__submit').click();
+	await expect.poll(shown).toContain('f01');
+	expect(asked).toBe(1);
+	expect(Number(digits(await page.locator('#kit-total').textContent()))).toBeLessThanOrEqual(12000000);
+	await expect(page.locator('#kit-budget')).toHaveValue(/^12\s000\s000$/);
+	await expect(page.locator('[data-kit][aria-pressed=true]')).toHaveCount(0);
+
+	// Холодильника за эти деньги нет: честный ответ вместо чужих товаров
+	await page.fill('#kit-query', 'холодильник');
+	await page.fill('#kit-budget', '5000000');
+	await page.locator('.kit__submit').click();
+	await expect(page.locator('.kit__empty')).toContainText('не нашлось');
+	await expect(page.locator('[data-kit-item]')).toHaveCount(0);
+});
+
+for (const width of [1280, 1241, 1130, 1000, 800, 390, 360])
+	for (const lang of ['ru', 'uz', 'en'])
+		test(`new home blocks fit the screen: ${lang} ${width}`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto(`/${lang}`);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+			const cut = await page.locator('.gap__bar *, .gap__info *, .tile__name, .tile__links li, .kit__item *, .kit__sum *, .how *').evaluateAll((els) =>
+				els.filter((el) => !el.matches('.visually-hidden, .gap__shop') && getComputedStyle(el).display !== 'inline' && el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent));
+			expect(cut).toEqual([]);
+			// Обе половины комплекта кончаются на одной линии, рядом стоящие плитки — одной высоты
+			const heights = await page.locator('.tile').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
+			expect(new Set(heights).size).toBe(1);
+			if (width > 768) {
+				const [form, result] = await Promise.all(['.kit__form', '.kit__result'].map(async (s) => (await page.locator(s).boundingBox())!.height));
+				expect(Math.abs(form - result)).toBeLessThanOrEqual(1);
+			}
+		});
+
+for (const theme of ['light', 'dark'] as const)
+	test(`tile photo never covers the lines next to it: ${theme}`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme: theme });
+		for (const lang of ['ru', 'uz', 'en']) {
+			await page.goto(`/${lang}`);
+			await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+			for (const width of [1440, 1280, 1241, 1240, 1121, 1040, 961, 960, 860, 769, 768, 390, 360]) {
+				await page.setViewportSize({ width, height: 900 });
+				const covered = await page.locator('.tile').evaluateAll((tiles) => tiles.flatMap((tile) => {
+					const photo = tile.querySelector('.tile__photo')!.getBoundingClientRect();
+					return [...tile.querySelectorAll('.tile__links li')].filter((line) => {
+						const range = document.createRange();
+						range.selectNodeContents(line);
+						const text = range.getBoundingClientRect();
+						// У снимка прозрачные края, поэтому небольшой заход рамки не считается
+						return text.right > photo.left + 14 && text.bottom > photo.top + 12;
+					}).map((line) => line.textContent);
+				}));
+				expect(covered, `${lang} ${width}`).toEqual([]);
+			}
+		}
+	});

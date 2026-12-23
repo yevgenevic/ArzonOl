@@ -98,7 +98,7 @@ test('tab away closes suggestions', async ({ page }) => {
 
 test('suggestions do not survive going back in history', async ({ page }) => {
 	await page.goto('/ru');
-	await page.locator('#cats-grid a.cat[data-cat="mebel"]').click();
+	await page.locator('#cats-grid a[data-cat="mebel"]').click();
 	await expect(page).toHaveURL(/category\/mebel$/);
 	await page.fill('#q', 'div');
 	await expect(page.locator('#suggest')).toBeVisible();

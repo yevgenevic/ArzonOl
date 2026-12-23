@@ -1,6 +1,7 @@
 """catalog routes for the demo application."""
 import json
 from fastapi import APIRouter, Depends
+import kits
 from config import DEMO
 from db import get_db
 from dependencies import current_user, ensure_product
@@ -112,3 +113,52 @@ def product_details(product_id: str, db=Depends(get_db)):
     if not row:
         return {"description": {"ru": "", "uz": "", "en": ""}, "specs": []}
     return {"description": localized(row, "description"), "specs": json.loads(row["specs"])}
+
+
+# Готовые комплекты главной: запрос, бюджет и ключ подписи на витрине
+KIT_PRESETS = (
+    ("kitchen", "Техника для кухни", 15_000_000),
+    ("bedroom", "Мебель для спальни", 15_000_000),
+    ("living", "Гостиная", 16_000_000),
+)
+
+
+@router.get("/api/showcase")
+def showcase(db=Depends(get_db)):
+    """Блоки главной: где разброс цен больше всего и примеры комплектов.
+
+    Ответ гостевой, сумм в нём нет. По одному товару видно, на сколько процентов
+    каждый магазин дороже самого дешёвого, по остальным — только наибольшая
+    переплата. Так решил владелец: главная должна показывать пользу до входа.
+    """
+    offers: dict[str, list] = {}
+    for r in db.execute("SELECT o.product_id, o.platform_id, o.price, p.category_id FROM offers o "
+                        "JOIN products p ON p.id = o.product_id WHERE o.in_stock = 1 ORDER BY o.price"):
+        offers.setdefault(r["product_id"], []).append(r)
+
+    def over(price: int, own: list) -> int:
+        return round((price / own[0]["price"] - 1) * 100)
+
+    # Не больше двух товаров из раздела, чтобы блок не состоял из одной мебели
+    top, taken = [], {}
+    for pid, own in sorted(offers.items(), key=lambda kv: (-over(kv[1][-1]["price"], kv[1]), kv[0])):
+        cat = own[0]["category_id"]
+        if len(own) < 3 or over(own[-1]["price"], own) <= 0 or taken.get(cat, 0) == 2:
+            continue
+        taken[cat] = taken.get(cat, 0) + 1
+        top.append((pid, own))
+        if len(top) == 4:
+            break
+
+    # Крупно — тот, где переплата в деньгах заметнее
+    main = max(top, key=lambda it: it[1][-1]["price"] - it[1][0]["price"], default=None)
+    items = kits.load_items(db)
+    return {
+        "featured": main and {
+            "id": main[0],
+            "offers": [{"platform": o["platform_id"], "over": over(o["price"], main[1])} for o in main[1]],
+        },
+        "more": [{"id": pid, "over": over(own[-1]["price"], own)} for pid, own in top if not main or pid != main[0]],
+        "kits": [{"key": key, "budget": budget, "ids": [it["id"] for it in kits.pick_kit(items, query, budget)]}
+                 for key, query, budget in KIT_PRESETS],
+    }
