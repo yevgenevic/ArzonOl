@@ -1,10 +1,13 @@
 import { sveltekit } from '@sveltejs/kit/vite';
-import adapter from '@sveltejs/adapter-node';
+import adapterNode from '@sveltejs/adapter-node';
+import adapterVercel from '@sveltejs/adapter-vercel';
 import { defineConfig } from 'vitest/config';
 
+// На Vercel собираем под его платформу, в остальных случаях — обычный node-сервер
+const adapter = process.env.VERCEL ? adapterVercel : adapterNode;
 const api = process.env.API_ORIGIN ?? 'http://127.0.0.1:8000';
 // Host не подменяем: FastAPI сверяет Origin с адресом, по которому пришёл запрос
-const proxy = Object.fromEntries(
+const proxy = api === 'demo' ? {} : Object.fromEntries(
 	['/api', '/assets', '/admin', '/favicon.ico'].map((path) => [path, { target: api, changeOrigin: false }])
 );
 

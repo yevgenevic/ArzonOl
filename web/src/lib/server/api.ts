@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { API_ORIGIN } from '$app/env/private';
 import type { CatalogRefs, Product, ProductDetails } from '../types.ts';
 import { cached } from './cache.ts';
+import { demoGet } from './demo/index.ts';
 
 /* Сервер SvelteKit ходит в FastAPI только за гостевыми данными: метод GET,
    без cookie. Страница с сервера всегда гостевая; всё, что открывается после
@@ -30,7 +31,8 @@ async function request(url: string, fetchFn: typeof fetch): Promise<Outcome> {
 }
 
 export async function apiGet<T>(path: string, fetchFn: typeof fetch = fetch): Promise<T> {
-	const outcome = await request(API_ORIGIN + path, fetchFn);
+	// API_ORIGIN=demo: бэкенда нет, каталог берётся из снимка внутри приложения
+	const outcome = API_ORIGIN === 'demo' ? demoGet(path) : await request(API_ORIGIN + path, fetchFn);
 	if (outcome?.status === 404) error(404, 'not-found');
 	if (!outcome || outcome.status < 200 || outcome.status > 299) error(503, 'catalog-unavailable');
 	return outcome.data as T;
