@@ -24,6 +24,8 @@ export interface Region {
 
 export interface CatalogRefs {
 	demo: boolean;
+	/* Демо без сервера (Vercel): почты и пароля нет, данные лежат в браузере */
+	standalone?: boolean;
 	categories: Category[];
 	platforms: Platform[];
 	regions: Region[];

@@ -518,6 +518,16 @@ class APIRegressionTests(unittest.TestCase):
         self.assertIn(429,statuses)
 
 
+class DemoSnapshotTests(unittest.TestCase):
+    def test_snapshot_for_the_serverless_demo_is_fresh(self):
+        """Каталог или подбор изменились — снимок пора переписать: python3 backend/demo_snapshot.py"""
+        code = "import json, sys; from demo_snapshot import snapshot, path_of; " \
+               "print('::' + json.dumps([n for n, text in snapshot().items() if path_of(n).read_text(encoding='utf-8') != text]))"
+        done = subprocess.run([sys.executable, '-c', code], cwd=ROOT/'backend', capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(json.loads(done.stdout.split('::')[-1]), [])
+
+
 if __name__ == '__main__': unittest.main()
 
 

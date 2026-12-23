@@ -33,8 +33,8 @@ test('guest advice names no price and no shop', async () => {
 test('member advice names the best shop, savings and delivery', async () => {
 	const reply = assistantReply('Samsung narx', await ctx([member(tv)]));
 	expect(reply).toContain('лучшее предложение — Uzum');
-	expect(reply).toContain('экономия');
-	expect(reply).toContain('доставка: 2');
+	expect(reply).toContain('Экономия');
+	expect(reply).toContain('Доставка: 2');
 });
 
 test('off-topic, bonus and review questions get the old canned answers', async () => {
@@ -49,4 +49,23 @@ test('prompts come from the dictionary', async () => {
 	const { i18n } = await ctx([]);
 	expect(prompts(i18n, false).map((p) => p.label)).toEqual(['Максимальная выгода', 'Больше отзывов', 'Сравнить', 'Доставка']);
 	expect(prompts(i18n, true)).toHaveLength(3);
+});
+
+test('every ready-made question gets a real answer in every language', async () => {
+	for (const lang of ['ru', 'uz', 'en'] as const) {
+		const i18n = createTranslator(lang, await loadDict(lang));
+		const c = { products: [sofa, member(tv)], platforms, regionOffset: 0, i18n };
+		for (const { text } of prompts(i18n, false)) {
+			const reply = assistantReply(text, c);
+			expect([i18n.t('aiChat.scope'), i18n.t('aiChat.askProduct')], `${lang}: ${text}`).not.toContain(reply);
+		}
+		expect(assistantReply(prompts(i18n, false)[3].text, c)).toContain('Olcha');
+		expect(assistantReply(prompts(i18n, false)[3].text, { ...c, products: [sofa] })).toBe(i18n.t('aiChat.signIn'));
+	}
+});
+
+test('linking words of a title are not an answer', () => {
+	const stand = guest('s1', 'ModernLine', 'Тумба под телевизор', 5);
+	expect(assistantProduct('подскажи что-нибудь', [stand])).toBeNull();
+	expect(assistantProduct('нужны телевизоры', [sofa, tv])?.id).toBe('t1');
 });

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { ApiError } from '#lib/api.ts';
+	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import { createOverlay } from '#lib/overlay.svelte.ts';
 	import { dialogs, type AuthMode } from '#lib/state/dialogs.svelte.ts';
@@ -11,6 +12,8 @@
 	/* Окно входа и регистрации — #auth-modal и setAuthMode/submitAuth старой витрины */
 	const i18n = useI18n();
 	const { t } = i18n;
+	/* Демо без сервера: регистрироваться негде, поэтому вместо формы одна кнопка */
+	const demo = Boolean(useCatalog().refs.standalone);
 	const overlay = createOverlay({ lockScroll: true, onEscape: () => dialogs.closeAuth() });
 
 	let node = $state<HTMLElement>();
@@ -71,9 +74,9 @@
 		const payload: Record<string, string> = { email: email.trim(), password, lang: i18n.lang, region: region.id };
 		if (isReg) payload.name = name.trim();
 		try {
-			await session.auth(mode, payload);
+			await session.auth(demo ? 'login' : mode, demo ? { lang: i18n.lang, region: region.id } : payload);
 			dialogs.closeAuth();
-			toast(t(isReg ? 'auth.registered' : 'auth.loggedIn'));
+			toast(t(isReg && !demo ? 'auth.registered' : 'auth.loggedIn'));
 		} catch (ex) {
 			error = t(ex instanceof ApiError ? ex.key : 'error.generic');
 		} finally {
@@ -94,10 +97,23 @@
 				<img src="/logo-blue.png" alt="ArzonOL" class="auth-card__logo-img" />
 				<span class="auth-card__brand-name">Arzon<span class="brand-green">OL</span></span>
 			</div>
-			<h2 class="auth-card__title" id="auth-title">{t(isReg ? 'auth.registerTitle' : 'auth.loginTitle')}</h2>
-			<p class="auth-card__subtitle" id="auth-subtitle">{t(isReg ? 'auth.registerSub' : 'auth.loginSub')}</p>
+			<h2 class="auth-card__title" id="auth-title">{t(demo ? 'auth.demoTitle' : isReg ? 'auth.registerTitle' : 'auth.loginTitle')}</h2>
+			<p class="auth-card__subtitle" id="auth-subtitle">{t(demo ? 'auth.demoSub' : isReg ? 'auth.registerSub' : 'auth.loginSub')}</p>
 		</div>
 
+		{#if demo}
+			<form class="auth-card__form" id="auth-form" aria-busy={busy} onsubmit={submit}>
+				<div class="auth-card__error" id="auth-error" hidden={!error} role="alert">{error}</div>
+				<button class={['auth-card__submit', busy && 'is-busy']} type="submit" id="auth-submit" disabled={busy}>
+					<span id="auth-submit-label">{t(busy ? 'auth.busyLogin' : 'auth.demoEnter')}</span>
+					<svg class="auth-card__submit-arrow" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+				</button>
+				<div class="auth-card__security">
+					<svg aria-hidden="true"><use href="#i-shield" /></svg>
+					<span>{t('auth.demoNote')}</span>
+				</div>
+			</form>
+		{:else}
 		<!-- Плашка активной вкладки (.auth-tabs::before) едет к выбранной -->
 		<div class="auth-tabs" role="tablist" data-mode={mode} aria-label={t('auth.modeAria')} tabindex="-1" onkeydown={tabKeys}>
 			<button class={['auth-tab', !isReg && 'is-active']} type="button" role="tab" id="tab-auth-login" data-auth="login" aria-selected={!isReg} aria-controls="auth-form" tabindex={isReg ? -1 : 0} onclick={() => switchTo('login')}>{t('auth.login')}</button>
@@ -157,5 +173,6 @@
 				<span>{t('auth.secureNote')}</span>
 			</div>
 		</form>
+		{/if}
 	</div>
 </div>

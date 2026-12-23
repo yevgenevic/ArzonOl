@@ -20,6 +20,13 @@ export default defineConfig({
 			env: { PORT: '4174', HOST: '127.0.0.1', API_ORIGIN: 'http://127.0.0.1:9' },
 			url: 'http://127.0.0.1:4174/robots.txt',
 			reuseExistingServer: false
+		},
+		// Демо без сервера, как на Vercel: для tests/demo.spec.ts
+		{
+			command: 'node build',
+			env: { PORT: '4175', HOST: '127.0.0.1', ORIGIN: 'http://localhost:4175', API_ORIGIN: 'demo' },
+			url: 'http://127.0.0.1:4175/robots.txt',
+			reuseExistingServer: false
 		}
 	]
 });

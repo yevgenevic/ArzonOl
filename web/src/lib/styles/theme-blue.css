@@ -1070,3 +1070,13 @@
 		color: var(--dock-fg);
 	}
 }
+
+/* Длинная подпись не сжимает значок щита */
+:root .auth-card__security svg {
+	flex: none;
+}
+
+/* Длинный разговор сжимал ряд подсказок, и кнопки обрезались снизу */
+:root :is(.ai-assistant__prompts, .ai-assistant__bundle) {
+	flex: none;
+}

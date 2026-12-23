@@ -276,3 +276,16 @@
 		transition: none;
 	}
 }
+
+/* flex: 1 от .btn--primary сплющивал «Сохранить» в колонке формы */
+#cabinet .cab-form .btn {
+	flex: none;
+}
+
+#cabinet .cab-demo-note {
+	max-width: 44ch;
+	margin: 0;
+	color: var(--color-muted-gray);
+	font-size: 15px;
+	line-height: 1.5;
+}

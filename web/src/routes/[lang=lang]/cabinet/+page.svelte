@@ -331,6 +331,12 @@
 						<button class="btn btn--primary" type="submit">{t('cabinet.save')}</button>
 					</form>
 
+					{#if catalog.refs.standalone}
+						<div class="cab-form cab-card" id="demo-card">
+							<h3 class="cab-sub">{t('cabinet.demoTitle')}</h3>
+							<p class="cab-demo-note">{t('auth.demoNote')}</p>
+						</div>
+					{:else}
 					<form class="cab-form cab-card" id="password-form" onsubmit={changePassword}>
 						<h3 class="cab-sub">{t('cabinet.changePassword')}</h3>
 						<div class="form-row">
@@ -344,6 +350,7 @@
 						<p class={['cab-msg', passwordMsg?.ok && 'is-ok', passwordMsg && !passwordMsg.ok && 'is-error']} id="password-msg" hidden={!passwordMsg}>{passwordMsg?.text}</p>
 						<button class="btn btn--ghost" type="submit">{t('cabinet.save')}</button>
 					</form>
+					{/if}
 				</div>
 			</div>
 		</section>

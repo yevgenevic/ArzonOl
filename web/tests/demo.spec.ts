@@ -1,0 +1,115 @@
+import { expect, test, type Page } from './fixtures.ts';
+
+/* Демо без сервера (Vercel): та же сборка с API_ORIGIN=demo на порту 4175.
+   Всё, что показывают по ссылке, должно работать без FastAPI */
+test.use({ baseURL: 'http://localhost:4175' });
+
+const digits = (text: string | null) => (text ?? '').replace(/\D/g, '');
+
+/* Ни один запрос к /api не должен отвечать ошибкой */
+function watchApi(page: Page): string[] {
+	const failed: string[] = [];
+	page.on('response', (r) => new URL(r.url()).pathname.startsWith('/api/') && r.status() >= 400 && failed.push(`${r.status()} ${r.url()}`));
+	page.on('pageerror', (e) => failed.push(e.message));
+	return failed;
+}
+
+async function enter(page: Page) {
+	await page.locator('#price-gap [data-auth=register]').click();
+	await expect(page.locator('#auth-modal')).toHaveClass(/is-open/);
+	await page.locator('#auth-submit').click();
+	await expect(page.locator('#auth-modal')).not.toHaveClass(/is-open/);
+}
+
+for (const [lang, title, button] of [['ru', 'Вход в демо', 'Войти в демо'], ['uz', 'Demoga kirish', 'Demoga kirish'], ['en', 'Demo sign-in', 'Enter the demo']])
+	test(`one button opens every price: ${lang}`, async ({ page }) => {
+		const failed = watchApi(page);
+		await page.goto(`/${lang}`);
+		await expect(page.locator('.gap__bar').nth(1).locator('.gap__base')).toHaveText('');
+		await page.locator('#price-gap [data-auth=register]').click();
+		await expect(page.locator('#auth-title')).toHaveText(title);
+		await expect(page.locator('#auth-submit-label')).toHaveText(button);
+		await expect(page.locator('#auth-modal input')).toHaveCount(0);
+		await page.locator('#auth-submit').click();
+		for (const i of [0, 1, 2, 3]) await expect.poll(async () => digits(await page.locator('.gap__base').nth(i).textContent()).length).toBeGreaterThan(5);
+		await page.reload();
+		await expect.poll(async () => digits(await page.locator('.gap__base').nth(3).textContent()).length).toBeGreaterThan(5);
+		expect(failed).toEqual([]);
+	});
+
+test('a guest gets no closed price in the page', async ({ page }) => {
+	const html = await (await page.request.get('/ru')).text();
+	const { products } = await (await page.request.get('/api/products')).json();
+	expect(products.every((p: { offers: unknown[]; history: unknown[] }) => !p.offers.length && !p.history.length)).toBe(true);
+	// Вторая цена матраса из витрины «Один товар, разные цены»
+	expect(html.replace(/\s/g, '')).not.toContain('3450000');
+});
+
+test('product window: offers, chart, analysis and the shop link', async ({ page }) => {
+	const failed = watchApi(page);
+	await page.goto('/ru');
+	await enter(page);
+	await page.locator('.gap__foot .btn').click();
+	await expect(page.locator('#overlay')).toHaveClass(/is-open/);
+	await expect(page.locator('#overlay .offer-row')).toHaveCount(4);
+	await page.locator('#sheet-ai-toggle').click();
+	await expect(page.locator('#sheet-ai-panel')).toContainText('Рейтинг каталога');
+	const href = await page.locator('#overlay a[href*="/api/go/"]').first().getAttribute('href');
+	const go = await page.request.get(href!, { maxRedirects: 0 });
+	expect(go.status()).toBe(302);
+	expect(go.headers().location).toMatch(/^https:\/\/.+utm_source=arzonol/);
+	expect(failed).toEqual([]);
+});
+
+test('tracking, compare and the cabinet work and survive a reload', async ({ page }) => {
+	const failed = watchApi(page);
+	await page.goto('/ru');
+	await enter(page);
+	const hearts = page.locator('#sections .card .fav');
+	// Два нажатия подряд: ни одно не теряется
+	await hearts.nth(0).click();
+	await hearts.nth(1).click();
+	await page.goto('/ru/category/mebel');
+	await page.reload();
+	await expect(page.locator('.fav[aria-pressed=true]')).toHaveCount(2);
+	await page.goto('/ru/cabinet');
+	await expect(page.locator('#cabinet-count')).toHaveText('2');
+	await expect(page.locator('#cabinet-name')).toHaveText('Гость демо');
+	await page.locator('#tab-settings').click();
+	await expect(page.locator('#password-form')).toHaveCount(0);
+	await page.fill('#prof-name', 'Инвестор');
+	await page.locator('#profile-form button[type=submit]').click();
+	await expect(page.locator('#cabinet-name')).toHaveText('Инвестор');
+	await expect(page.locator('#demo-card')).toContainText('стираются после выхода');
+	expect((await page.locator('#profile-form button[type=submit]').boundingBox())!.height).toBeGreaterThanOrEqual(40);
+	await page.locator('#cab-logout-btn').click();
+	await expect(page).toHaveURL(/\/ru$/);
+	await expect(page.locator('#price-gap [data-auth]')).toBeVisible();
+	expect(await page.context().cookies('http://localhost:4175/api')).toEqual([]);
+	expect(failed).toEqual([]);
+});
+
+test('own kit and the assistant answer without a server', async ({ page }) => {
+	const failed = watchApi(page);
+	await page.goto('/ru');
+	await page.fill('#kit-query', 'диван');
+	await page.fill('#kit-budget', '12000000');
+	await page.locator('.kit__submit').click();
+	await expect(page.locator('[data-kit-item=f01]')).toBeVisible();
+	await page.fill('#kit-query', 'космический корабль');
+	await page.locator('.kit__submit').click();
+	await expect(page.locator('.kit__empty')).toContainText('не нашлось');
+	await enter(page);
+	await page.locator('.ai-fab').click();
+	const panel = page.locator('#ai-assistant');
+	for (const [question, answer] of [['Подбери технику для кухни до 15 млн', /Духовой шкаф/], ['Где дешевле матрас?', /Uzum Market/], ['Какой маркетплейс доставляет быстрее?', /Быстрее всех/], ['Какая погода?', /только о каталоге/]] as const) {
+		await panel.locator('input').fill(question);
+		await panel.locator('input').press('Enter');
+		await expect(panel).toContainText(answer);
+	}
+	await expect(panel).not.toContainText('AI-сервер не ответил');
+	// Длинный разговор не обрезает кнопки-подсказки
+	const chips = page.locator('#ai-assistant-prompts');
+	expect(await chips.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
+	expect(failed).toEqual([]);
+});

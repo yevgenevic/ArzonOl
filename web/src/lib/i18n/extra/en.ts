@@ -95,5 +95,11 @@ export default {
 	"how.buy.title": "Buy where it is cheaper",
 	"how.buy.text": "The button opens the product in the shop, where you pay and arrange delivery",
 	"how.track.title": "Not in a hurry?",
-	"how.track.text": "Tap the bell on a product and set your price. When it drops that low, you will see it on the site"
+	"how.track.text": "Tap the bell on a product and set your price. When it drops that low, you will see it on the site",
+	"auth.demoTitle": "Demo sign-in",
+	"auth.demoSub": "No email or password needed. Signing in opens every shop's price, tracking and comparison.",
+	"auth.demoEnter": "Enter the demo",
+	"auth.demoNote": "Tracking, comparison and history are kept in this browser and erased when you sign out.",
+	"cabinet.demoTitle": "Demo access",
+	"aiChat.fastest": "{shop} delivers fastest: {n} days on average across {count} products in stock."
 } satisfies Dict;

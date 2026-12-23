@@ -95,5 +95,11 @@ export default {
 	"how.buy.title": "Arzonroq joydan xarid qiling",
 	"how.buy.text": "Tugma to'g'ridan-to'g'ri do'kondagi tovarga olib boradi, to'lov va yetkazib berish o'sha yerda",
 	"how.track.title": "Xaridga shoshilmayapsizmi?",
-	"how.track.text": "Tovardagi qo'ng'iroqchani bosing va o'z narxingizni yozing. Tovar shu narxgacha arzonlashsa, buni saytda ko'rasiz"
+	"how.track.text": "Tovardagi qo'ng'iroqchani bosing va o'z narxingizni yozing. Tovar shu narxgacha arzonlashsa, buni saytda ko'rasiz",
+	"auth.demoTitle": "Demoga kirish",
+	"auth.demoSub": "Pochta va parol kerak emas. Kirgandan so'ng barcha do'konlar narxi, kuzatuv va taqqoslash ochiladi.",
+	"auth.demoEnter": "Demoga kirish",
+	"auth.demoNote": "Kuzatuv, taqqoslash va tarix shu brauzerda saqlanadi va chiqqandan so'ng o'chiriladi.",
+	"cabinet.demoTitle": "Demo kirish",
+	"aiChat.fastest": "Eng tez yetkazadigan do'kon: {shop}, mavjud tovarlar bo'yicha o'rtacha {n} kun ({count} ta tovar)."
 } satisfies Dict;
