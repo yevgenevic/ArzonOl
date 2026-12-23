@@ -65,6 +65,27 @@ test('member sees full tags; logout leaves no prices behind', async ({ page }) =
 	await expect(member.locator('.tag__shop').first()).toHaveAttribute('title', (await member.locator('.tag__legend b').textContent()) ?? '');
 	await expect(card(page, 'f01').locator('.tag__legend b')).not.toBeEmpty();
 	await expect(page.locator('#sort-select option[value=savingsDesc]')).toBeEnabled();
+	// Плашки цены в ряду одной высоты и на одной линии, какой бы длины ни были подписи
+	const uneven = await page.locator('.scroller__track').evaluateAll((tracks) =>
+		tracks.map((track) => {
+			const boxes = [...track.querySelectorAll('.tag')].map((tag) => tag.getBoundingClientRect());
+			const spread = (values: number[]) => Math.max(...values) - Math.min(...values);
+			return Math.round(spread(boxes.map((b) => b.top)) + spread(boxes.map((b) => b.bottom)));
+		})
+	);
+	expect(uneven.length).toBeGreaterThan(0);
+	expect(uneven.every((px) => px === 0), uneven.join()).toBe(true);
+	// В окне товара левая колонка кончается там же, где кнопки справа: без пустого места
+	await card(page, 'f01').locator('.card__open').click();
+	await expect(page.locator('#sheet-chart')).toBeVisible();
+	await expect
+		.poll(() =>
+			page.evaluate(() => {
+				const bottom = (s: string) => document.querySelector(s)!.getBoundingClientRect().bottom;
+				return Math.round(Math.abs(bottom('#sheet-chart-box') - bottom('#sheet .sheet__actions')));
+			})
+		)
+		.toBeLessThanOrEqual(1);
 	await page.goto('/ru/cabinet');
 	await page.locator('#cab-logout-btn').click();
 	await expect(page).toHaveURL(/\/ru$/);

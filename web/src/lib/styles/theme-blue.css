@@ -560,17 +560,306 @@
 
 /* В окне товара колонка узкая: без стрелки в кнопке название магазина
    не рвётся посреди слова рядом с ценой в десятки миллионов */
-@container offers (min-width: 441px) and (max-width: 500px) {
-	:root .offer-row {
-		column-gap: 8px;
-	}
-
+@container offers (min-width: 441px) and (max-width: 520px) {
 	:root .offer-row__btn svg {
 		display: none;
 	}
 
 	:root .offer-row__price {
 		font-size: 17px;
+	}
+}
+
+/* ------------------------------------------------------------------
+   Ровные ряды карточек
+   ------------------------------------------------------------------ */
+
+/* Карточка занимает всю высоту ряда, плашка цены забирает остаток:
+   у соседей плашки начинаются и кончаются на одной линии */
+:root .card {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+:root .card__open {
+	display: flex;
+	flex-direction: column;
+}
+
+:root .card .tag {
+	flex: 1 0 auto;
+}
+
+:root .card .tag--locked {
+	display: grid;
+	align-content: center;
+}
+
+/* Фото, название и плашка соседей лежат в общих строках: если в ряду нет названий
+   в две строки, место под вторую строку не пустует */
+@supports (grid-template-rows: subgrid) {
+	:root .scroller__track {
+		grid-template-rows: repeat(3, auto);
+		row-gap: 0;
+	}
+
+	:root :is(.grid, .scroller__track) > .card,
+	:root :is(.grid, .scroller__track) > .card > .card__open {
+		display: grid;
+		grid-row: span 3;
+		grid-template-rows: subgrid;
+		row-gap: 0;
+	}
+
+	:root :is(.grid, .scroller__track) > .card .card__title {
+		min-height: 0;
+	}
+}
+
+/* Где дешевле и какая разница — всегда двумя строками. Раньше разница вставала
+   то рядом с магазином, то под ним, и плашки были разной высоты */
+:root .tag__legend {
+	flex-direction: column;
+}
+
+/* В узкой карточке магазин у всех уходит на свою строку, а не у кого как */
+@container (max-width: 215px) {
+	:root .tag--member .tag__legend b {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+}
+
+/* ------------------------------------------------------------------
+   Окно и страница товара без пустых мест
+   ------------------------------------------------------------------ */
+
+/* Гость: высоту блока задаёт приглашение войти, заглушки под ним её не растягивают */
+:root .sheet__offers-table.is-locked {
+	height: 0;
+	min-height: 100%;
+	overflow: hidden;
+}
+
+:root .offers-gate__card {
+	max-width: 420px;
+}
+
+@media (min-width: 769px) {
+	/* Предложения: строки одной высоты, цены и кнопки стоят столбцами */
+	@container offers (min-width: 441px) {
+		:root .sheet__offers-table:not(:has(.offers-empty)) {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto auto auto;
+			grid-auto-rows: 1fr;
+			column-gap: 16px;
+		}
+
+		:root .offer-row {
+			grid-column: 1 / -1;
+			grid-template-columns: subgrid;
+		}
+	}
+
+	@container offers (min-width: 441px) and (max-width: 520px) {
+		:root .sheet__offers-table:not(:has(.offers-empty)) {
+			column-gap: 10px;
+		}
+	}
+
+	/* Фото, цены и график лежат в одной сетке. Фото подстраивается под высоту
+	   колонки с ценами, поэтому низ миниатюр и низ кнопок всегда на одной линии */
+	:root .sheet {
+		--side: 24px;
+		--mid: 12px;
+		--top: 24px;
+		/* min-content: в окне ниже своего содержимого 1fr сжался бы, и цены легли бы на график */
+		grid-template-rows: minmax(min-content, 1fr) repeat(4, auto);
+	}
+
+	:root #overlay .sheet {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.36fr);
+	}
+
+	:root .product-page .sheet {
+		--side: 0px;
+		--mid: 0px;
+		--top: 0px;
+	}
+
+	:root .sheet .sheet__media {
+		display: contents;
+	}
+
+	:root .sheet .sheet__photo {
+		position: relative;
+		grid-area: 1 / 1;
+		width: auto;
+		min-height: 300px;
+		margin: var(--top) var(--mid) 0 var(--side);
+		aspect-ratio: auto;
+	}
+
+	:root .product-page .sheet .sheet__photo {
+		min-height: 340px;
+	}
+
+	:root .sheet .sheet__photo > img {
+		position: absolute;
+		inset: 0;
+		object-fit: contain;
+	}
+
+	/* Миниатюры делят ширину фото поровну */
+	:root .sheet .sheet__thumbs {
+		display: grid;
+		grid-area: 2 / 1;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
+		gap: 8px;
+		margin: 10px var(--mid) 24px var(--side);
+	}
+
+	:root .sheet .sheet__thumb {
+		width: auto;
+		height: 72px;
+		background: var(--blue-plate);
+		isolation: isolate;
+	}
+
+	:root .sheet .sheet__thumb img {
+		object-fit: contain;
+		background: transparent;
+		mix-blend-mode: multiply;
+		filter: brightness(1.07);
+	}
+
+	:root .sheet .sheet__body {
+		grid-area: 1 / 2 / 3 / 3;
+		padding: var(--top) var(--side) 24px var(--mid);
+	}
+
+	/* Если предложений мало, остаток высоты берёт плашка цены, а не пустота */
+	:root .sheet .sheet__price-panel {
+		flex-grow: 1;
+		align-content: center;
+	}
+
+	:root .sheet .sheet__chart-box {
+		grid-area: 3 / 1 / 4 / 3;
+		margin: 0 var(--side) 16px;
+	}
+
+	:root .sheet .sheet__ai-section {
+		grid-row: 4;
+		padding: 0 var(--side) 24px;
+	}
+
+	:root .sheet .sheet__footer {
+		grid-row: 5;
+	}
+}
+
+@media (min-width: 981px) {
+	/* От четырёх предложений колонка с ценами высокая: график встаёт под фото */
+	:root #overlay .sheet:has(.sheet__offers-table:not(.is-locked) > .offer-row:nth-child(4)) .sheet__body {
+		grid-row: 1 / 4;
+	}
+
+	:root #overlay .sheet:has(.sheet__offers-table:not(.is-locked) > .offer-row:nth-child(4)) .sheet__thumbs {
+		margin-bottom: 12px;
+	}
+
+	:root #overlay .sheet:has(.sheet__offers-table:not(.is-locked) > .offer-row:nth-child(4)) .sheet__chart-box {
+		grid-column: 1;
+		margin: 0 var(--mid) 24px var(--side);
+	}
+}
+
+/* Страница товара на небольшом ноутбуке: предложениям — колонка шире, иначе названия
+   магазинов рвались посреди слова. Описание под ними делится так же */
+@media (min-width: 981px) and (max-width: 1100px) {
+	:root .product-page :is(.sheet, .product-about) {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.36fr);
+		column-gap: 24px;
+	}
+}
+
+/* Планшет: рядом с фото — название, цена и кнопки, а предложения и график
+   ниже во всю ширину. В узкой колонке предложения вытягивались вдвое выше фото */
+@media (min-width: 769px) and (max-width: 980px) {
+	:root .sheet {
+		grid-template-rows: auto minmax(min-content, 1fr) repeat(5, auto);
+	}
+
+	:root #overlay .sheet {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	}
+
+	:root .sheet .sheet__body {
+		display: contents;
+	}
+
+	:root .sheet .sheet__photo {
+		grid-area: 1 / 1 / 3 / 2;
+	}
+
+	:root .sheet .sheet__thumbs {
+		grid-area: 3 / 1;
+	}
+
+	:root .sheet .sheet__thumb {
+		height: 100%;
+		min-height: 72px;
+	}
+
+	/* Кнопка магазина — во всю ширину, иначе цена в ней обрезается */
+	:root .sheet .sheet__actions.has-buy {
+		flex-wrap: wrap;
+	}
+
+	:root .sheet .sheet__actions.has-buy .sheet__buy {
+		flex-basis: 100%;
+	}
+
+	:root .sheet .sheet__actions.has-buy .btn--ghost {
+		flex: 1 1 0;
+		width: auto;
+	}
+
+	:root .sheet .sheet__header {
+		grid-area: 1 / 2;
+		margin: var(--top) var(--side) 12px var(--mid);
+	}
+
+	:root .sheet .sheet__price-panel {
+		grid-area: 2 / 2;
+		margin: 0 var(--side) 0 var(--mid);
+	}
+
+	:root .sheet .sheet__actions {
+		grid-area: 3 / 2;
+		align-self: end;
+		margin: 0 var(--side) 24px var(--mid);
+	}
+
+	:root .sheet .sheet__offers-section {
+		grid-area: 4 / 1 / 5 / 3;
+		margin: 0 var(--side) 16px;
+	}
+
+	:root .sheet .sheet__chart-box {
+		grid-area: 5 / 1 / 6 / 3;
+	}
+
+	:root .sheet .sheet__ai-section {
+		grid-row: 6;
+	}
+
+	:root .sheet .sheet__footer {
+		grid-row: 7;
 	}
 }
 
@@ -664,6 +953,37 @@
 @media (min-width: 769px) {
 	:root .cat {
 		padding-block: 20px;
+	}
+}
+
+/* Планшет и небольшой ноутбук: в шапке всё в одну строку, и справа срезалась кнопка
+   аккаунта. Имя уступает место: остаётся кружок с буквой, имя есть в кабинете */
+@media (min-width: 769px) and (max-width: 1110px) {
+	:root .topnav__inner {
+		gap: 16px;
+	}
+
+	:root .topnav__user-name {
+		display: none;
+	}
+
+	:root .topnav__user {
+		padding: 3px;
+	}
+
+	:root .topnav__search {
+		min-width: 0;
+		margin: 0;
+	}
+
+	:root .topnav__search .search__input {
+		min-width: 0;
+	}
+}
+
+@media (min-width: 769px) and (max-width: 900px) {
+	:root .topnav__search .search__keyhint {
+		display: none;
 	}
 }
 
