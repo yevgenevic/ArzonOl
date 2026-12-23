@@ -27,7 +27,11 @@ test('signing up in the window unlocks prices once and the gate is gone', async 
 	await page.locator('#auth-submit').click();
 	await expect(page.locator('#auth-modal')).toBeHidden();
 	await expect(page.locator('.offers-gate')).toHaveCount(0);
-	await expect(page.locator('#sheet-offers .offer-row--best')).toHaveCount(1);
+	const best = page.locator('#sheet-offers .offer-row--best');
+	await expect(best).toHaveCount(1);
+	// Лучшая цена отмечена синим, а не жёлтым с чёрной рамкой из старого вида
+	await expect(best).toHaveCSS('border-top-color', 'rgb(21, 80, 230)');
+	await expect(best.locator('.offer-row__best-badge')).toHaveCSS('background-color', 'rgb(21, 80, 230)');
 	await expect(page.locator('#sheet-chart-box')).toBeVisible();
 	await expect(page.locator('#toast')).toContainText('Цены открыты');
 	await expect(page.locator('#user-menu-btn')).toContainText('Алишер');
@@ -55,7 +59,10 @@ test('wrong password shows a translated error in the form', async ({ page }) => 
 test('member sees full tags; logout leaves no prices behind', async ({ page }) => {
 	await signUp(page, 'tags');
 	await page.goto('/ru');
-	await expect(card(page, 'f01').locator('.tag__rail')).toBeVisible();
+	const member = card(page, 'f01').locator('.tag--member');
+	await expect(member.locator('.tag__shop.has-logo img').first()).toBeVisible();
+	// Первым стоит магазин, который назван самым дешёвым
+	await expect(member.locator('.tag__shop').first()).toHaveAttribute('title', (await member.locator('.tag__legend b').textContent()) ?? '');
 	await expect(card(page, 'f01').locator('.tag__legend b')).not.toBeEmpty();
 	await expect(page.locator('#sort-select option[value=savingsDesc]')).toBeEnabled();
 	await page.goto('/ru/cabinet');
@@ -63,10 +70,10 @@ test('member sees full tags; logout leaves no prices behind', async ({ page }) =
 	await expect(page).toHaveURL(/\/ru$/);
 	await expect(page.locator('#toast')).toContainText('Вы вышли');
 	await expect(card(page, 'f01').locator('.tag--guest')).toBeVisible();
-	await expect(page.locator('.tag__rail')).toHaveCount(0);
+	await expect(page.locator('.tag--member')).toHaveCount(0);
 	// Перезагрузка тоже гостевая
 	await page.reload();
-	await expect(page.locator('.tag__rail')).toHaveCount(0);
+	await expect(page.locator('.tag--member')).toHaveCount(0);
 });
 
 test('guest heart opens sign-up; member heart tracks and the counters follow', async ({ page }) => {

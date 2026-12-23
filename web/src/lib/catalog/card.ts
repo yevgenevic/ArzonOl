@@ -12,15 +12,6 @@ export function firstGrapheme(value: unknown): string {
 	return [...str][0];
 }
 
-/* Буква на фирменном цвете: берём тот цвет текста, что контрастнее */
-export function inkOn(hex: string): '#000000' | '#ffffff' {
-	const [r, g, b] = [1, 3, 5]
-		.map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-		.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-	const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-	return (lum + 0.05) / 0.05 > 1.05 / (lum + 0.05) ? '#000000' : '#ffffff';
-}
-
 export interface ShopDot {
 	id: string;
 	name: string;
@@ -30,8 +21,8 @@ export interface ShopDot {
 }
 
 /* Что показывает ценник карточки: самая низкая цена, магазины и наличие.
-   Порядок магазинов — как пришёл из API: гостю он отдан по названию, и по
-   нему нельзя понять, у кого дешевле */
+   Гостю магазины идут как пришли из API, по названию: по порядку нельзя понять,
+   у кого дешевле. Вошедшему — от дешёвого к дорогому, без наличия в конце */
 export interface TagView {
 	price: number | null;
 	shops: ShopDot[];
@@ -40,7 +31,12 @@ export interface TagView {
 }
 
 export function tagView(product: Product, platforms: Platform[]): TagView {
-	const availability = product.availability ?? [];
+	const availability = [...(product.availability ?? [])];
+	const offers = product.offers ?? [];
+	if (offers.length) {
+		const rank = (id: string) => offers.find((o) => o.platform === id)?.price ?? Infinity;
+		availability.sort((a, b) => Number(b.inStock) - Number(a.inStock) || rank(a.platform) - rank(b.platform) || 0);
+	}
 	const shops = availability.map((a) => {
 		const platform = platforms.find((p) => p.id === a.platform);
 		const name = platform?.name ?? a.platform;

@@ -7,7 +7,7 @@ import { readStored, writeStored } from '../storage.ts';
 export type ThemeChoice = 'light' | 'dark' | null;
 
 /* Цвет строки браузера — фон шапки */
-export const THEME_COLORS = { light: '#edefee', dark: '#0f1110' } as const;
+export const THEME_COLORS = { light: '#ffffff', dark: '#121317' } as const;
 
 const KEY = 'arzonol:theme-choice';
 const DARK_QUERY = '(prefers-color-scheme: dark)';

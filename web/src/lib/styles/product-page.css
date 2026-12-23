@@ -5,7 +5,6 @@
 /* Отдельная страница товара. Окно товара поверх каталога (.overlay #sheet)
    не трогаем: все правила только внутри .product-page */
 :root {
-	--pp-ink: var(--color-ink-black);
 	--pp-muted: var(--color-muted-gray);
 	--pp-accent: var(--color-shop-violet);
 	--pp-face-display: var(--font-display);
@@ -62,7 +61,7 @@
 .product-page .product-about {
 	background: transparent;
 	border: 0;
-	border-top: 2px solid var(--pp-ink);
+	border-top: 1px solid var(--color-faint-border);
 	border-radius: 0;
 	padding: var(--spacing-32) 0 0;
 }
@@ -77,7 +76,7 @@
 
 .product-page .product-similar {
 	padding-top: var(--spacing-32);
-	border-top: 2px solid var(--pp-ink);
+	border-top: 1px solid var(--color-faint-border);
 }
 
 @media (min-width: 769px) {

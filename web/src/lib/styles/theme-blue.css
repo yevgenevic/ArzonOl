@@ -1,0 +1,761 @@
+/* Оформление «Синий»: цвета, шрифт, скругления и размеры витрины.
+   Слой поверх styles.css и theme-tsennik.css: их читает и старая витрина, поэтому
+   они не меняются. Расположение блоков задают catalog.css и product-page.css.
+   :root перед селектором нужен, чтобы правило было сильнее стилей страниц:
+   те подключаются позже этого файла. */
+
+/* ------------------------------------------------------------------
+   Цвета и скругления
+   ------------------------------------------------------------------ */
+
+:root {
+	--color-canvas-mist: #eaf0fa;
+	--color-ink-black: #0b1530;
+	--color-faint-border: #d9e2f1;
+	--color-muted-gray: #55607a;
+	--color-cool-stone: #b9c5da;
+	--color-warm-fog: #8e9ab2;
+	--color-shop-violet: #1550e6;
+	--accent-rgb: 21 80 230;
+	--color-pure-white: #ffffff;
+	--color-on-accent: #ffffff;
+	--color-violet-wash: #d6e2ff;
+	--color-slate-ink: #1c2745;
+	--color-ash-veil: #55607a;
+	--color-success-green: #1550e6;
+	--color-success-bg: rgb(21 80 230 / 0.1);
+	/* Жёлтый и оранжевый из общих стилей: отметка лучшей цены и предупреждения */
+	--saffron: var(--color-shop-violet);
+	--on-saffron: var(--color-on-accent);
+	--color-warning: var(--color-danger);
+	--color-brand-glow: transparent;
+
+	--color-brand-navy: #0b1530;
+	--color-brand-green: #1550e6;
+	--color-footer-bg: #0b1530;
+
+	/* Подложка полей, подсказок, заглушек загрузки и наведения. Сама страница белая,
+	   это --blue-page: одним цветом на белом они были бы не видны */
+	--surface-canvas: #eef3fb;
+	--blue-page: #ffffff;
+	--surface-surface: #ffffff;
+	--surface-elevated-card: #ffffff;
+	--surface-topnav: rgb(255 255 255 / 0.92);
+	--surface-input: #ffffff;
+
+	--dock-border: #d9e2f1;
+	--dock-fg: #1550e6;
+	--dock-muted: #55607a;
+
+	--radius-md: 8px;
+	--radius-lg: 12px;
+	--radius-2xl-2: 20px;
+	--radius-subtle: 14px;
+	--radius-cards: 24px;
+	--radius-chips: 999px;
+	--radius-buttons: 999px;
+
+	/* Свои: подложка фото и ценника, плитка раздела, звёзды рейтинга */
+	--blue-plate: #eef3fb;
+	--blue-price: #eef3fb;
+	--blue-tile: #e2ebff;
+	--blue-tile-ink: #1550e6;
+	--blue-star: #f0a000;
+	/* Заливка кнопок и рамка выбранного. В тёмной теме темнее, чем --color-shop-violet */
+	--blue-fill: #1550e6;
+
+	--blue-title: 32px;
+	--blue-tracking: -0.02em;
+}
+
+:root[data-theme='dark'] {
+	/* Тёмно-серый без синевы. Чем ближе блок к человеку, тем он светлее:
+	   страница, панель или окно, вложенный блок и поле */
+	--blue-page: #121317;
+	--surface-surface: #1c1e24;
+	--surface-elevated-card: #1c1e24;
+	--surface-canvas: #272a32;
+	--surface-input: #1c1e24;
+	--surface-topnav: rgb(18 19 23 / 0.92);
+	--color-canvas-mist: #2c2f38;
+	--color-footer-bg: #0c0d10;
+
+	--color-ink-black: #f1f3f6;
+	--color-slate-ink: #e2e5ea;
+	--color-brand-navy: #f1f3f6;
+	--color-muted-gray: #a8adb8;
+	--color-ash-veil: #a8adb8;
+	--color-warm-fog: #7f8591;
+	--color-cool-stone: #4a4f5a;
+	--color-faint-border: #31343d;
+
+	/* Синий здесь двух видов: светлый — для цен, ссылок и иконок, насыщенный
+	   --blue-fill — для заливки кнопок с белым текстом */
+	--color-shop-violet: #7fabff;
+	--accent-rgb: 127 171 255;
+	--color-brand-green: #7fabff;
+	--color-success-green: #7fabff;
+	--color-success-bg: rgb(127 171 255 / 0.14);
+	--color-violet-wash: #26375f;
+	--color-pure-white: #ffffff;
+	--color-on-accent: #ffffff;
+	--blue-fill: #2b66f6;
+	--saffron: var(--color-shop-violet);
+	--on-saffron: var(--color-on-accent);
+	--color-warning: var(--color-danger);
+	--color-brand-glow: transparent;
+
+	--dock-bg: #1c1e24;
+	--dock-border: #31343d;
+	--dock-fg: #7fabff;
+	--dock-muted: #a8adb8;
+
+	/* Подложка фото светлая, снимки сделаны на белом фоне, но приглушена */
+	--blue-plate: #d5d8de;
+	--blue-price: #1c1e24;
+	--blue-tile: #232f4b;
+	--blue-tile-ink: #9dbeff;
+	--blue-star: #f7bf45;
+}
+
+/* ------------------------------------------------------------------
+   Шрифт: размеры под Rubik. Он шире прежнего Sofia Sans Extra Condensed
+   ------------------------------------------------------------------ */
+
+:root body {
+	background: var(--blue-page);
+	letter-spacing: 0;
+}
+
+:root :is(.section__title, .cats__title, .partners__title),
+:root .product-page .product-similar .section__title {
+	font-size: var(--blue-title);
+	font-weight: 700;
+	line-height: 1.12;
+	letter-spacing: var(--blue-tracking);
+}
+
+:root .cat__name {
+	font-size: 36px;
+	font-weight: 700;
+	line-height: 1.1;
+	letter-spacing: var(--blue-tracking);
+}
+
+:root :is(.topnav__brand, .footer__mark, .auth-card__brand-name) {
+	font-family: var(--font-display);
+	font-size: 21px;
+	font-weight: 700;
+	letter-spacing: var(--blue-tracking);
+}
+
+:root .hero .wordmark {
+	font-weight: 700;
+	letter-spacing: -0.035em;
+}
+
+:root .hero--home .wordmark {
+	font-size: clamp(64px, 7.4vw, 96px);
+}
+
+:root .hero--compact .wordmark {
+	font-size: 30px;
+}
+
+/* Цифры ценника уменьшаются, если цена не помещается в ширину карточки */
+:root .tag__num {
+	--num-max: 25px;
+	font-size: min(var(--num-max), calc(100cqi / (var(--len, 7) * 0.62)));
+	font-weight: 700;
+	line-height: 1.15;
+	letter-spacing: -0.02em;
+	color: var(--color-shop-violet);
+}
+
+:root .orbit__price {
+	font-size: 17px;
+	font-weight: 700;
+	line-height: 1.2;
+	letter-spacing: -0.01em;
+	white-space: nowrap;
+}
+
+:root .sheet__price {
+	font-size: 29px;
+	font-weight: 700;
+	line-height: 1.15;
+	letter-spacing: -0.02em;
+}
+
+:root .offer-row__price {
+	font-size: 18px;
+	font-weight: 700;
+}
+
+:root .sheet__offers-heading {
+	font-size: 21px;
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+:root #overlay .sheet__title,
+:root .product-page .sheet__title {
+	font-size: 32px;
+	font-weight: 700;
+	line-height: 1.14;
+	letter-spacing: var(--blue-tracking);
+}
+
+:root .product-page .product-about__title {
+	font-size: 23px;
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+:root .catalog-drawer__title {
+	font-size: 23px;
+	font-weight: 700;
+}
+
+:root :is(.cab-stat-box__val, .cab-profile-card__avatar) {
+	font-size: 27px;
+	font-weight: 700;
+}
+
+:root #cabinet .cab-profile-card__name {
+	font-size: clamp(27px, 3vw, 42px);
+	font-weight: 700;
+	line-height: 1.12;
+}
+
+:root #cabinet .cab-sub {
+	font-size: 22px;
+	font-weight: 700;
+}
+
+:root .cab-row__goal {
+	font-size: 16px;
+	font-weight: 700;
+}
+
+:root .partners__group-count {
+	font-size: 14px;
+	font-weight: 700;
+}
+
+:root .auth-card__title {
+	font-family: var(--font-display);
+	font-weight: 700;
+	letter-spacing: var(--blue-tracking);
+}
+
+/* ------------------------------------------------------------------
+   Шапка и разделы
+   ------------------------------------------------------------------ */
+
+:root .topnav__link.is-active {
+	background: var(--blue-tile);
+	color: var(--blue-tile-ink);
+}
+
+:root .pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 9px 16px 9px 12px;
+}
+
+:root .pill__icon {
+	color: var(--color-shop-violet);
+}
+
+/* Разделы одного тона: у каждого своя иконка, а не свой цвет */
+:root .cat__icon {
+	background: var(--blue-tile);
+	border-radius: var(--radius-2xl-2);
+}
+
+:root .cat__icon svg,
+:root .catalog-drawer__item-icon svg {
+	color: var(--blue-tile-ink);
+}
+
+:root .catalog-drawer__item-icon {
+	background: var(--blue-tile);
+}
+
+:root :is(.cats__grid, .partners) {
+	border-top-width: 1px;
+	border-color: var(--color-faint-border);
+}
+
+/* Вывески компаний */
+:root .partners__groups {
+	border: 1px solid var(--color-faint-border);
+	border-radius: var(--radius-cards);
+	background: var(--blue-price);
+}
+
+:root .brand-chip {
+	justify-content: center;
+	height: 76px;
+	padding: 0 14px;
+	border: 1px solid var(--color-faint-border);
+	border-radius: 16px;
+	background: #ffffff;
+}
+
+:root .brand-chip__count {
+	font-size: 13px;
+	line-height: 1.2;
+	color: #55607a;
+}
+
+:root .brand-chip__count b {
+	font-size: 28px;
+	font-weight: 700;
+	line-height: 1.1;
+	letter-spacing: var(--blue-tracking);
+	color: #1550e6;
+}
+
+:root .brand-chip__word {
+	width: 122px;
+	min-width: 0;
+	height: 42px;
+	object-fit: contain;
+}
+
+:root .brand-chip__icon {
+	flex: none;
+	border-radius: 8px;
+}
+
+:root .brand-chip__name {
+	font-size: 17px;
+	font-weight: 700;
+	color: #0b1530;
+}
+
+/* ------------------------------------------------------------------
+   Карточка товара
+   ------------------------------------------------------------------ */
+
+/* Белый фон снимка растворяется в подложке; brightness добирает до чисто-белого
+   фон, который на части фото чуть сероватый, иначе видны края снимка.
+   !important: photo.ts красит подложку вытянутых фото через style="" */
+:root :is(.card__media, .orbit__media, .orbit--bare, .sheet__photo) {
+	background: var(--blue-plate) !important;
+	isolation: isolate;
+}
+
+:root :is(.card__media img, .orbit__media img, .orbit--bare img, .sheet__photo > img) {
+	mix-blend-mode: multiply;
+	filter: brightness(1.07);
+}
+
+:root .card__media {
+	border-radius: 22px;
+}
+
+:root .fav {
+	width: 38px;
+	height: 38px;
+}
+
+:root .fav svg {
+	width: 20px;
+	height: 20px;
+}
+
+/* Ценник: цена на голубой плашке */
+:root .tag {
+	margin-top: 12px;
+	padding: 12px 14px;
+	border-top: 0;
+	border-radius: 16px;
+	background: var(--blue-price);
+}
+
+/* Магазины: значки внахлёст, ободок цвета плашки отделяет один от другого */
+:root .tag__avail {
+	flex-wrap: wrap;
+	gap: 4px 0;
+}
+
+:root .tag__shop {
+	width: 32px;
+	height: 32px;
+	margin-right: -4px;
+	/* иначе полупрозрачный значок «нет в наличии» ложится поверх соседнего */
+	isolation: isolate;
+	font-size: 14px;
+	box-shadow: 0 0 0 2px var(--blue-price);
+}
+
+:root .tag__shop.has-logo {
+	border: 0;
+	background: var(--blue-price);
+	opacity: 1;
+}
+
+:root .tag__shop img {
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+}
+
+/* Нет в наличии: значок серый и бледный */
+:root .tag__shop.is-out img {
+	filter: grayscale(1);
+	opacity: 0.4;
+}
+
+/* Магазин в списке предложений: значок слева, «Лучшая цена» под названием */
+:root .offer-row__platform:has(.offer-row__logo) {
+	display: grid;
+	grid-template-columns: 20px minmax(0, 1fr);
+	gap: 4px 6px;
+	font-size: 14px;
+	line-height: 1.25;
+}
+
+:root .offer-row__logo {
+	border-radius: 50%;
+	box-shadow: 0 0 0 1px var(--color-faint-border);
+}
+
+:root .offer-row__platform:has(.offer-row__logo) .offer-row__best-badge {
+	grid-column: 1 / -1;
+	justify-self: start;
+}
+
+:root .stars {
+	color: var(--blue-star);
+}
+
+:root .stars .is-empty {
+	color: var(--color-cool-stone);
+}
+
+/* ------------------------------------------------------------------
+   Подвал, вход, помощник
+   ------------------------------------------------------------------ */
+
+/* Подвал тёмный в обеих темах, поэтому и цвета имени в нём свои */
+:root .footer__mark {
+	color: var(--color-footer-ink);
+}
+
+:root .footer .brand-green {
+	color: #9db9ff;
+}
+
+:root .auth-card__submit {
+	box-shadow: none;
+}
+
+:root .ai-fab {
+	background: var(--color-shop-violet);
+	color: var(--color-pure-white);
+	box-shadow: 0 10px 24px -8px rgb(var(--accent-rgb) / 0.5);
+}
+
+/* Тёмно-синий знак на тёмном фоне не читается: ставим его на белый круг */
+:root .footer__logo-img,
+:root[data-theme='dark'] :is(.wordmark__emblem-o, .topnav__logo-img, .auth-card__logo-img) {
+	padding: 2px;
+	border-radius: 50%;
+	background: #ffffff;
+}
+
+:root .wordmark__emblem-o {
+	filter: none;
+}
+
+/* ------------------------------------------------------------------
+   Выбранное и важное — синим. В общих стилях это чёрные рамки и жёлтая метка
+   ------------------------------------------------------------------ */
+
+:root :is(.hero .search__field, .search__field:focus-within, .suggest__chip.is-active) {
+	border-color: var(--blue-fill);
+}
+
+:root :is(.pill.is-active, .cat.is-active, .suggest__item.is-active) {
+	box-shadow: inset 0 0 0 1.5px var(--blue-fill);
+}
+
+:root .catalog-drawer__item.is-active {
+	border-color: var(--blue-fill);
+	box-shadow: inset 0 0 0 1px var(--blue-fill);
+}
+
+:root .sheet__thumb[aria-pressed='true'] {
+	box-shadow: 0 0 0 2px var(--blue-fill);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	:root :is(.topnav__btn, .pill, .cat, .fav, .orbit, .scroller__arrow, .suggest__chip, .catalog-drawer__item, .section__reset,
+		.section__clear:not(.is-armed), .sheet__close, .auth-card__close, .btn-sheet-close-bottom):hover {
+		border-color: var(--blue-fill);
+	}
+
+	:root .sheet__thumb:not([aria-pressed='true']):hover {
+		box-shadow: 0 0 0 1px var(--blue-fill);
+	}
+
+	:root .chart__pt:hover .chart__dot {
+		fill: var(--color-shop-violet);
+	}
+}
+
+/* Лучшая цена */
+:root .offer-row--best {
+	border-color: var(--blue-fill);
+	background: rgb(var(--accent-rgb) / 0.06);
+	box-shadow: none;
+}
+
+:root .offer-row__best-badge {
+	background: var(--blue-fill);
+	color: #ffffff;
+}
+
+/* График цены */
+:root .chart__line,
+:root .chart__dot {
+	stroke: var(--color-shop-violet);
+}
+
+:root .chart__area {
+	fill: rgb(var(--accent-rgb) / 0.09);
+}
+
+/* Товар уже в сравнении */
+:root .btn--primary.is-active {
+	background: var(--blue-tile);
+	color: var(--blue-tile-ink);
+}
+
+:root .sheet__actions.has-buy #sheet-compare.is-active {
+	border-color: var(--blue-tile);
+	background: var(--blue-tile);
+	color: var(--blue-tile-ink);
+}
+
+/* Кабинет */
+:root .cab-profile-card__avatar {
+	background: var(--blue-tile);
+	color: var(--blue-tile-ink);
+}
+
+/* Помощник: без цветной полоски сбоку */
+:root .sheet__ai-advisor::before {
+	display: none;
+}
+
+:root :is(.ai-reviews__verdict, .bundle-results__rationale) {
+	border-left: 0;
+}
+
+/* В окне товара колонка узкая: без стрелки в кнопке название магазина
+   не рвётся посреди слова рядом с ценой в десятки миллионов */
+@container offers (min-width: 441px) and (max-width: 500px) {
+	:root .offer-row {
+		column-gap: 8px;
+	}
+
+	:root .offer-row__btn svg {
+		display: none;
+	}
+
+	:root .offer-row__price {
+		font-size: 17px;
+	}
+}
+
+/* ------------------------------------------------------------------
+   Тёмная тема: то, чего не сделать одними цветами из начала файла
+   ------------------------------------------------------------------ */
+
+/* Залитые кнопки и отметки: насыщенный синий, как в светлой теме */
+:root[data-theme='dark'] :is(.btn--primary:not(.is-active), .search__submit, .auth-card__submit, .offer-row__btn,
+	.platform-chip.is-active, .topnav__badge, .lang__btn.is-active, .topnav__user-avatar, .ai-message--user,
+	.ai-assistant__send, .compare-ai__best-icon) {
+	--color-shop-violet: var(--blue-fill);
+}
+
+:root[data-theme='dark'] :is(.rail__link.is-active > svg, .rail__badge) {
+	background: var(--blue-fill);
+	color: #ffffff;
+}
+
+@media (min-width: 769px) {
+	:root[data-theme='dark'] .ai-fab {
+		--color-shop-violet: var(--blue-fill);
+	}
+}
+
+@media (hover: hover) and (pointer: fine) {
+	:root[data-theme='dark'] :is(.ai-assistant__bundle, .ai-advisor__action, .bundle-modal__close, .catalog-drawer__close):hover {
+		--color-shop-violet: var(--blue-fill);
+	}
+}
+
+:root[data-theme='dark'] .ai-assistant__avatar {
+	background: var(--blue-fill);
+}
+
+/* Выбранная вкладка светлее дорожки, а не темнее */
+:root[data-theme='dark'] .auth-tabs::before {
+	background: #40454f;
+}
+
+/* В светлой теме это тёмная плашка с белым текстом. Без правила она стала бы белой */
+:root[data-theme='dark'] .toast {
+	background: #3a3f4a;
+	color: #ffffff;
+}
+
+/* Маленькие снимки в списках стоят без подложки: приглушаем сам снимок */
+:where(:root[data-theme='dark']) img[src*='/img/products/'] {
+	filter: brightness(0.86);
+}
+
+/* Вывески: тёмная табличка и белый логотип, как компании сами ставят его на тёмное.
+   Artel и Elmakon — белая надпись на цветной табличке, у них файл без таблички */
+:root[data-theme='dark'] .brand-chip {
+	background: var(--surface-canvas);
+	border-color: transparent;
+}
+
+:root[data-theme='dark'] .brand-chip__word {
+	filter: brightness(0) invert(0.95);
+}
+
+:root[data-theme='dark'] .brand-chip__word[src*='/artel-'] {
+	content: url('/logos/artel-word-dark.webp');
+}
+
+:root[data-theme='dark'] .brand-chip__word[src*='/elmakon-'] {
+	content: url('/logos/elmakon-word-dark.webp');
+}
+
+:root[data-theme='dark'] .brand-chip__icon {
+	filter: grayscale(1) invert(1) brightness(1.22);
+}
+
+:root[data-theme='dark'] .brand-chip__name {
+	color: #f2f2f2;
+}
+
+:root[data-theme='dark'] .brand-chip__count {
+	color: var(--color-muted-gray);
+}
+
+:root[data-theme='dark'] .brand-chip__count b {
+	color: var(--color-shop-violet);
+}
+
+/* ------------------------------------------------------------------
+   Ширина экрана
+   ------------------------------------------------------------------ */
+
+@media (min-width: 769px) {
+	:root .cat {
+		padding-block: 20px;
+	}
+}
+
+/* Полка под поиском на планшете: карточка помещается целиком и не заходит
+   на кнопки разделов и сортировку (уже 600px полка скрыта) */
+@media (min-width: 601px) and (max-width: 1024px) {
+	:root .orbit__price {
+		font-size: 14px;
+		letter-spacing: -0.03em;
+	}
+
+	:root .hero--home .hero__stage {
+		height: 290px;
+		margin-bottom: 0;
+	}
+}
+
+@media (max-width: 768px) {
+	:root {
+		--blue-title: 25px;
+	}
+
+	:root .tag__shop {
+		width: 28px;
+		height: 28px;
+	}
+
+	:root .tag__num {
+		--num-max: 19px;
+	}
+
+	:root .tag {
+		padding: 10px;
+	}
+
+	:root .tag__unit {
+		font-size: 12px;
+	}
+
+	:root .tag__price {
+		gap: 0 4px;
+	}
+
+	:root .card__title {
+		font-size: 14px;
+		hyphens: auto;
+	}
+
+	:root .card__rating {
+		flex-basis: 100%;
+	}
+
+	:root #overlay .sheet__title,
+	:root .product-page .sheet__title {
+		font-size: 26px;
+	}
+
+	:root .cab-row__target {
+		border-top: 1px solid var(--color-faint-border);
+	}
+
+	/* Заголовок не заходит под крестик */
+	:root .bundle-modal__title {
+		padding-inline: 32px;
+	}
+
+	/* Строка поиска под шапкой — продолжение белой шапки, а не подложка */
+	:root .topnav__search {
+		background: var(--blue-page);
+	}
+
+	:root .hero .categories .pill {
+		justify-content: center;
+		padding: 8px 12px 8px 10px;
+	}
+
+	:root .rail__link > svg {
+		width: 48px;
+		height: 32px;
+		padding: 4px 12px;
+	}
+
+	:root .rail__badge {
+		font-size: 11px;
+	}
+
+	:root .lang__cycle {
+		font-size: 14px;
+	}
+
+	:root .ai-fab {
+		background: var(--dock-bg);
+		color: var(--dock-fg);
+	}
+}

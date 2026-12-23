@@ -30,7 +30,7 @@
 	<div class="topnav__inner">
 		<div class="topnav__brand-wrap">
 			<a class="topnav__logo" href={home} data-nav="home">
-				<img src="/assets/img/logo.png" alt="ArzonOL" class="topnav__logo-img" />
+				<img src="/logo-blue.png" alt="ArzonOL" class="topnav__logo-img" />
 				<span class="topnav__brand">Arzon<span class="brand-green">OL</span></span>
 			</a>
 

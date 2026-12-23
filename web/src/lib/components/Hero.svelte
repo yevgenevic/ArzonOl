@@ -31,7 +31,7 @@
 	<div class="page hero__grid">
 		<div class="hero__copy">
 			<h1 class="wordmark">
-				<span class="wordmark__main">Arzon</span><span class="wordmark__ol"><img src="/assets/img/logo.png" alt="O" class="wordmark__emblem-o" />L</span>
+				<span class="wordmark__main">Arzon</span><span class="wordmark__ol"><img src="/logo-blue.png" alt="O" class="wordmark__emblem-o" />L</span>
 			</h1>
 			<p class="hero__tagline">{t('hero.tagline')}</p>
 

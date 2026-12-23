@@ -10,6 +10,7 @@
 	import SheetAi from './SheetAi.svelte';
 	import { assistant } from '#lib/state/assistant.svelte.ts';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
+	import { shopIcon } from '#lib/catalog/logos.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import type { Product } from '#lib/types.ts';
 	import Gallery from './Gallery.svelte';
@@ -135,10 +136,11 @@
 					{#each sorted as o, i (o.platform)}
 						{@const plat = platformOf(o.platform)}
 						{@const isBest = o === best}
+						{@const icon = shopIcon(plat.id)}
 						<!-- --i — место в очереди проявления после входа: цена 0, строки 1…5 -->
 						<div class={['offer-row', isBest && 'offer-row--best', !o.inStock && 'offer-row--out']} style="--i:{Math.min(i + 1, 5)}">
 							<div class="offer-row__platform">
-								<span class="offer-row__dot" style="background:{plat.color}"></span>
+								{#if icon}<img class="offer-row__logo" src={icon} alt="" width="20" height="20" />{:else}<span class="offer-row__dot" style="background:{plat.color}"></span>{/if}
 								<span class="offer-row__name">{plat.name}</span>
 								{#if isBest}<span class="offer-row__best-badge">{t('sheet.bestPrice')}</span>{/if}
 							</div>
@@ -206,7 +208,7 @@
 			</button>
 		{/if}
 		<button class="btn btn--ghost" type="button" id="sheet-alert-btn" title={t('alert.btn')} aria-label={t('alert.btn')} onclick={alert}><Icon name="bell" /></button>
-		<button class={['btn btn--ghost', tracked && 'is-on']} type="button" id="sheet-fav" title={t('sheet.trackPrice')} aria-label={t('sheet.trackPrice')} aria-pressed={tracked} onclick={fav}><Icon name="heart" /></button>
+		<button class={['btn btn--ghost', tracked && 'is-on']} type="button" id="sheet-fav" title={t('sheet.trackPrice')} aria-label={t('sheet.trackPrice')} aria-pressed={tracked} onclick={fav}><Icon name={tracked ? 'heart-fill' : 'heart'} /></button>
 	</div>
 </div>
 

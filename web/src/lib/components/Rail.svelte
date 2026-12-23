@@ -26,7 +26,7 @@
 <!-- Нижний бар — только на телефоне (5 вкладок) -->
 <nav class="rail" id="rail" aria-label={t('categories.aria')}>
 	<a class={['rail__link', path === home && 'is-active']} href={home} data-nav="home" aria-current={path === home ? 'page' : undefined}>
-		<Icon name="house" />
+		<Icon name="home" />
 		<span>{t('nav.home')}</span>
 	</a>
 	<button class={['rail__link', inCategory && 'is-active']} type="button" data-open-catalog aria-current={inCategory ? 'page' : undefined} onclick={(e) => dialogs.openCatalog(e)}>

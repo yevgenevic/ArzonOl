@@ -26,8 +26,8 @@ test('home has the old blocks', async ({ page }) => {
 	await expect(page.locator('#cats-grid a.cat').first()).toHaveAttribute('href', '/ru/category/mebel');
 	await expect(page.locator('#sections > .section')).toHaveCount(3);
 	await expect(page.locator('#sections .card__rank')).toHaveCount(0);
-	await expect(page.locator('#partners-groups .partners__group').first().locator('.brand-chip')).toHaveCount(8);
-	await expect(page.locator('#partners-groups .partners__group').last().locator('.brand-chip')).toHaveCount(7);
+	await expect(page.locator('#partners-groups .partners__group').first().locator('ul:not([aria-hidden]) .brand-chip')).toHaveCount(8);
+	await expect(page.locator('#partners-groups .partners__group').last().locator('ul:not([aria-hidden]) .brand-chip')).toHaveCount(7);
 	await expect(page.locator('footer.footer')).not.toHaveClass(/is-compact/);
 	expect(errors).toEqual([]); // в том числе нет нарушений CSP от style="--shop:…"
 });

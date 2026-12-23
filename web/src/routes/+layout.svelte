@@ -1,13 +1,9 @@
 <script lang="ts">
 	// Шрифты со своего сайта, а не с Google: без внешних запросов и чужих задержек.
-	// Каждый вес разбит по алфавитам: браузер грузит только нужные (кириллица, латиница)
-	import '@fontsource/golos-text/400.css';
-	import '@fontsource/golos-text/500.css';
-	import '@fontsource/golos-text/600.css';
-	import '@fontsource/golos-text/700.css';
-	import '@fontsource/sofia-sans-extra-condensed/700.css';
-	import '@fontsource/sofia-sans-extra-condensed/800.css';
+	// Файл один на все веса и разбит по алфавитам: браузер грузит только нужные
+	import '@fontsource-variable/rubik';
 	import '../app.css';
+	import '#lib/styles/theme-blue.css';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';

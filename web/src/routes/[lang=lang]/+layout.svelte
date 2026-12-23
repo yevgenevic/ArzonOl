@@ -6,7 +6,6 @@
 	import Footer from '#lib/components/Footer.svelte';
 	import ProductSheet from '#lib/components/ProductSheet.svelte';
 	import Lazy from '#lib/components/Lazy.svelte';
-	import IconSprite from '#lib/components/IconSprite.svelte';
 	import Rail from '#lib/components/Rail.svelte';
 	import Toast from '#lib/components/Toast.svelte';
 	import TopNav from '#lib/components/TopNav.svelte';
@@ -62,7 +61,6 @@
 <svelte:window {onkeydown} />
 
 <!-- Порядок блоков — как в frontend/index.html: стили рассчитаны на него -->
-<IconSprite />
 <TopNav refs={data.refs} />
 
 <div class="shell">

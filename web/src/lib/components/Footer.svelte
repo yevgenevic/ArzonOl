@@ -12,7 +12,7 @@
 	<div class="footer__inner">
 		<div>
 			<div class="footer__mark">
-				<img src="/assets/img/logo.png" alt="ArzonOL" class="footer__logo-img" />
+				<img src="/logo-blue.png" alt="ArzonOL" class="footer__logo-img" />
 				<span>Arzon<span class="brand-green">OL</span></span>
 			</div>
 			<p class="footer__blurb">{t('footer.blurb')}</p>

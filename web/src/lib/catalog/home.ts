@@ -19,23 +19,39 @@ export const CONSTELLATION: readonly { id: string; kind: 'bare' | 'card'; w: num
 	{ id: 'q08', kind: 'card', w: 152 }
 ];
 
-export const PARTNERS: readonly { id: string; kind: 'market' | 'brand'; name: string; color: string }[] = [
-	{ id: 'uzum', kind: 'market', name: 'Uzum Market', color: '#7000ff' },
-	{ id: 'olcha', kind: 'market', name: 'Olcha.uz', color: '#f04e23' },
-	{ id: 'texnomart', kind: 'market', name: 'Texnomart', color: '#e31e24' },
-	{ id: 'mediapark', kind: 'market', name: 'Mediapark', color: '#0066b3' },
-	{ id: 'asaxiy', kind: 'market', name: 'Asaxiy', color: '#1a7f4e' },
-	{ id: 'idea', kind: 'market', name: 'Idea', color: '#ff6b00' },
-	{ id: 'elmakon', kind: 'market', name: 'Elmakon', color: '#004b93' },
-	{ id: 'zoodmall', kind: 'market', name: 'ZoodMall', color: '#00b2a9' },
-	{ id: 'milan', kind: 'brand', name: 'Milan Mebel', color: '#b0553f' },
-	{ id: 'artel', kind: 'brand', name: 'Artel', color: '#d95f4c' },
-	{ id: 'grohe', kind: 'brand', name: 'Grohe', color: '#0066b3' },
-	{ id: 'knauf', kind: 'brand', name: 'Knauf', color: '#2f6fd0' },
-	{ id: 'apple', kind: 'brand', name: 'Apple', color: '#111827' },
-	{ id: 'samsung', kind: 'brand', name: 'Samsung', color: '#1428a0' },
-	{ id: 'bosch', kind: 'brand', name: 'Bosch', color: '#e21a22' }
+/* sign — чем подписана компания: вывеской, значком с названием или одним названием,
+   если логотипа нет */
+export interface Partner {
+	id: string;
+	kind: 'market' | 'brand';
+	name: string;
+	sign: 'word' | 'icon' | 'name';
+}
+
+export const PARTNERS: readonly Partner[] = [
+	{ id: 'uzum', kind: 'market', name: 'Uzum Market', sign: 'word' },
+	{ id: 'olcha', kind: 'market', name: 'Olcha.uz', sign: 'word' },
+	{ id: 'texnomart', kind: 'market', name: 'Texnomart', sign: 'word' },
+	{ id: 'mediapark', kind: 'market', name: 'Mediapark', sign: 'word' },
+	{ id: 'asaxiy', kind: 'market', name: 'Asaxiy', sign: 'word' },
+	{ id: 'idea', kind: 'market', name: 'Idea', sign: 'word' },
+	{ id: 'elmakon', kind: 'market', name: 'Elmakon', sign: 'word' },
+	{ id: 'zoodmall', kind: 'market', name: 'ZoodMall', sign: 'icon' },
+	{ id: 'milan', kind: 'brand', name: 'Milan Mebel', sign: 'name' },
+	{ id: 'artel', kind: 'brand', name: 'Artel', sign: 'word' },
+	{ id: 'grohe', kind: 'brand', name: 'Grohe', sign: 'word' },
+	{ id: 'knauf', kind: 'brand', name: 'Knauf', sign: 'word' },
+	{ id: 'apple', kind: 'brand', name: 'Apple', sign: 'word' },
+	{ id: 'samsung', kind: 'brand', name: 'Samsung', sign: 'word' },
+	{ id: 'bosch', kind: 'brand', name: 'Bosch', sign: 'word' }
 ];
+
+/* Сколько товаров каталога продаёт площадка или выпускает бренд */
+export function partnerCount(products: Product[], { id, kind, name }: Partner): number {
+	// у вошедшего вместо availability приходят сами предложения
+	const shops = (p: Product) => (p.availability?.length ? p.availability : (p.offers ?? []));
+	return products.filter((p) => (kind === 'brand' ? p.brand === name : shops(p).some((s) => s.platform === id))).length;
+}
 
 export interface HomeSection {
 	category: Category;

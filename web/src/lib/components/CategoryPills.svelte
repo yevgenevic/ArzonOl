@@ -28,7 +28,7 @@
 <div class="categories" id="categories" bind:this={row} role="group" aria-label={t('categories.aria')}>
 	{#each catalog.refs.categories as c (c.id)}
 		<a class={['pill', active === c.id && 'is-active']} href={active === c.id ? `/${i18n.lang}` : `/${i18n.lang}/category/${c.id}`} data-cat={c.id} aria-current={active === c.id ? 'page' : undefined}>
-			<span class="pill__icon" style="background:{c.icon}"></span>{tr(c.label)}
+			<svg class="pill__icon" aria-hidden="true"><use href="#i-{c.glyph}" /></svg>{tr(c.label)}
 		</a>
 	{/each}
 </div>

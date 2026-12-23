@@ -9,7 +9,7 @@ test('theme follows the system, toggles, and survives a reload', async ({ browse
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 	expect(await page.evaluate(() => localStorage.getItem('arzonol:theme-choice'))).toBe('"light"');
 	expect(await page.locator('meta[name="theme-color"]').evaluateAll((metas) => metas.map((m) => m.getAttribute('content'))))
-		.toEqual(['#edefee', '#edefee']);
+		.toEqual(['#ffffff', '#ffffff']);
 	await page.reload();
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 	await context.close();

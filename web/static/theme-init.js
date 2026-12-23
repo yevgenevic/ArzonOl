@@ -20,7 +20,7 @@
   // Явный выбор красит строку браузера при любой системной теме
   if (choice) {
     document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
-      meta.setAttribute('content', choice === 'dark' ? '#0f1110' : '#edefee');
+      meta.setAttribute('content', choice === 'dark' ? '#121317' : '#ffffff');
     });
   }
 })();
