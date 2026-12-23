@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Boshqaruv paneli | ArzonOL</title>
-<link rel="icon" type="image/png" href="/assets/img/logo.png">
+<link rel="icon" type="image/png" href="/assets/img/logo-blue.png">
 <!-- Тема до первой отрисовки: тот же выбор, что на витрине (arzonol:theme-choice) -->
 <script src="/assets/js/theme-init.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Sofia+Sans+Extra+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/css/styles.css?v=25">
-<!-- Тема витрины: цвета, шрифты, радиусы — админка в том же визуальном языке -->
+<!-- Общие стили старой витрины. Новые цвета, шрифт и скругления задаёт admin.css -->
 <link rel="stylesheet" href="/assets/css/theme-tsennik.css?v=25">
-<link rel="stylesheet" href="/assets/css/admin.css?v=11">
+<link rel="stylesheet" href="/assets/css/admin.css?v=12">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
   <!-- Top Head -->
   <header class="admin-head">
     <div class="admin-title-wrap">
-      <img src="/assets/img/logo.png" alt="ArzonOL" class="admin-logo">
+      <img src="/assets/img/logo-blue.png" alt="ArzonOL" class="admin-logo" width="36" height="36">
       <h1 class="admin-title" data-i18n="title">Boshqaruv paneli</h1>
     </div>
     <div class="admin-nav-actions">
@@ -165,7 +165,7 @@
   <div class="admin-modal">
     <div class="admin-modal__head">
       <div class="admin-modal__brand">
-        <div id="modal-brand-avatar" class="marketplace-card__avatar"></div>
+        <div id="modal-brand-avatar"></div>
         <h3 class="admin-modal__title" id="modal-platform-name" data-i18n="modal.settingsTitle">Marketpleysni sozlash</h3>
       </div>
       <button class="admin-modal__close" type="button" data-close-modal aria-label="Close">×</button>
@@ -266,8 +266,8 @@
       <div class="form-group">
         <label class="form-label" for="new-platform-color" data-i18n="modal.colorLabel">Brend rangi (HEX)</label>
         <div class="color-field">
-          <input class="form-input" id="new-platform-color" type="text" value="#5b3bf5" required pattern="#[0-9a-fA-F]{6}" maxlength="7">
-          <input class="color-field__picker" type="color" id="new-platform-color-picker" value="#5b3bf5" aria-label="HEX">
+          <input class="form-input" id="new-platform-color" type="text" value="#1550e6" required pattern="#[0-9a-fA-F]{6}" maxlength="7">
+          <input class="color-field__picker" type="color" id="new-platform-color-picker" value="#1550e6" aria-label="HEX">
         </div>
       </div>
 
@@ -302,6 +302,6 @@
 <div class="toast-notify" id="admin-toast" role="status" aria-live="polite"></div>
 
 <script src="/assets/js/api.js?v=4"></script>
-<script src="/assets/js/admin.js?v=13"></script>
+<script src="/assets/js/admin.js?v=14"></script>
 </body>
 </html>

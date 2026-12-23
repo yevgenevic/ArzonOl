@@ -512,6 +512,12 @@ document.querySelectorAll('.admin-tab').forEach(tab => {
 // Подпись колонки без двоеточия: на телефоне строка реестра читается как «подпись значение»
 const cellLabel = key => t(key).replace(/:$/, '');
 
+// Значок магазина тот же, что на витрине. Площадку без значка рисуем буквой на её цвете
+const SHOP_ICONS = new Set(['uzum', 'olcha', 'texnomart', 'mediapark', 'asaxiy', 'idea', 'elmakon', 'zoodmall']);
+const shopMark = (id, name, color, size = '') => SHOP_ICONS.has(id)
+  ? `<img class="marketplace-card__avatar ${size}" src="/assets/img/logos/${id}.webp" alt="" width="32" height="32">`
+  : `<span class="marketplace-card__avatar ${size}" style="--shop: ${esc(color || '')}" aria-hidden="true">${esc(firstGrapheme(name || id))}</span>`;
+
 function renderIntegrationCards(platforms) {
   // Реестр магазинов: одна строка на магазин. Кнопки — те же data-sync / data-test / data-settings
   const grid = document.getElementById('marketplaces-grid');
@@ -531,7 +537,7 @@ function renderIntegrationCards(platforms) {
       <tr class="marketplace-card">
         <th scope="row">
           <span class="shop">
-            <span class="marketplace-card__avatar" style="--shop: ${esc(p.color)}" aria-hidden="true">${esc(firstGrapheme(p.name))}</span>
+            ${shopMark(p.id, p.name, p.color)}
             <span class="shop__text">
               <span class="marketplace-card__title">${esc(p.name)}</span>
               ${site}
@@ -608,7 +614,7 @@ function renderLogs(logs) {
       <td class="cell-muted cell-nowrap">${esc(l.created_at)}</td>
       <td>
         <span class="shop shop--inline">
-          <span class="marketplace-card__avatar marketplace-card__avatar--xs" style="--shop: ${esc(l.platform_color || '')}" aria-hidden="true">${esc(firstGrapheme(l.platform_name || l.platform_id))}</span>
+          ${shopMark(l.platform_id, l.platform_name, l.platform_color, 'marketplace-card__avatar--xs')}
           <span class="marketplace-card__title">${esc(l.platform_name || l.platform_id)}</span>
         </span>
       </td>
@@ -680,9 +686,7 @@ function openSettings(platformId) {
 
   document.getElementById('form-platform-id').value = p.id;
   document.getElementById('modal-platform-name').textContent = `${t('modal.settingsTitle')}: «${p.name}»`;
-  const avatar = document.getElementById('modal-brand-avatar');
-  avatar.style.setProperty('--shop', p.color);
-  avatar.textContent = firstGrapheme(p.name);
+  document.getElementById('modal-brand-avatar').innerHTML = shopMark(p.id, p.name, p.color);
 
   document.getElementById('form-api-key').value = '';
   document.getElementById('form-api-key').placeholder = p.has_api_key ? '•••••••• (leave blank to keep)' : '';

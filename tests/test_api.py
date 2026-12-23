@@ -88,7 +88,8 @@ class APIRegressionTests(unittest.TestCase):
         self.assertNotIn('DEFAULT_PRODUCTS', self.request('/assets/js/data.js')[1])
 
     def test_public_pages_and_product_images_survive_layout_change(self):
-        for path in ('/', '/admin', '/favicon.ico', '/assets/css/styles.css',
+        for path in ('/', '/admin', '/favicon.ico', '/assets/css/styles.css', '/assets/css/admin.css',
+                     '/assets/img/logo-blue.png', '/assets/img/logos/uzum.webp',
                      '/assets/img/products/furniture/f01.jpg',
                      '/assets/img/products/electronics/t01.jpg',
                      '/assets/img/products/construction/q01.jpg'):
