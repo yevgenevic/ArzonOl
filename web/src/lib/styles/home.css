@@ -25,20 +25,20 @@
 	margin-bottom: 80px;
 }
 
-:is(.gap, .tiles, .kit, .how) :is(ul, ol) {
+:is(.viewed, .gap, .tiles, .kit, .how) :is(ul, ol) {
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
-:is(.gap__photo, .gap__thumb, .kit__thumb) {
+:is(.viewed__photo, .gap__photo, .gap__thumb, .kit__thumb) {
 	display: block;
 	overflow: hidden;
 	background: var(--home-photo);
 	isolation: isolate;
 }
 
-:is(.gap__photo, .gap__thumb, .kit__thumb, .tile__photo) img {
+:is(.viewed__photo, .gap__photo, .gap__thumb, .kit__thumb, .tile__photo) img {
 	display: block;
 	width: 100%;
 	height: 100%;
@@ -47,7 +47,7 @@
 	filter: brightness(1.1);
 }
 
-:is(.gap, .tiles, .kit) a:focus-visible {
+:is(.viewed, .gap, .tiles, .kit) a:focus-visible {
 	outline: 2px solid var(--color-shop-violet);
 	outline-offset: 2px;
 }
@@ -57,6 +57,139 @@
 	font-size: 15px;
 	font-weight: 600;
 	box-shadow: none;
+}
+
+/* ------------------------------------------------------------------
+   Недавно смотрели: одна низкая строка, чтобы вернувшемуся не листать до остального.
+   Место под неё занимает класс на <html> ещё до запуска скриптов (static/member-init.js)
+   ------------------------------------------------------------------ */
+
+.viewed {
+	display: none;
+	margin-bottom: 56px;
+}
+
+:is(html.has-viewed, html.is-member-pending) .viewed,
+.viewed.is-on {
+	display: block;
+}
+
+.viewed__title {
+	margin: 0 0 16px;
+	font-family: var(--font-display);
+	font-size: 24px;
+	font-weight: 700;
+	line-height: 1.2;
+	letter-spacing: -0.02em;
+}
+
+.viewed__list {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 12px;
+	min-height: 92px;
+}
+
+/* На компьютере один ряд; остальные — в кабинете */
+.viewed__list li:nth-child(n + 5) {
+	display: none;
+}
+
+.viewed__item {
+	display: grid;
+	grid-template-columns: 72px minmax(0, 1fr);
+	align-items: center;
+	gap: 12px;
+	height: 92px;
+	padding: 9px 14px 9px 9px;
+	border: 1px solid var(--color-faint-border);
+	border-radius: 22px;
+	background: var(--surface-canvas);
+	color: var(--color-ink-black);
+	text-decoration: none;
+	transition: border-color 200ms, transform 200ms var(--ease-out);
+}
+
+.viewed__item:active {
+	transform: scale(0.98);
+}
+
+.viewed__photo {
+	width: 72px;
+	height: 72px;
+	border-radius: 15px;
+}
+
+.viewed__info {
+	display: grid;
+	gap: 4px;
+	font-size: 15px;
+	line-height: 1.25;
+}
+
+.viewed__name {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+}
+
+.viewed__info b {
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.viewed__item:hover {
+		border-color: var(--site-fill);
+	}
+}
+
+@media (max-width: 1100px) and (min-width: 769px) {
+	.viewed__list {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 768px) {
+	.viewed {
+		margin-bottom: 28px;
+	}
+
+	.viewed__title {
+		margin-bottom: 12px;
+		font-size: 20px;
+	}
+
+	/* Листается вбок, край следующего товара виден */
+	.viewed .viewed__list {
+		display: flex;
+		gap: 10px;
+		margin-inline: calc(-1 * var(--spacing-24));
+		padding-inline: var(--spacing-24);
+		overflow-x: auto;
+		scroll-padding-inline: var(--spacing-24);
+		scroll-snap-type: x proximity;
+		scrollbar-width: none;
+	}
+
+	.viewed__list li,
+	.viewed__list li:nth-child(n + 5) {
+		display: block;
+		flex: 0 0 min(270px, 80vw);
+		scroll-snap-align: start;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.viewed__item {
+		transition: none;
+	}
+
+	.viewed__item:active {
+		transform: none;
+	}
 }
 
 /* ------------------------------------------------------------------

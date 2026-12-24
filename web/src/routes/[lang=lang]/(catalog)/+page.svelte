@@ -8,6 +8,7 @@
 	import PriceGap from '#lib/components/PriceGap.svelte';
 	import RepairPromo from '#lib/components/repair/RepairPromo.svelte';
 	import Seo from '#lib/components/Seo.svelte';
+	import Viewed from '#lib/components/Viewed.svelte';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import { filters } from '#lib/state/filters.svelte.ts';
 	import type { PageProps } from './$types';
@@ -24,6 +25,7 @@
 	{#if data.showcase?.kits.length}<KitBuilder presets={data.showcase.kits} />{/if}
 {/snippet}
 
+<Viewed />
 {#if data.showcase}<PriceGap showcase={data.showcase} />{/if}
 <CatsGrid />
 <!-- Сортировка и магазины относятся к лентам, поэтому стоят прямо над ними -->

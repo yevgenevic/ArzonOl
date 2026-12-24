@@ -1,4 +1,4 @@
-import { readStored, writeStored } from '../storage.ts';
+import { readStored, remembers, strings, writeStored } from '../storage.ts';
 
 /* История поиска — персонализация, поэтому хранится только при согласии
    «Принять всё» (как в старой витрине). В хранилище может лежать что угодно:
@@ -9,10 +9,8 @@ const MAX_RECENT = 5;
 type Reader = Pick<Storage, 'getItem'>;
 
 export function readRecent(storage?: Reader): string[] {
-	if (readStored<unknown>(['arzonol:cookies'], null, storage) !== 'accept') return [];
-	const list = readStored<unknown>([RECENT_KEY], [], storage);
-	if (!Array.isArray(list)) return [];
-	return list.filter((item): item is string => typeof item === 'string' && item !== '').slice(0, MAX_RECENT);
+	if (!remembers(storage)) return [];
+	return strings(readStored([RECENT_KEY], [], storage)).filter(Boolean).slice(0, MAX_RECENT);
 }
 
 export function withRecent(list: string[], query: string): string[] {

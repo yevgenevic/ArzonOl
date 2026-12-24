@@ -1,6 +1,7 @@
 import { SvelteSet } from 'svelte/reactivity';
 import { api } from '../api.ts';
-import { readStored, writeStored } from '../storage.ts';
+import { VIEWED_KEY } from '../analytics.ts';
+import { readStored, strings as ids, writeStored } from '../storage.ts';
 import type { Product } from '../types.ts';
 
 /* Сессия покупателя — перенос restoreSession, doAuth, logout, pullUserData,
@@ -50,8 +51,6 @@ const compare = new SvelteSet<string>();
 
 /* Сообщения о фоновых сбоях — переведённым тостом (подключает макет) */
 let say: (key: string, error?: boolean) => void = () => {};
-
-const ids = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []);
 
 function persist() {
 	writeStored('arzonol:favorites', [...favorites]);
@@ -252,6 +251,8 @@ function wipe() {
 	unsaved.fav.clear();
 	unsaved.compare.clear();
 	compareConfirmed = null;
+	// Компьютер бывает общим: следующему чужие просмотры не показываем
+	writeStored(VIEWED_KEY, []);
 	persist();
 }
 

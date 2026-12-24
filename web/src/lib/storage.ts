@@ -29,3 +29,9 @@ export function writeStored(key: string, value: unknown, storage?: Writer): void
 		/* выбор не запомнится, но работать продолжит */
 	}
 }
+
+/* Из хранилища может прийти что угодно: берём только строки */
+export const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []);
+
+/* Запросы и просмотры — персонализация: запоминаем их, только если человек нажал «Принять всё» */
+export const remembers = (storage?: Reader): boolean => readStored<unknown>(['arzonol:cookies'], null, storage) === 'accept';

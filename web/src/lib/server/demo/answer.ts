@@ -333,7 +333,7 @@ export function demoAnswer({ method, path, query, body }: DemoRequest, cookies: 
 		return { status: 302, location: target.href };
 	}
 
-	// Просмотры и поиск нужны только кабинету; гостя не запоминаем
+	// Просмотры и поиск нужны кабинету и «Недавно смотрели»; гостя не запоминаем
 	if (method === 'POST' && path.startsWith('/api/analytics/view/')) {
 		if (user && product) cookies.set(VIEW + product.id, String(Date.now()), OPTIONS);
 		return { status: 204 };

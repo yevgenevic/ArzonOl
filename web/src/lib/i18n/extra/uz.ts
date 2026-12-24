@@ -63,7 +63,7 @@ export default {
 	"scroller.next": "Oldinga aylantirish",
 	// Подвал: вместо «Политика · Условия · Демо-версия» — этих документов ещё нет
 	"footer.demo": "Demo-versiya",
-	"cookie.short": "ArzonOL cookies ishlatadi. Ruxsat bersangiz, qidiruv so'rovlaringizni ham eslab qolamiz.",
+	"cookie.short": "ArzonOL cookies ishlatadi. Ruxsat bersangiz, qidiruv so'rovlaringizni va ko'rgan mahsulotlaringizni eslab qolamiz.",
 	"footer.faq": "Savol va javoblar",
 	"footer.contacts": "Aloqa",
 	// Главная: разброс цен, плитки категорий, комплект под бюджет, как это работает
@@ -91,14 +91,6 @@ export default {
 	"kit.of": "{sum} dan",
 	"kit.unitNote": "Qurilish materiallari bitta dona, qadoq yoki kvadrat metr bo'yicha hisoblangan",
 	"how.title": "Bu qanday ishlaydi",
-	"how.find.title": "Tovarni toping",
-	"how.find.text": "Nomi yoki brendini yozing yoki bo'limni tanlang",
-	"how.compare.title": "Do'konlarni solishtiring",
-	"how.compare.text": "Har bir do'kondagi narx, mavjudlik va yetkazib berish muddati bitta ro'yxatda",
-	"how.buy.title": "Arzonroq joydan xarid qiling",
-	"how.buy.text": "Tugma to'g'ridan-to'g'ri do'kondagi tovarga olib boradi, to'lov va yetkazib berish o'sha yerda",
-	"how.track.title": "Xaridga shoshilmayapsizmi?",
-	"how.track.text": "Tovardagi qo'ng'iroqchani bosing va o'z narxingizni yozing. Tovar shu narxgacha arzonlashsa, buni saytda ko'rasiz",
 	"auth.demoTitle": "Demoga kirish",
 	"auth.demoSub": "Pochta va parol kerak emas. Kirgandan so'ng barcha do'konlar narxi, kuzatuv va taqqoslash ochiladi.",
 	"auth.demoEnter": "Demoga kirish",

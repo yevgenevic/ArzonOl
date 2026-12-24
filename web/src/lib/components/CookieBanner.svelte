@@ -23,7 +23,7 @@
 </script>
 
 <div class={['cookie', hiding && 'is-hiding']} id="cookie" hidden={!shown}>
-	<!-- От согласия зависит одно: запоминать ли запросы (state/search.svelte.ts) -->
+	<!-- От согласия зависит, запоминать ли запросы (state/search.svelte.ts) и просмотры (analytics.ts) -->
 	<p class="cookie__text">{t('cookie.short')}</p>
 	<div class="cookie__actions">
 		<button class="cookie__btn" type="button" data-cookie="reject" onclick={() => answer('reject')}>{t('cookie.reject')}</button>

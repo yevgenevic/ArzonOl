@@ -63,7 +63,7 @@ export default {
 	"scroller.next": "Scroll forward",
 	// Подвал: вместо «Политика · Условия · Демо-версия» — этих документов ещё нет
 	"footer.demo": "Demo version",
-	"cookie.short": "ArzonOL uses cookies. If you allow it, we will also remember your searches.",
+	"cookie.short": "ArzonOL uses cookies. If you allow it, we will remember your searches and the products you viewed.",
 	"footer.faq": "Questions and answers",
 	"footer.contacts": "Contacts",
 	// Главная: разброс цен, плитки категорий, комплект под бюджет, как это работает
@@ -91,14 +91,6 @@ export default {
 	"kit.of": "of {sum}",
 	"kit.unitNote": "Building materials are counted as one piece, pack or square metre",
 	"how.title": "How it works",
-	"how.find.title": "Find a product",
-	"how.find.text": "Type a name or a brand, or choose a category",
-	"how.compare.title": "Compare the shops",
-	"how.compare.text": "Price, stock and delivery time of every shop in one list",
-	"how.buy.title": "Buy where it is cheaper",
-	"how.buy.text": "The button opens the product in the shop, where you pay and arrange delivery",
-	"how.track.title": "Not in a hurry?",
-	"how.track.text": "Tap the bell on a product and set your price. When it drops that low, you will see it on the site",
 	"auth.demoTitle": "Demo sign-in",
 	"auth.demoSub": "No email or password needed. Signing in opens every shop's price, tracking and comparison.",
 	"auth.demoEnter": "Enter the demo",
