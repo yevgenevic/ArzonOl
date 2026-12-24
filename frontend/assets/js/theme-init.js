@@ -2,7 +2,8 @@
    синхронно и отдельным файлом: CSP (script-src 'self') запрещает inline-скрипты.
 
    Явный выбор человека — в arzonol:theme-choice. Из старых ключей верим только
-   'dark': 'light' туда писался по умолчанию. Нет выбора — системная тема.
+   'dark': 'light' туда писался по умолчанию. Нет выбора — светлая,
+   какой бы ни была тема устройства.
    Та же логика — readThemeChoice() / applyTheme() в app.js */
 (function () {
   var choice = null;
@@ -14,13 +15,12 @@
     }
   } catch (e) { choice = null; }
 
-  var theme = choice || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  document.documentElement.setAttribute('data-theme', theme);
+  document.documentElement.setAttribute('data-theme', choice || 'light');
 
-  // Явный выбор красит строку браузера при любой системной теме
-  if (choice) {
+  // В разметке строка браузера светлая
+  if (choice === 'dark') {
     document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
-      meta.setAttribute('content', choice === 'dark' ? '#0f1110' : '#edefee');
+      meta.setAttribute('content', '#0f1110');
     });
   }
 })();

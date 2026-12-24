@@ -25,8 +25,7 @@ export function panelHtml(lang: Lang, origin: string): string {
 	const { title, description } = META[lang];
 	const head = `<meta name="description" content="${description}">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121317">
+<meta name="theme-color" content="#ffffff">
 <meta property="og:site_name" content="ArzonOL">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">

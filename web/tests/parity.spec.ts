@@ -17,11 +17,12 @@ for (const lang of ['ru', 'uz', 'en'])
 	for (const width of [375, 1280])
 		for (const scheme of ['light', 'dark'] as const)
 			test(`shell has the same blocks as the old storefront: ${lang} ${width} ${scheme}`, async ({ browser }) => {
-				const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme });
-				await context.addInitScript((l) => {
+				const context = await browser.newContext({ viewport: { width, height: 900 } });
+				await context.addInitScript(([l, theme]) => {
 					localStorage.setItem('arzonol:lang', l);
+					localStorage.setItem('arzonol:theme-choice', JSON.stringify(theme));
 					localStorage.setItem('arzonol:cookies', '"reject"');
-				}, lang);
+				}, [lang, scheme]);
 				const oldPage = await context.newPage();
 				await oldPage.goto(OLD);
 				// на телефоне категории в шапке скрыты, поэтому ждём появления в разметке, а не на экране

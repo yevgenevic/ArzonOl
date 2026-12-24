@@ -11,10 +11,10 @@ test('theme-init.js works the same as in the old storefront', () => {
 });
 
 test('browser bar colours are the same in every place that sets them', () => {
-	const [dark, light] = colors(readFileSync('static/theme-init.js', 'utf8'))!;
+	const [dark] = colors(readFileSync('static/theme-init.js', 'utf8'))!;
+	const light = '#ffffff';
 	const html = readFileSync('src/app.html', 'utf8');
-	expect(html).toContain(`(prefers-color-scheme: light)" content="${light}"`);
-	expect(html).toContain(`(prefers-color-scheme: dark)" content="${dark}"`);
+	expect(html).toContain(`<meta name="theme-color" content="${light}" />`);
 	expect(readFileSync('src/lib/state/theme.svelte.ts', 'utf8')).toContain(`{ light: '${light}', dark: '${dark}' }`);
 	expect(readFileSync('src/lib/styles/theme.css', 'utf8')).toContain(`--site-page: ${dark};`);
 });

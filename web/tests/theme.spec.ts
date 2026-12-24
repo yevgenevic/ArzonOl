@@ -7,7 +7,8 @@ for (const [scheme, page_, button, price] of [
 	['dark', 'rgb(18, 19, 23)', 'rgb(0, 125, 134)', 'rgb(6, 40, 43)']
 ] as const)
 	test(`top of the page is not filled with colour: ${scheme}`, async ({ browser }) => {
-		const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: scheme });
+		const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+		await context.addInitScript((theme) => localStorage.setItem('arzonol:theme-choice', JSON.stringify(theme)), scheme);
 		const page = await context.newPage();
 		await page.goto('/ru');
 		await expect(page.locator('body')).toHaveCSS('background-color', page_);

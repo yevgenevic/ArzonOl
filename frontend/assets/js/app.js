@@ -33,9 +33,8 @@ const store = {
   }
 };
 
-/* Явный выбор темы или null — тогда следуем системной. Раньше по умолчанию
-   записывался 'light', и системная тёмная тема не применялась никогда.
-   Поэтому из старых ключей верим только 'dark'. Та же логика — в <head> index.html */
+/* Явный выбор темы или null — тогда светлая. Раньше 'light' записывался по
+   умолчанию, поэтому из старых ключей верим только 'dark'. Та же логика — в <head> index.html */
 const THEME_KEY = 'arzonol:theme-choice';
 
 function readThemeChoice() {
@@ -271,9 +270,8 @@ function renderAuthUI() {
 
 /* Цвет строки браузера — фон шапки темы «Ценник» */
 const THEME_COLORS = { light: '#edefee', dark: '#0f1110' };
-const DARK_QUERY = '(prefers-color-scheme: dark)';
 
-const effectiveTheme = () => state.theme ?? (matchMedia(DARK_QUERY).matches ? 'dark' : 'light');
+const effectiveTheme = () => state.theme ?? 'light';
 
 /* Программная прокрутка плавная, только если человек не просил убрать
    движение. Спрашиваем в момент прокрутки: настройку меняют на лету */
@@ -282,10 +280,8 @@ const scrollBehavior = () => (matchMedia(REDUCED_MOTION).matches ? 'auto' : 'smo
 
 function applyTheme() {
   document.documentElement.dataset.theme = effectiveTheme();
-  // Явный выбор красит строку браузера при любой системной теме,
-  // без выбора каждая метка отвечает за свою схему
   $$('meta[name="theme-color"]').forEach(meta => {
-    meta.content = THEME_COLORS[state.theme ?? (meta.media.includes('dark') ? 'dark' : 'light')];
+    meta.content = THEME_COLORS[effectiveTheme()];
   });
 }
 
@@ -3671,8 +3667,6 @@ async function boot() {
   document.documentElement.lang = t('html.lang');
   applyStaticI18n();
   applyTheme();
-  // Без явного выбора тема следует за системной и после загрузки
-  matchMedia(DARK_QUERY).addEventListener?.('change', () => { if (!state.theme) applyTheme(); });
 
   // Обработчики — до запросов: раньше поиск, отправленный до ответа API,
   // делал обычную отправку формы и перезагружал страницу

@@ -187,7 +187,7 @@ for (const width of [1280, 1241, 1130, 1000, 800, 390, 360])
 
 for (const theme of ['light', 'dark'] as const)
 	test(`tile photo never covers the lines next to it: ${theme}`, async ({ page }) => {
-		await page.emulateMedia({ colorScheme: theme });
+		await page.addInitScript((theme) => localStorage.setItem('arzonol:theme-choice', JSON.stringify(theme)), theme);
 		for (const lang of ['ru', 'uz', 'en']) {
 			await page.goto(`/${lang}`);
 			await expect(page.locator('html')).toHaveAttribute('data-theme', theme);

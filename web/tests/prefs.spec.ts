@@ -1,17 +1,21 @@
 import { expect, test } from './fixtures.ts';
 
-test('theme follows the system, toggles, and survives a reload', async ({ browser }) => {
+test('site opens light on a dark device; dark is a choice that survives a reload', async ({ browser }) => {
 	const context = await browser.newContext({ colorScheme: 'dark' });
 	const page = await context.newPage();
+	const html = page.locator('html');
+	const bar = page.locator('meta[name="theme-color"]');
 	await page.goto('/ru');
-	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+	await expect(html).toHaveAttribute('data-theme', 'light');
+	await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+	await expect(bar).toHaveAttribute('content', '#ffffff');
 	await page.click('#theme-toggle');
-	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-	expect(await page.evaluate(() => localStorage.getItem('arzonol:theme-choice'))).toBe('"light"');
-	expect(await page.locator('meta[name="theme-color"]').evaluateAll((metas) => metas.map((m) => m.getAttribute('content'))))
-		.toEqual(['#ffffff', '#ffffff']);
+	await expect(html).toHaveAttribute('data-theme', 'dark');
+	await expect(bar).toHaveAttribute('content', '#121317');
+	expect(await page.evaluate(() => localStorage.getItem('arzonol:theme-choice'))).toBe('"dark"');
 	await page.reload();
-	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+	await expect(html).toHaveAttribute('data-theme', 'dark');
+	await expect(bar).toHaveAttribute('content', '#121317');
 	await context.close();
 });
 
@@ -95,21 +99,4 @@ test('broken or blocked storage does not break the shell', async ({ browser }) =
 	await expect(page.locator('#topnav')).toBeVisible();
 	await blocked.close();
 	expect(errors).toEqual([]);
-});
-
-test('without a saved choice the theme follows the system after load', async ({ browser }) => {
-	const context = await browser.newContext({ colorScheme: 'light' });
-	const page = await context.newPage();
-	await page.goto('/ru');
-	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-	await page.waitForLoadState('networkidle');
-	await page.emulateMedia({ colorScheme: 'dark' });
-	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-	// явный выбор сильнее системной темы
-	await page.click('#theme-toggle');
-	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-	await page.emulateMedia({ colorScheme: 'light' });
-	await page.emulateMedia({ colorScheme: 'dark' });
-	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-	await context.close();
 });
