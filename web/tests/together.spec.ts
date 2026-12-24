@@ -61,6 +61,28 @@ test.describe('demo', () => {
 		await expect(page.locator('#together')).toHaveCount(0);
 	});
 
+	test('until the sign-in is confirmed there is no wrong sum and no offer to sign in', async ({ page }) => {
+		await track(page, ['f01', 'f05']);
+		await page.goto('/ru/favorites');
+		await page.locator('#together [data-product=f05] input').fill('6');
+		const right = await page.locator('#totals-sum').textContent();
+		// Медленная связь: ответ «кто вошёл» держим, пока не посмотрим на страницу
+		let answer = () => {};
+		const held = new Promise<void>((resolve) => (answer = resolve));
+		await page.route('**/api/auth/me', async (route) => {
+			await held;
+			await route.continue();
+		});
+		await page.reload();
+		await expect(page.locator('#results-grid .card')).toHaveCount(2);
+		await expect(page.locator('.together-link b')).toHaveText('…');
+		await expect(page.locator('#together')).toHaveCount(0);
+		answer();
+		await expect(page.locator('#totals-sum')).toHaveText(right!);
+		await expect(page.locator('.together-link b')).toHaveText(right!);
+		await expect(page.locator('.totals [data-auth]')).toHaveCount(0);
+	});
+
 	test('the line under the title leads to the total, which stays in view on a computer', async ({ page }) => {
 		await track(page, ['f01', 'f02', 'f04', 'f08', 't01', 't02', 't04', 't07', 't10']);
 		await page.setViewportSize({ width: 1366, height: 700 });

@@ -28,6 +28,9 @@
 	const lines = $derived(found.map((p) => toLine(p, amounts[p.id] ?? 1)));
 	// Один товар уже сравнивает его собственная карточка
 	const sum = $derived(found.length > 1 ? total(lines) : 0);
+	/* Пока вход проверяется, количество и цены магазинов неизвестны: вошедший видел бы
+	   чужую сумму и предложение войти. Строка под заголовком место занимает сразу */
+	const known = $derived(!!session.user || session.ready);
 
 	function setAmount(id: string, n: number) {
 		amounts = changeAmount(amounts, found.map((p) => p.id), id, n);
@@ -44,8 +47,8 @@
 
 <Results title={t('results.favorites')} {found} note={(p) => priceChange(p, i18n.lang)} onClear={clear}>
 	{#if sum}
-		<a class="together-link" href="#together"><span>{basketTexts[i18n.lang].together}</span><b>{money(sum)}</b><Icon name="chevron-down" /></a>
+		<a class="together-link" href="#together"><span>{basketTexts[i18n.lang].together}</span><b>{known ? money(sum) : '…'}</b><Icon name="chevron-down" /></a>
 	{/if}
 </Results>
-{#if sum}<TrackTotal {lines} onAmount={setAmount} />{/if}
+{#if sum && known}<TrackTotal {lines} onAmount={setAmount} />{/if}
 <TrackHints empty={!found.length} ready={session.ready} />
