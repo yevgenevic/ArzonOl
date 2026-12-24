@@ -155,3 +155,29 @@ test.describe('swipe on a phone', () => {
 		await expect(page.locator('#overlay')).toBeHidden();
 	});
 });
+
+// Ноутбук: крестик липкий, и при прокрутке под ним проезжали «Поделиться» и плашка цены.
+// Углы обычной полосы прокрутки торчали за скруглением окна
+test('nothing slides under the close button of the window, its scrollbar stays off the corners', async ({ page }) => {
+	for (const [width, height] of [[1280, 720], [1024, 700], [844, 390]]) {
+		await page.setViewportSize({ width, height });
+		await openFromHome(page);
+		const seen = await page.locator('#sheet').evaluate((sheet) => {
+			const under = new Set<string>();
+			const end = sheet.scrollHeight - sheet.clientHeight;
+			for (let y = 0; y <= end; y += 10) {
+				sheet.scrollTop = y;
+				const x = sheet.querySelector('.sheet__close')!.getBoundingClientRect();
+				for (const el of sheet.querySelectorAll('.sheet__title, .sheet__share, .sheet__price-panel, .offers-gate__card, .sheet__actions > *')) {
+					const box = el.getBoundingClientRect();
+					if (box.left < x.right && box.right > x.left && box.top < x.bottom && box.bottom > x.top) under.add(el.className);
+				}
+			}
+			const track = getComputedStyle(sheet, '::-webkit-scrollbar-track');
+			return { end, under: [...under], track: [track.backgroundColor, track.marginTop] };
+		});
+		expect(seen.end, `${width}`).toBeGreaterThan(50);
+		expect(seen.under, `${width}`).toEqual([]);
+		expect(seen.track, `${width}`).toEqual(['rgba(0, 0, 0, 0)', '24px']);
+	}
+});
