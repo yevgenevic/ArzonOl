@@ -109,7 +109,7 @@
 
 /* 50px справа — место под «+25%» у самой длинной полоски */
 .totals__track {
-	--track: calc(100% - 50px);
+	--track: calc(100% - 53px);
 	display: flex;
 	align-items: center;
 	height: 36px;
@@ -127,7 +127,7 @@
 	align-items: center;
 	box-sizing: border-box;
 	padding-left: 12px;
-	border-radius: 18px;
+	border-radius: 8px;
 	background: var(--site-field-wash);
 	font-size: 13px;
 	font-weight: 500;
@@ -135,7 +135,7 @@
 }
 
 .totals__base:has(+ .totals__over) {
-	border-radius: 18px 0 0 18px;
+	border-radius: 8px 3px 3px 8px;
 }
 
 .totals__bar.is-best .totals__base {
@@ -144,8 +144,10 @@
 	font-weight: 700;
 }
 
+/* Прямоугольник с зазором: круглый красный кончик выглядел двусмысленно */
 .totals__over {
-	border-radius: 0 18px 18px 0;
+	margin-left: 3px;
+	border-radius: 3px 8px 8px 3px;
 	background: var(--totals-over);
 }
 
@@ -215,7 +217,7 @@
 	}
 
 	.totals__track {
-		--track: calc(100% - 56px);
+		--track: calc(100% - 59px);
 	}
 
 	.totals__base {

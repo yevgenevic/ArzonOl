@@ -145,9 +145,9 @@
 	white-space: nowrap;
 }
 
-/* 56px справа — место под «+25%» у самой длинной полоски */
+/* 59px справа — место под «+25%» у самой длинной полоски */
 .gap__track {
-	--track: calc(100% - 56px);
+	--track: calc(100% - 59px);
 	display: flex;
 	align-items: center;
 	height: 36px;
@@ -167,7 +167,7 @@
 	/* Крупный шрифт телефона: красная часть не ложится на цену */
 	min-width: max-content;
 	padding-right: 6px;
-	border-radius: 18px;
+	border-radius: 8px;
 	background: var(--site-field-wash);
 	color: var(--site-field-ink);
 	font-weight: 500;
@@ -175,7 +175,7 @@
 }
 
 .gap__base:has(+ .gap__over) {
-	border-radius: 18px 0 0 18px;
+	border-radius: 8px 3px 3px 8px;
 }
 
 .gap__bar.is-best .gap__base {
@@ -185,8 +185,10 @@
 	font-weight: 700;
 }
 
+/* Прямоугольник с зазором: круглый красный кончик выглядел двусмысленно */
 .gap__over {
-	border-radius: 0 18px 18px 0;
+	margin-left: 3px;
+	border-radius: 3px 8px 8px 3px;
 	background: var(--home-over);
 }
 
@@ -962,7 +964,7 @@
 	}
 
 	.gap__track {
-		--track: calc(100% - 44px);
+		--track: calc(100% - 47px);
 	}
 
 	.gap__base {
