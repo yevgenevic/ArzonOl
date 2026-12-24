@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from itertools import accumulate
 
 import auth
+from config import ROOT
 from db import connect, init_db
 
 DEMO_PASSWORD = "demo1234"
@@ -54,6 +55,44 @@ SAMPLE_ERRORS = [
     ("Example: The operation was aborted", "/uz/category/mebel", "Chrome · Android", 4, 52, 20),
     ("Example: Script error", "/ru/compare", "Chrome · Windows", 2, 49, 47),
 ]
+
+
+# Продавец-образец: товар, цена, в наличии, доставка, сколько дней назад подтвердил, просмотров добавить, обращений
+SAMPLE_PHONE = "+998000000000"  # такого номера быть не может: на витрине вместо звонка — пояснение
+SAMPLE_OFFERS = [
+    ("q02", 66000, 1, 1, 0.1, 6, 7), ("q04", 139000, 1, 1, 0.1, 22, 5), ("q05", 64000, 1, 0, 6.2, 14, 2),
+    ("q06", 27000, 1, 0, 6.2, 9, 2), ("q12", 82000, 1, 0, 0.1, 8, 1), ("q07", 205000, 0, 0, 1.2, 4, 0),
+]
+
+
+def sample_sellers(conn, ids: list[int]) -> None:
+    """Для показа кабинета: одобренный продавец у показательного аккаунта, заявка и товар на проверке."""
+    def ago(days: float) -> str:
+        return (now() - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
+
+    conn.execute("INSERT INTO platforms (id, name, color, kind) VALUES ('seller-1', 'Namuna Qurilish', '#1550e6', 'seller')")
+    seller = conn.execute(
+        """INSERT INTO sellers (user_id, platform_id, name, phone, region, address, categories, status, created_at, decided_at)
+           VALUES (?, 'seller-1', 'Namuna Qurilish', ?, 'tashkent', 'Строительный рынок, ряд 5, место 12', 'qurilish', 'approved', ?, ?)""",
+        (ids[0], SAMPLE_PHONE, ago(46), ago(45))).lastrowid
+    conn.execute(
+        """INSERT INTO sellers (user_id, name, phone, region, address, categories, created_at)
+           VALUES (?, 'Namuna Mebel', ?, 'samarkand', 'Мебельный ряд, павильон 8', 'mebel', ?)""", (ids[9], SAMPLE_PHONE, ago(0.2)))
+    for pid, price, stock, delivery, checked, views, contacts in SAMPLE_OFFERS:
+        conn.execute(
+            """INSERT INTO offers (product_id, platform_id, price, in_stock, delivery, url, updated_at, created_at)
+               VALUES (?, 'seller-1', ?, ?, ?, '', ?, ?)""", (pid, price, stock, delivery, ago(checked), ago(44)))
+        for _ in range(views):
+            conn.execute("INSERT INTO product_views (user_id, product_id, created_at) VALUES (?,?,?)",
+                         (random.choice(ids[1:]), pid, ago(random.uniform(0.2, 29))))
+        for _ in range(contacts):
+            conn.execute("INSERT INTO outbound_clicks (product_id, platform_id, user_id, price, source, created_at) VALUES (?,'seller-1',?,?,?,?)",
+                         (pid, random.choice(ids[1:6]), price, random.choice(["page", "sheet", "call"]), ago(random.uniform(0.2, 29))))
+    photo = (ROOT / "frontend/assets/img/products/construction/q05.jpg").read_bytes()
+    conn.execute("INSERT INTO photos (id, user_id, mime, data) VALUES ('sample', ?, 'image/jpeg', ?)", (ids[0], photo))
+    conn.execute(
+        """INSERT INTO seller_suggestions (seller_id, category_id, title, price, photo_id, created_at)
+           VALUES (?, 'qurilish', 'Гипсокартон обычный 9.5 мм, лист', 52000, 'sample', ?)""", (seller, ago(0.5)))
 
 
 def now() -> datetime:
@@ -206,6 +245,8 @@ def seed_demo() -> None:
                 """INSERT INTO client_errors (fingerprint, message, source, stack, page, browser, count, first_seen, last_seen)
                    VALUES (?,?,?,?,?,?,?,?,?)""",
                 (f"sample-{n}", message, "/_app/example.js", "at example (/_app/example.js:1:1)", page, browser, count, ago(first), ago(last)))
+
+        sample_sellers(conn, ids)  # последним: случайные числа выше остаются прежними
 
     counts = {t: conn.execute(f"SELECT COUNT(*) c FROM {t}").fetchone()["c"]
               for t in ("users", "tracked_products", "compare_items",

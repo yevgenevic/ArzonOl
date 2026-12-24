@@ -105,5 +105,7 @@ export default {
 	"auth.demoAdmin": "Посмотреть как администратор",
 	"auth.demoNote": "Отслеживание, сравнение и история хранятся в этом браузере и стираются после выхода.",
 	"cabinet.demoTitle": "Демо-доступ",
+	"cabinet.seller": "Кабинет продавца",
+	"footer.seller": "Стать продавцом",
 	"aiChat.fastest": "Быстрее всех доставляет {shop}: в среднем за {n} дн. по товарам в наличии ({count} шт.)."
 } satisfies Dict;

@@ -1,5 +1,6 @@
 """Validated API inputs."""
-from typing import Literal
+import re
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
@@ -62,6 +63,91 @@ class BundleIn(BaseModel):
     category_id: str | None = None
     lang: Literal["ru", "uz", "en"] = "ru"
     explain: bool = True
+
+
+def clean_text(value: str) -> str:
+    return " ".join(value.split())
+
+
+class SellerContactsIn(BaseModel):
+    phone: str = Field(max_length=40)
+    telegram: str = Field(default="", max_length=80)
+    region: str = Field(min_length=1, max_length=40)
+    address: str = Field(min_length=5, max_length=160)
+
+    @field_validator("phone")
+    @classmethod
+    def uzbek_phone(cls, value):
+        digits = re.sub(r"\D", "", value)
+        digits = digits if digits.startswith("998") and len(digits) == 12 else f"998{digits}"
+        # Код оператора с нуля не начинается: +998 00 … — только номер-образец в демо
+        if not re.fullmatch(r"998[1-9]\d{8}", digits):
+            raise ValueError("phone: +998 XX XXX-XX-XX")
+        return f"+{digits}"
+
+    @field_validator("telegram")
+    @classmethod
+    def telegram_name(cls, value):
+        name = re.sub(r"^(https?://)?(t\.me/|telegram\.me/)?@?", "", value.strip(), flags=re.I).rstrip("/")
+        if name and not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{4,31}", name):
+            raise ValueError("telegram: @username")
+        return name
+
+    @field_validator("address")
+    @classmethod
+    def tidy_address(cls, value):
+        return clean_text(value)
+
+
+# Уменьшенное в браузере фото: data:image/jpeg;base64,… Размер проверяет decode_photo
+PhotoData = Annotated[str, Field(max_length=1_200_000, pattern=r"^data:image/(jpeg|png|webp);base64,")]
+
+
+class SellerApplyIn(SellerContactsIn):
+    name: str = Field(min_length=2, max_length=50)
+    categories: list[str] = Field(min_length=1, max_length=10)
+    photo: PhotoData | None = None
+
+    @field_validator("name")
+    @classmethod
+    def tidy_name(cls, value):
+        value = clean_text(value)
+        if len(value) < 2:
+            raise ValueError("name")
+        return value
+
+
+class SellerOfferIn(BaseModel):
+    price: int = Field(gt=0, le=10**10)
+    in_stock: bool = True
+    delivery: bool = False
+
+
+class SuggestIn(BaseModel):
+    title: str = Field(min_length=3, max_length=120)
+    category_id: str = Field(min_length=1, max_length=40)
+    price: int = Field(gt=0, le=10**10)
+    photo: PhotoData
+
+    @field_validator("title")
+    @classmethod
+    def tidy_title(cls, value):
+        return clean_text(value)
+
+
+class SellerDecisionIn(BaseModel):
+    decision: Literal["approved", "rejected", "paused"]
+    note: str = Field(default="", max_length=300)
+
+
+class SuggestionDecisionIn(BaseModel):
+    decision: Literal["approved", "rejected"]
+    note: str = Field(default="", max_length=300)
+    brand: str = Field(default="", max_length=60)
+    title_ru: str = Field(default="", max_length=120)
+    title_uz: str = Field(default="", max_length=120)
+    title_en: str = Field(default="", max_length=120)
+    category_id: str = Field(default="", max_length=40)
 
 
 class UserOut(BaseModel):

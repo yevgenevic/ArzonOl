@@ -47,7 +47,7 @@
 	const src = $derived(onClose ? 'sheet' : 'page');
 	/* Главная кнопка — купить у самого дешёвого магазина: на этом переходе
 	   сайт зарабатывает. Есть только у открытых цен с настоящей ссылкой */
-	const buy = $derived(catalog.unlocked && best?.inStock && isShopURL(best.url) ? best : null);
+	const buy = $derived(catalog.unlocked && best?.inStock && !best.seller && isShopURL(best.url) ? best : null);
 	const tracked = $derived(session.favorites.has(product.id));
 
 	// Помощник отвечает об открытом товаре
@@ -138,26 +138,30 @@
 						{@const isBest = o === best}
 						{@const icon = shopIcon(plat.id)}
 						<!-- --i — место в очереди проявления после входа: цена 0, строки 1…5 -->
-						<div class={['offer-row', isBest && 'offer-row--best', !o.inStock && 'offer-row--out']} style="--i:{Math.min(i + 1, 5)}">
-							<div class="offer-row__platform">
-								{#if icon}<img class="offer-row__logo" src={icon} alt="" width="20" height="20" />{:else}<span class="offer-row__dot" style="background:{plat.color}"></span>{/if}
-								<span class="offer-row__name">{plat.name}</span>
-								{#if isBest}<span class="offer-row__best-badge">{t('sheet.bestPrice')}</span>{/if}
-							</div>
-							<div class="offer-row__meta">
-								{#if o.inStock}<span class="offer-row__stock">{t('sheet.inStock')}</span>{:else}<span class="offer-row__stock is-out">{t('sheet.outOfStock')}</span>{/if}
-								<span class="offer-row__delivery">{t('sheet.delivery')} {formatDelivery(deliveryDays(o, offset))}</span>
-							</div>
-							<div class="offer-row__price">{money(o.price)}</div>
-							<div class="offer-row__action">
-								{#if !o.inStock}
-									<button class="offer-row__btn is-disabled" type="button" disabled>{t('sheet.visit')}</button>
-								{:else if !isShopURL(o.url)}
-									<button class="offer-row__btn" type="button" disabled><span class="offer-row__btn-full">{t('demo.offer')}</span><span class="offer-row__btn-short">{t('demo.offerShort')}</span></button>
-								{:else}
-									<a class="offer-row__btn" href={goPath(product.id, o.platform, src)} target="_blank" rel="sponsored nofollow noopener">{t('sheet.visit')}<svg aria-hidden="true"><use href="#i-external" /></svg></a>
-								{/if}
-							</div>
+						<div class={['offer-row', o.seller && 'offer-row--seller', isBest && 'offer-row--best', !o.inStock && 'offer-row--out']} style="--i:{Math.min(i + 1, 5)}">
+							{#if o.seller}
+								<Lazy load={() => import('./seller/SellerOffer.svelte')} when props={{ productId: product.id, offer: o, name: plat.name, best: isBest, src }} />
+							{:else}
+								<div class="offer-row__platform">
+									{#if icon}<img class="offer-row__logo" src={icon} alt="" width="20" height="20" />{:else}<span class="offer-row__dot" style="background:{plat.color}"></span>{/if}
+									<span class="offer-row__name">{plat.name}</span>
+									{#if isBest}<span class="offer-row__best-badge">{t('sheet.bestPrice')}</span>{/if}
+								</div>
+								<div class="offer-row__meta">
+									{#if o.inStock}<span class="offer-row__stock">{t('sheet.inStock')}</span>{:else}<span class="offer-row__stock is-out">{t('sheet.outOfStock')}</span>{/if}
+									<span class="offer-row__delivery">{t('sheet.delivery')} {formatDelivery(deliveryDays(o, offset))}</span>
+								</div>
+								<div class="offer-row__price">{money(o.price)}</div>
+								<div class="offer-row__action">
+									{#if !o.inStock}
+										<button class="offer-row__btn is-disabled" type="button" disabled>{t('sheet.visit')}</button>
+									{:else if !isShopURL(o.url)}
+										<button class="offer-row__btn" type="button" disabled><span class="offer-row__btn-full">{t('demo.offer')}</span><span class="offer-row__btn-short">{t('demo.offerShort')}</span></button>
+									{:else}
+										<a class="offer-row__btn" href={goPath(product.id, o.platform, src)} target="_blank" rel="sponsored nofollow noopener">{t('sheet.visit')}<svg aria-hidden="true"><use href="#i-external" /></svg></a>
+									{/if}
+								</div>
+							{/if}
 						</div>
 					{/each}
 				{:else}

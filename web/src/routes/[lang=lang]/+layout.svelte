@@ -19,13 +19,22 @@
 	import { toast } from '#lib/state/toast.svelte.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import { theme } from '#lib/state/theme.svelte.ts';
+	import type { Platform } from '#lib/types.ts';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
 
 	/* Сервер всегда отдаёт гостевой каталог; после входа его заменяют открытые
 	   цены, пришедшие ответом API в браузер */
-	provideCatalog(() => ({ refs: data.refs, products: session.products ?? data.products, unlocked: session.unlocked }));
+	/* Список магазинов приходит со страницей и живёт, пока открыта вкладка, а цены свежее.
+	   Продавца, одобренного за это время, берём из его цены: иначе вместо имени был бы номер */
+	const refs = $derived.by(() => {
+		const fresh = new Map<string, Platform>();
+		for (const { platform: id, seller } of (session.products ?? []).flatMap((p) => p.offers))
+			if (seller && !data.refs.platforms.some((p) => p.id === id)) fresh.set(id, { id, name: seller.name, color: '#1550e6', site_url: '', kind: 'seller' });
+		return fresh.size ? { ...data.refs, platforms: [...data.refs.platforms, ...fresh.values()] } : data.refs;
+	});
+	provideCatalog(() => ({ refs, products: session.products ?? data.products, unlocked: session.unlocked }));
 
 	const { t } = useI18n();
 	session.configure({ say: (key, error) => toast(t(key), { error }) });

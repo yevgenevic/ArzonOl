@@ -21,7 +21,12 @@ def catalog(db=Depends(get_db)):
          "label": localized(r, "label"), "hint": localized(r, "hint")}
         for r in db.execute("SELECT * FROM categories ORDER BY position")
     ]
-    platforms = [dict(r) for r in db.execute("SELECT id, name, color, site_url FROM platforms")]
+    # Продавцы — в том же списке ради названия у цены; kind отличает их от магазинов
+    platforms = [
+        {"id": r["id"], "name": r["name"], "color": r["color"], "site_url": r["site_url"],
+         **({"kind": "seller"} if r["kind"] == "seller" else {})}
+        for r in db.execute("SELECT * FROM platforms WHERE kind != 'seller' OR status = 'active' ORDER BY kind DESC, rowid")
+    ]
     regions = [
         {"id": r["id"], "name": localized(r, "name"), "offset": r["delivery_bonus"]}
         for r in db.execute("SELECT * FROM regions")
@@ -71,6 +76,19 @@ def up_to_now(history: list[dict], today: date | None = None) -> list[dict]:
     return [{**h, "date": f"{m // 12}-{m % 12 + 1:02d}"} for h, m in zip(history, moved)]
 
 
+def down_to_lowest(history: list[dict], offers: list[dict]) -> list[dict]:
+    """График — о самой низкой цене. Продавец поставил дешевле, чем записано за
+    текущий месяц, — последняя точка опускается до его цены, иначе график спорил бы
+    с ценой рядом. Прошлые месяцы не меняются."""
+    prices = [o["price"] for o in offers if o["inStock"]]
+    if not history or not prices or min(prices) >= history[-1]["price"]:
+        return history
+    this_month = datetime.now(timezone(timedelta(hours=5))).strftime("%Y-%m")  # Ташкент
+    if not DEMO and not history[-1]["date"].startswith(this_month):
+        return history
+    return [*history[:-1], {**history[-1], "price": min(prices)}]
+
+
 def current_products(db, unlocked: bool, product_id: str | None = None) -> list[dict]:
     return [{**p, "history": up_to_now(p["history"])} for p in load_products(db, unlocked, product_id)]
 
@@ -84,11 +102,17 @@ def load_products(db, unlocked: bool, product_id: str | None = None) -> list[dic
     for r in db.execute(f"SELECT product_id, path FROM product_images {where} ORDER BY position", args):
         images.setdefault(r["product_id"], []).append(r["path"])
 
+    # Контакты уезжают вместе с ценой продавца, то есть только вошедшим
+    sellers = {
+        r["platform_id"]: {"name": r["name"], "phone": r["phone"], "telegram": r["telegram"], "region": r["region"], "address": r["address"]}
+        for r in db.execute("SELECT * FROM sellers WHERE status = 'approved'")
+    }
     offers: dict[str, list[dict]] = {}
-    for r in db.execute(f"SELECT * FROM offers {where} ORDER BY price", args):
+    for r in db.execute(f"SELECT * FROM live_offers {where} ORDER BY price", args):
         offers.setdefault(r["product_id"], []).append({
             "platform": r["platform_id"], "price": r["price"],
             "inStock": bool(r["in_stock"]), "delivery": r["delivery"], "url": r["url"],
+            **({"seller": {**sellers[r["platform_id"]], "updated": r["updated_at"]}} if r["platform_id"] in sellers else {}),
         })
 
     history: dict[str, list[dict]] = {}
@@ -97,7 +121,7 @@ def load_products(db, unlocked: bool, product_id: str | None = None) -> list[dic
 
     names = {r["id"]: r["name"] for r in db.execute("SELECT id, name FROM platforms")}
     return [
-        product_payload(row, offers.get(row["id"], []), history.get(row["id"], []),
+        product_payload(row, offers.get(row["id"], []), down_to_lowest(history.get(row["id"], []), offers.get(row["id"], [])),
                         images.get(row["id"], []), unlocked, names)
         for row in rows
     ]
@@ -155,7 +179,7 @@ def showcase(db=Depends(get_db)):
     переплата. Так решил владелец: главная должна показывать пользу до входа.
     """
     offers: dict[str, list] = {}
-    for r in db.execute("SELECT o.product_id, o.platform_id, o.price, p.category_id FROM offers o "
+    for r in db.execute("SELECT o.product_id, o.platform_id, o.price, p.category_id FROM live_offers o "
                         "JOIN products p ON p.id = o.product_id WHERE o.in_stock = 1 ORDER BY o.price"):
         offers.setdefault(r["product_id"], []).append(r)
 

@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/assets/css/styles.css?v=25">
 <!-- Общие стили старой витрины. Новые цвета, шрифт и скругления задаёт admin.css -->
 <link rel="stylesheet" href="/assets/css/theme-tsennik.css?v=25">
-<link rel="stylesheet" href="/assets/css/admin.css?v=14">
+<link rel="stylesheet" href="/assets/css/admin.css?v=15">
 </head>
 <body>
 
@@ -41,6 +41,9 @@
   <nav class="admin-tabs" role="tablist">
     <button class="admin-tab is-active" type="button" role="tab" aria-selected="true" data-tab="integrations">
       <span data-i18n="tab.integrations">Do‘konlar</span>
+    </button>
+    <button class="admin-tab" type="button" role="tab" aria-selected="false" data-tab="sellers">
+      <span data-i18n="tab.sellers">Sotuvchilar</span><span class="admin-tab__count" id="sellers-waiting" hidden></span>
     </button>
     <button class="admin-tab" type="button" role="tab" aria-selected="false" data-tab="analytics">
       <span data-i18n="tab.analytics">Talab va tahlil</span>
@@ -115,7 +118,10 @@
     </div>
   </main>
 
-  <!-- TAB 2: ANALYTICS -->
+  <!-- TAB 2: SELLERS — разметку рисует admin-sellers.js -->
+  <main id="tab-sellers-content" hidden><div id="sellers-body"></div></main>
+
+  <!-- TAB 3: ANALYTICS -->
   <main id="tab-analytics-content" hidden>
     <div class="section-toolbar">
       <h2 class="section-title" data-i18n="an.title">Talab</h2>
@@ -131,7 +137,7 @@
     </p>
   </main>
 
-  <!-- TAB 3: ERRORS — сбои скриптов у покупателей, приходят с витрины в /api/errors -->
+  <!-- TAB 4: ERRORS — сбои скриптов у покупателей, приходят с витрины в /api/errors -->
   <main id="tab-errors-content" hidden>
     <div class="logs-panel">
       <div class="section-toolbar">
@@ -310,7 +316,7 @@
 <div class="toast-notify" id="admin-toast" role="status" aria-live="polite"></div>
 
 <script src="/assets/js/api.js?v=4"></script>
-<!-- Модуль: сам берёт admin-demand.js и admin-charts.js -->
-<script type="module" src="/assets/js/admin.js?v=17"></script>
+<!-- Модуль: сам берёт admin-demand.js, admin-sellers.js и admin-charts.js -->
+<script type="module" src="/assets/js/admin.js?v=18"></script>
 </body>
 </html>

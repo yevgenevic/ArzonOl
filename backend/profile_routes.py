@@ -111,7 +111,7 @@ def notifications(user=Depends(require_user), db=Depends(get_db)):
     """
     rows = db.execute(
         """SELECT tp.product_id, tp.target_price,
-                  (SELECT MIN(price) FROM offers o
+                  (SELECT MIN(price) FROM live_offers o
                     WHERE o.product_id = tp.product_id AND o.in_stock = 1) AS current_price
              FROM tracked_products tp
             WHERE tp.user_id = ? AND tp.target_price IS NOT NULL""",

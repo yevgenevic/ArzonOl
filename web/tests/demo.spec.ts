@@ -165,3 +165,53 @@ for (const [when, title] of [['after', 'after the goodbye'], ['before', 'just be
 		// Вышел сам — окно входа не навязываем
 		await expect(page.locator('#auth-modal.is-open')).toHaveCount(0);
 	});
+
+test('the seller cabinet of the sample shop is open to look at, not to change', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.goto('/ru');
+	await page.locator('.footer a[href="/ru/cabinet?seller"]').click();
+	// Гостя не отправляем на главную: сначала объясняем, что это
+	await expect(page.locator('.seller-intro h1')).toHaveText('Стать продавцом');
+	await page.locator('.seller-intro__actions .btn').click();
+	await page.locator('#auth-submit').click();
+	await expect(page.locator('.seller-head h1')).toHaveText('Namuna Qurilish');
+	await expect(page.locator('.good')).toHaveCount(6);
+	await expect(page.locator('.seller-remind')).toContainText('2 цены пора подтвердить');
+	await page.locator('.seller-remind .btn').click();
+	await expect(page.locator('#toast')).toHaveText('Это пример: изменения не сохраняются');
+
+	await page.locator('.seller-tools__add').click();
+	await page.locator('.seller-dialog input[type=search]').fill('керамогранит');
+	await page.locator('.seller-found button').first().click();
+	await page.locator('.seller-dialog input[name=price]').pressSequentially('180000');
+	await expect(page.locator('.seller-dialog input[name=price]')).toHaveValue('180 000');
+	await expect(page.locator('.seller-hint')).toHaveText('Будет самой низкой на сайте');
+	await page.locator('.seller-dialog button[type=submit]').click();
+	await expect(page.locator('.seller-dialog .seller-error')).toHaveText('Это пример: изменения не сохраняются');
+	await page.keyboard.press('Escape');
+	await expect(page.locator('.seller-dialog')).toHaveCount(0);
+
+	await page.locator('.seller-demo__switch button').nth(1).click();
+	await page.locator('.seller-form button[type=submit]').click();
+	await expect(page.locator('.seller-error')).toHaveText('Укажите название магазина');
+	await page.locator('.seller__back').click();
+	await expect(page.locator('#cabinet-seller')).toBeVisible();
+	expect(errors).toEqual([]);
+});
+
+test('a buyer sees how to reach the seller, and the sample one says it is a sample', async ({ page }) => {
+	await page.goto('/ru');
+	await enter(page);
+	await page.goto('/ru/product/q04');
+	const row = page.locator('.offer-row--seller');
+	await expect(row).toContainText('Namuna Qurilish');
+	await expect(row).toContainText('обновлено сегодня');
+	await expect(row).toContainText('Ташкент, Строительный рынок');
+	await row.getByText('Позвонить').click();
+	await expect(page.locator('#toast')).toHaveText('Это пример продавца: настоящих контактов у него нет');
+	// Продавец — не магазин: в фильтр по магазинам не попадает
+	await page.goto('/ru/category/qurilish');
+	await expect(page.locator('#platform-chips button').first()).toBeVisible();
+	await expect(page.locator('#platform-chips')).not.toContainText('Namuna');
+});

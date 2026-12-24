@@ -33,7 +33,7 @@ test('header marks home as active and links the logo to the language root', asyn
 test('every footer link leads to an existing page or block', async ({ page, request }) => {
 	await page.goto('/ru');
 	const links = await page.locator('footer.footer .footer__col a[href^="/"]').evaluateAll((all) => all.map((a) => a.getAttribute('href')!));
-	expect(links).toHaveLength(6);
+	expect(links).toHaveLength(7);
 	for (const link of links) {
 		const [path, id] = link.split('#');
 		const answer = await request.get(path);
@@ -43,7 +43,7 @@ test('every footer link leads to an existing page or block', async ({ page, requ
 	// С другой страницы ссылка приводит к самому блоку вопросов
 	await page.goto('/ru/category/mebel');
 	await expect(page.locator('footer.footer .footer__col')).toHaveCount(0);
-	await page.locator('footer.footer .footer__base a').click();
+	await page.locator('footer.footer .footer__base a[href$="#faq"]').click();
 	await expect(page).toHaveURL(/\/ru#faq$/);
 	await expect(page.locator('#faq-title')).toBeInViewport();
 });

@@ -88,7 +88,7 @@ def kind_words(title_ru: str, title_uz: str) -> list[str]:
 
 def load_items(db) -> list[dict]:
     """Товары, которые сейчас есть в наличии, с самой низкой и самой высокой ценой."""
-    rows = db.execute("SELECT product_id, platform_id, price FROM offers WHERE in_stock = 1 ORDER BY price").fetchall()
+    rows = db.execute("SELECT product_id, platform_id, price FROM live_offers WHERE in_stock = 1 ORDER BY price").fetchall()
     offers: dict[str, list] = {}
     for r in rows:
         offers.setdefault(r["product_id"], []).append(r)

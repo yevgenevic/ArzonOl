@@ -378,6 +378,11 @@ export const session = {
 		user = next;
 	},
 
+	/* Продавец поменял цену: в каталоге она видна ему сразу */
+	async reloadProducts(): Promise<void> {
+		await loadProducts().catch(() => {});
+	},
+
 	/* Возвращает новое состояние. Гостю ♡ открывает вход — это решает вызывающий */
 	toggleFavorite(id: string): boolean {
 		const on = favorites.has(id);

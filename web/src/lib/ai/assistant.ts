@@ -57,7 +57,8 @@ export function assistantProductAdvice(product: Product | null, ctx: ReplyContex
 	const parts = [
 		`${name}: ${aiText(i18n, 'best')} — ${shop}, ${i18n.money(best.price)}.`,
 		gain.amount ? `${aiText(i18n, 'save')}: ${i18n.money(gain.amount)} (${gain.percent}%).` : '',
-		`${aiText(i18n, 'delivery')}: ${i18n.formatDelivery(deliveryDays(best, ctx.regionOffset))}; ${reviewsText(i18n, product.reviews)}.`,
+		// Частный продавец срока доставки не называет
+		`${best.seller ? '' : `${aiText(i18n, 'delivery')}: ${i18n.formatDelivery(deliveryDays(best, ctx.regionOffset))}; `}${reviewsText(i18n, product.reviews)}.`,
 		priceTrend(product).isAllTimeLow ? aiText(i18n, 'allTime') : ''
 	];
 	// Слова из словаря — со строчной, а здесь каждое начинает предложение
@@ -67,7 +68,7 @@ export function assistantProductAdvice(product: Product | null, ctx: ReplyContex
 /* Кто в среднем быстрее привозит. Гостю магазины по предложениям не раскрываются */
 function fastestShop({ products, platforms, regionOffset, i18n }: ReplyContext): string {
 	const days = new Map<string, number[]>();
-	for (const offer of products.flatMap((p) => p.offers ?? [])) if (offer.inStock) days.set(offer.platform, [...(days.get(offer.platform) ?? []), deliveryDays(offer, regionOffset)]);
+	for (const offer of products.flatMap((p) => p.offers ?? [])) if (offer.inStock && !offer.seller) days.set(offer.platform, [...(days.get(offer.platform) ?? []), deliveryDays(offer, regionOffset)]);
 	const mean = (list: number[]) => list.reduce((sum, n) => sum + n, 0) / list.length;
 	const [first] = [...days].sort((a, b) => mean(a[1]) - mean(b[1]) || b[1].length - a[1].length);
 	if (!first) return aiText(i18n, 'signIn');

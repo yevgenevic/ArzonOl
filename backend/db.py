@@ -183,6 +183,52 @@ CREATE TABLE IF NOT EXISTS outbound_clicks (
 CREATE INDEX IF NOT EXISTS idx_clicks_date ON outbound_clicks(created_at);
 CREATE INDEX IF NOT EXISTS idx_clicks_platform ON outbound_clicks(platform_id, created_at);
 
+-- Продавцы без своего сайта: заявка, проверка, контакты. После одобрения у продавца
+-- появляется строка в platforms (kind = 'seller'), а его цены лежат в offers, как у магазинов
+CREATE TABLE IF NOT EXISTS sellers (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    platform_id TEXT    REFERENCES platforms(id),
+    name        TEXT    NOT NULL,
+    phone       TEXT    NOT NULL,
+    telegram    TEXT    NOT NULL DEFAULT '',
+    region      TEXT    NOT NULL REFERENCES regions(id),
+    address     TEXT    NOT NULL,
+    categories  TEXT    NOT NULL DEFAULT '',
+    photo_id    TEXT    REFERENCES photos(id),
+    status      TEXT    NOT NULL DEFAULT 'pending',  -- pending, approved, rejected, paused
+    note        TEXT    NOT NULL DEFAULT '',
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+    decided_at  TEXT
+);
+
+-- Товар, которого нет в каталоге: продавец прислал название и фото, решает администратор
+CREATE TABLE IF NOT EXISTS seller_suggestions (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    seller_id   INTEGER NOT NULL REFERENCES sellers(id) ON DELETE CASCADE,
+    category_id TEXT    NOT NULL REFERENCES categories(id),
+    title       TEXT    NOT NULL,
+    price       INTEGER NOT NULL,
+    photo_id    TEXT    REFERENCES photos(id),
+    status      TEXT    NOT NULL DEFAULT 'pending',  -- pending, approved, rejected
+    note        TEXT    NOT NULL DEFAULT '',
+    product_id  TEXT    REFERENCES products(id) ON DELETE SET NULL,
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+    decided_at  TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_suggestions_seller ON seller_suggestions(seller_id);
+
+-- Фото от продавцов. Их мало, и до проверки их видит только администратор, поэтому они
+-- в базе, а не в открытой папке. is_public = 1 — фото одобренного товара
+CREATE TABLE IF NOT EXISTS photos (
+    id         TEXT    PRIMARY KEY,
+    user_id    INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    mime       TEXT    NOT NULL,
+    data       BLOB    NOT NULL,
+    is_public  INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS sync_logs (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     platform_id   TEXT NOT NULL REFERENCES platforms(id) ON DELETE CASCADE,
@@ -228,7 +274,23 @@ MIGRATIONS = [
     ("platforms", "status", "TEXT NOT NULL DEFAULT 'active'"),
     # Параметры партнёрской ссылки из договора, например "ref=arzonol&sub={click_id}"
     ("platforms", "affiliate_params", "TEXT NOT NULL DEFAULT ''"),
+    # 'shop' — магазин с сайтом, 'seller' — продавец из кабинета
+    ("platforms", "kind", "TEXT NOT NULL DEFAULT 'shop'"),
+    # Когда продавец поставил цену впервые: с этого дня считаются его просмотры
+    ("offers", "created_at", "TEXT NOT NULL DEFAULT ''"),
 ]
+
+# Продавец подтверждает цены сам. Не подтверждал неделю — цене нельзя верить, и её не
+# видно нигде: ни в каталоге, ни в комплектах, ни у помощника. Поэтому всё, что
+# показывает цены покупателю, читает live_offers, а не offers
+SELLER_PRICE_DAYS = 7
+VIEWS = f"""
+DROP VIEW IF EXISTS live_offers;
+CREATE VIEW live_offers AS
+    SELECT o.*, p.kind FROM offers o JOIN platforms p ON p.id = o.platform_id
+     WHERE p.kind != 'seller'
+        OR (p.status = 'active' AND o.updated_at > datetime('now', '-{SELLER_PRICE_DAYS} days'));
+"""
 
 
 def migrate(conn: sqlite3.Connection) -> None:
@@ -275,4 +337,5 @@ def init_db() -> None:
     with conn:
         conn.executescript(SCHEMA)
         migrate(conn)
+        conn.executescript(VIEWS)
     conn.close()

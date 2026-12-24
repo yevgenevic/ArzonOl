@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { api, ApiError } from '#lib/api.ts';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
+	import { chartDate } from '#lib/catalog/chart.ts';
 	import { trackStatus } from '#lib/catalog/prices.ts';
 	import { priceChange } from '#lib/catalog/tracking.ts';
 	import { firstGrapheme } from '#lib/catalog/card.ts';
+	import Lazy from '#lib/components/Lazy.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import TrackHints from '#lib/components/TrackHints.svelte';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
@@ -36,10 +39,12 @@
 	let leaving = $state(new Set<string>());
 
 	const user = $derived(session.user);
+	/* /cabinet?seller — страница продавца. Своего маршрута у неё нет: он сделал бы тяжелее страницу товара */
+	const selling = $derived(page.url.searchParams.has('seller'));
 
 	/* Гостю кабинет не положен: окно входа поверх главной */
 	$effect(() => {
-		if (!session.ready) return;
+		if (!session.ready || selling) return;
 		if (!session.user) {
 			if (signingOut) return; // вышел сам — войти снова не предлагаем, на главную ведёт logout()
 			void goto(home, { replaceState: true }).then(() => dialogs.openAuth('login'));
@@ -145,6 +150,8 @@
 		const date = new Date(/^\d{4}-\d{2}-\d{2} \d/.test(value) ? `${value.replace(' ', 'T')}Z` : value);
 		if (Number.isNaN(date.getTime())) return value;
 		const sameYear = date.getFullYear() === new Date().getFullYear();
+		// Месяцы по-узбекски — свои: Chrome вместо названия пишет «M12»
+		if (i18n.lang === 'uz') return chartDate(date.toLocaleDateString('sv'), 'uz') + (sameYear ? '' : `, ${date.getFullYear()}`);
 		return new Intl.DateTimeFormat(i18n.lang, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) }).format(date);
 	}
 
@@ -207,9 +214,11 @@
 	}
 </script>
 
-<Seo title={t('cabinet.title')} noindex />
+<Seo title={t(selling ? 'cabinet.seller' : 'cabinet.title')} noindex />
 
-{#if user}
+{#if selling}
+	<div class="cabinet-page--pending"><Lazy load={() => import('#lib/components/seller/SellerPage.svelte')} when /></div>
+{:else if user}
 	<div class="page">
 		<section class="cabinet-page" id="cabinet" aria-labelledby="cabinet-name">
 			<div class="cabinet-page__nav">
@@ -249,6 +258,7 @@
 				<div class="cab-profile-card__actions">
 					<!-- Админ-панель — только тому, у кого есть права -->
 					<a class="btn btn--ghost cab-profile-card__admin" id="cabinet-admin" href="/admin?lang={i18n.lang}{catalog.refs.standalone ? '#analytics' : ''}" hidden={!user.isAdmin} data-sveltekit-reload>{t('cabinet.admin')}</a>
+					<a class="btn btn--ghost cab-profile-card__admin" id="cabinet-seller" href="{home}/cabinet?seller">{t('cabinet.seller')}</a>
 					<button class="btn-cab-logout" type="button" id="cab-logout-btn" onclick={logout}>
 						<svg aria-hidden="true"><use href="#i-close" /></svg>
 						<span>{t('auth.logout')}</span>

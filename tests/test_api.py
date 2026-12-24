@@ -1,4 +1,5 @@
 """Regression tests against a real server and a disposable SQLite database."""
+import base64
 from contextlib import closing
 import concurrent.futures
 import http.cookies
@@ -47,13 +48,13 @@ class APIRegressionTests(unittest.TestCase):
         subprocess.run([sys.executable, 'seed.py'], cwd=ROOT/'backend', env=cls.env, check=True, stdout=subprocess.DEVNULL)
         cls.proc, cls.base = start_server(cls.env, Path(cls.tmp.name)/'server.log')
         cls.cookies = []
-        for i in range(3):
+        for i in range(4):
             status, data, headers = cls.request('/api/auth/register', {'email': f'person{i}@example.com','password':'TestPassword123','name':'<b>Test</b>'})
             assert status == 200, (status, data)
             cls.cookies.append(headers['Set-Cookie'].split(';')[0])
         with closing(sqlite3.connect(cls.db)) as conn, conn:
             conn.execute("UPDATE users SET is_admin=1 WHERE email='person0@example.com'")
-        cls.admin, cls.member, cls.other = cls.cookies
+        cls.admin, cls.member, cls.other, cls.buyer = cls.cookies
 
     @classmethod
     def tearDownClass(cls):
@@ -81,7 +82,7 @@ class APIRegressionTests(unittest.TestCase):
         status, body, headers = self.request('/api/catalog')
         self.assertEqual(status, 200)
         for platform in body['platforms']:
-            self.assertEqual(set(platform), {'id','name','color','site_url'})
+            self.assertEqual(set(platform) - {'kind'}, {'id','name','color','site_url'})
         self.assertNotIn('FAKE_TEST_SECRET', json.dumps(body))
         self.assertEqual(headers['Cache-Control'], 'no-store')
         for path in ('/backend/.env','/backend/arzonol.db','/.git/config','/backend/data/demo_catalog.json','/frontend/index.html','/docs/arzonol-presentation.pdf','/assets/%2e%2e/backend/.env','/%2e%2e/etc/passwd','/assets/js/../../backend/data/demo_catalog.json'):
@@ -395,6 +396,168 @@ class APIRegressionTests(unittest.TestCase):
         body = self.request('/api/admin/errors', cookie=self.admin)[1]
         self.assertFalse(any(e['message'] == 'TypeError: x is undefined' for e in body['errors']))
 
+    # Самое маленькое фото: заголовок JPEG и пустое тело
+    PHOTO = 'data:image/jpeg;base64,' + base64.b64encode(b'\xff\xd8\xff\xe0' + b'0' * 64).decode()
+    APPLY = {'name': '  Склад   у дома ', 'phone': '90 123-45-67', 'telegram': 'https://t.me/sklad_test', 'region': 'tashkent',
+             'address': 'Строительный рынок, ряд 5', 'categories': ['qurilish'], 'photo': PHOTO}
+
+    def seller(self, cookie=None):
+        """Одобренный продавец. После теста от него ничего не остаётся: база у тестов общая."""
+        def clean():
+            with closing(sqlite3.connect(self.db)) as conn, conn:
+                for sql in ("DELETE FROM outbound_clicks WHERE platform_id LIKE 'seller-%'", "DELETE FROM offers WHERE platform_id LIKE 'seller-%'",
+                            "DELETE FROM seller_suggestions", "DELETE FROM sellers", "DELETE FROM platforms WHERE kind='seller'",
+                            "DELETE FROM product_images WHERE product_id LIKE 'p%'", "DELETE FROM products WHERE id LIKE 'p%'", "DELETE FROM photos"):
+                    conn.execute(sql)
+        self.addCleanup(clean)
+        cookie = cookie or self.member
+        status, body, _ = self.request('/api/seller/apply', self.APPLY, cookie)
+        self.assertEqual(status, 200, body)
+        status, listed, _ = self.request(f"/api/admin/sellers/{body['seller']['id']}", {'decision': 'approved'}, self.admin)
+        self.assertEqual(status, 200, listed)
+        return f"seller-{body['seller']['id']}"
+
+    def offer(self, product, platform, cookie=None):
+        body = self.request(f'/api/products/{product}', cookie=cookie or self.buyer)[1]
+        return next((o for o in body['product']['offers'] if o['platform'] == platform), None)
+
+    def test_seller_application_is_checked_before_anything_opens(self):
+        self.assertEqual(self.request('/api/seller')[0], 401)
+        self.assertEqual(self.request('/api/seller/apply', self.APPLY)[0], 401)
+        self.assertIsNone(self.request('/api/seller', cookie=self.member)[1]['seller'])
+        for wrong in ({'phone': '12345'}, {'phone': '+998 00 000-00-00'}, {'telegram': 'a b'}, {'region': 'mars'}, {'categories': ['x']},
+                      {'categories': []}, {'name': ' x '}, {'address': ''}, {'photo': 'data:text/html;base64,PGI+'},
+                      {'photo': 'data:image/jpeg;base64,PGI+PGI+'}):
+            self.assertEqual(self.request('/api/seller/apply', {**self.APPLY, **wrong}, self.member)[0], 422, wrong)
+        platform = self.seller()
+        mine = self.request('/api/seller', cookie=self.member)[1]['seller']
+        self.assertEqual((mine['name'], mine['phone'], mine['telegram'], mine['status']),
+                         ('Склад у дома', '+998901234567', 'sklad_test', 'approved'))
+        self.assertEqual(self.request('/api/seller/apply', self.APPLY, self.member)[0], 409)  # проверенную заявку не подменить
+        # Чужие люди: ни кабинета, ни списка заявок, ни фото точки
+        self.assertEqual(self.request('/api/seller/offers/q01', {'price': 60000}, self.buyer, 'PUT')[0], 403)
+        self.assertEqual(self.request('/api/admin/sellers', cookie=self.member)[0], 403)
+        self.assertEqual(self.request(f"/api/admin/sellers/{mine['id']}", {'decision': 'paused'}, self.member)[0], 403)
+        self.assertEqual([self.request(mine['photo'], cookie=c)[0] for c in (None, self.buyer, self.member, self.admin)], [404, 404, 200, 200])
+        self.assertEqual(self.request('/api/admin/platforms/create', {'id': 'seller-7', 'name': 'Чужой', 'color': '#112233'}, self.admin)[0], 400)
+        # В справочнике продавец помечен, среди подключаемых магазинов его нет
+        listed = {p['id']: p for p in self.request('/api/catalog')[1]['platforms']}
+        self.assertEqual(listed[platform]['kind'], 'seller')
+        self.assertNotIn('kind', listed['uzum'])
+        shops = self.request('/api/admin/integrations', cookie=self.admin)[1]['platforms']
+        self.assertNotIn(platform, [p['id'] for p in shops])
+        self.assertEqual(self.request(f'/api/admin/integrations/sync/{platform}', {}, self.admin)[0], 404)
+
+    def test_rejected_seller_sees_the_reason_and_applies_again(self):
+        self.seller(self.buyer)  # уборка за всеми продавцами
+        first = self.request('/api/seller/apply', self.APPLY, self.member)[1]['seller']
+        self.request(f"/api/admin/sellers/{first['id']}", {'decision': 'rejected', 'note': ' Нет адреса '}, self.admin)
+        mine = self.request('/api/seller', cookie=self.member)[1]['seller']
+        self.assertEqual((mine['status'], mine['note']), ('rejected', 'Нет адреса'))
+        again = self.request('/api/seller/apply', {**self.APPLY, 'photo': None}, self.member)[1]['seller']
+        self.assertEqual((again['id'], again['status'], again['note'], again['photo']), (first['id'], 'pending', '', first['photo']))
+        self.assertEqual(self.request(f"/api/admin/sellers/{first['id']}", {'decision': 'paused'}, self.admin)[0], 409)
+
+    def test_seller_price_reaches_buyers_with_contacts_only_after_sign_in(self):
+        platform = self.seller()
+        market = [o['price'] for o in self.request('/api/products/q01', cookie=self.buyer)[1]['product']['offers'] if o['inStock']]
+        price = min(market) - 1000
+        status, body, _ = self.request('/api/seller/offers/q01', {'price': price, 'delivery': True}, self.member, 'PUT')
+        self.assertEqual(status, 200, body)
+        row = body['offers'][0]
+        self.assertEqual((row['id'], row['price'], row['low'], row['inStock'], row['daysLeft']), ('q01', price, min(market), True, 7))
+        shown = self.offer('q01', platform)
+        self.assertEqual(shown['url'], 'https://t.me/sklad_test')
+        self.assertEqual({k: shown['seller'][k] for k in ('phone', 'telegram', 'region', 'address')},
+                         {'phone': '+998901234567', 'telegram': 'sklad_test', 'region': 'tashkent', 'address': 'Строительный рынок, ряд 5'})
+        guest = self.request('/api/products/q01')
+        self.assertEqual(guest[1]['product']['minPrice'], price)
+        self.assertIn({'platform': platform, 'inStock': True}, guest[1]['product']['availability'])
+        self.assertNotIn('901234567', json.dumps(self.request('/api/products')[1]) + json.dumps(self.request('/api/catalog')[1]))
+        # Лишний или потерянный ноль
+        for wrong in (price // 10, max(market) * 10):
+            status, body, _ = self.request('/api/seller/offers/q01', {'price': wrong}, self.member, 'PUT')
+            self.assertEqual((status, body['detail'].split(':')[0]), (422, 'price-range'))
+        self.assertEqual(self.request('/api/seller/offers/zzz', {'price': price}, self.member, 'PUT')[0], 404)
+        # Новые контакты действуют на все цены сразу
+        self.request('/api/seller/contacts', {'phone': '+998 93 765 43 21', 'telegram': '', 'region': 'samarkand', 'address': 'Рынок, ряд 7'}, self.member, 'PUT')
+        shown = self.offer('q01', platform)
+        self.assertEqual((shown['url'], shown['seller']['phone'], shown['seller']['region']), ('', '+998937654321', 'samarkand'))
+        self.assertEqual(self.request('/api/seller/offers/q01', cookie=self.member, method='DELETE')[1]['offers'], [])
+        self.assertIsNone(self.offer('q01', platform))
+
+    def test_seller_price_hides_after_a_week_everywhere_and_returns_when_confirmed(self):
+        platform = self.seller()
+        before = self.request('/api/products/q01')[1]['product']
+        price = before['minPrice'] - 1000
+        self.request('/api/seller/offers/q01', {'price': price}, self.member, 'PUT')
+        self.request('/api/tracked', {'product_id': 'q01', 'target_price': price}, self.buyer)
+        self.addCleanup(lambda: self.request('/api/tracked/q01', cookie=self.buyer, method='DELETE'))
+        wish = lambda: [n['product_id'] for n in self.request('/api/notifications', cookie=self.buyer)[1]['notifications']]
+        age = lambda days: self.run_sql("UPDATE offers SET updated_at = datetime('now', ?) WHERE platform_id = ?", f'-{days} days', platform)
+        mine = lambda: self.request('/api/seller', cookie=self.member)[1]['offers'][0]
+        self.assertIn('q01', wish())
+        age(6.5)
+        self.assertEqual((mine()['daysLeft'], self.request('/api/products/q01')[1]['product']['minPrice']), (1, price))
+        age(7.1)
+        self.assertEqual(mine()['daysLeft'], 0)
+        self.assertEqual(self.request('/api/products/q01')[1]['product'], before)
+        self.assertNotIn('q01', wish())
+        self.assertEqual(self.go(f'/api/go/q01/{platform}')[0], 404)
+        self.assertNotIn(platform, json.dumps(self.request('/api/showcase')[1]))
+        self.assertEqual(self.request('/api/seller/confirm', {}, self.member)[1]['offers'][0]['daysLeft'], 7)
+        self.assertEqual(self.request('/api/products/q01')[1]['product']['minPrice'], price)
+        # Администратор скрывает продавца и возвращает
+        number = platform.split('-')[1]
+        self.request(f'/api/admin/sellers/{number}', {'decision': 'paused', 'note': 'Жалоба'}, self.admin)
+        self.assertEqual(self.request('/api/products/q01')[1]['product'], before)
+        self.assertNotIn(platform, [p['id'] for p in self.request('/api/catalog')[1]['platforms']])
+        self.assertEqual(self.request('/api/seller/confirm', {}, self.member)[0], 403)
+        self.request(f'/api/admin/sellers/{number}', {'decision': 'approved'}, self.admin)
+        self.assertEqual(self.request('/api/products/q01')[1]['product']['minPrice'], price)
+
+    def test_buyer_reaches_the_seller_and_the_contact_is_counted(self):
+        platform = self.seller()
+        self.request('/api/seller/offers/q01', {'price': 60000}, self.member, 'PUT')
+        status, headers = self.go(f'/api/go/q01/{platform}?src=page&lang=uz', self.buyer)
+        location = headers['Location']
+        self.assertEqual(status, 302)
+        self.assertTrue(location.startswith('https://t.me/sklad_test?text=Assalomu'), location)
+        self.assertNotIn('utm_', location)
+        browser = {'User-Agent': 'Mozilla/5.0 Test'}
+        self.assertEqual(self.request(f'/api/go/q01/{platform}', cookie=self.buyer, method='POST', headers=browser)[0], 204)
+        self.assertEqual(self.request('/api/go/q01/uzum', cookie=self.buyer, method='POST', headers=browser)[0], 404)
+        self.request('/api/analytics/view/q01', {}, self.buyer)
+        body = self.request('/api/seller', cookie=self.member)[1]
+        self.assertEqual((body['offers'][0]['contacts'], body['offers'][0]['views']), (2, 1))
+        self.assertEqual((len(body['days']), body['days'][-1]['count']), (30, 2))
+
+    def test_suggested_product_appears_only_after_approval(self):
+        platform = self.seller()
+        idea = {'title': 'Плитка 30×30', 'category_id': 'qurilish', 'price': 95000, 'photo': self.PHOTO}
+        self.assertEqual(self.request('/api/seller/suggest', {**idea, 'photo': ''}, self.member)[0], 422)
+        sent = self.request('/api/seller/suggest', idea, self.member)[1]['suggestions'][0]
+        self.assertEqual((sent['status'], self.request(sent['photo'])[0]), ('pending', 404))
+        count = len(self.request('/api/products')[1]['products'])
+        self.assertEqual(self.request('/api/admin/sellers', cookie=self.admin)[1]['waiting'], 1)
+        path = f"/api/admin/suggestions/{sent['id']}"
+        decision = {'decision': 'approved', 'brand': 'Kerama', 'title_ru': 'Плитка настенная 30×30', 'title_uz': 'Plitka 30×30', 'title_en': '', 'category_id': 'qurilish'}
+        self.assertEqual(self.request(path, decision, self.admin)[0], 422)
+        self.assertEqual(len(self.request('/api/products')[1]['products']), count)
+        self.assertEqual(self.request(path, {**decision, 'title_en': 'Wall tile 30×30'}, self.admin)[0], 200)
+        self.assertEqual(self.request(path, {'decision': 'rejected'}, self.admin)[0], 409)
+        added = self.request('/api/products')[1]['products'][-1]
+        self.assertEqual((added['brand'], added['title']['ru'], added['minPrice'], added['availability']),
+                         ('Kerama', 'Плитка настенная 30×30', 95000, [{'platform': platform, 'inStock': True}]))
+        status, _, headers = self.request(added['image'])
+        self.assertEqual((status, headers['Content-Type']), (200, 'image/jpeg'))
+        self.assertIn('max-age', headers['Cache-Control'])
+        self.assertEqual(self.request(f"/api/products/{added['id']}/details")[0], 200)
+
+    def run_sql(self, sql, *args):
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            conn.execute(sql, args)
+
     def test_concurrent_requests_preserve_user_isolation(self):
         def write(i):
             cookie=self.member if i%2 else self.other
@@ -567,6 +730,12 @@ class DemoMonthsTests(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         return json.loads(done.stdout)
 
+    def test_history_comes_down_to_a_lower_price_only_in_this_month(self):
+        code = 'from catalog_routes import down_to_lowest; o=lambda p, s=True: {"price": p, "inStock": s}; now=date.today().isoformat()[:7]; ' \
+               'g=lambda d, *of: [x["price"] for x in down_to_lowest([{"date": "2025-01", "price": 90}, {"date": d, "price": 100}], list(of))]; ' \
+               'print(json.dumps([g(now, o(80)), g(now, o(80, False)), g(now, o(120)), g("2025-02", o(80))]))'
+        self.assertEqual(self.run_code(code, demo='0'), [[90, 80], [90, 100], [90, 100], [90, 100]])
+
     def test_history_ends_with_the_current_month(self):
         code = 'print(json.dumps([[x["date"] for x in up_to_now(h(*d), date(2026, 12, 24))] for d in ' \
                '(["2025-11","2025-12","2026-02"], ["2026-11","2026-12"], ["2026-02-01","2026-02-26"], [])]))'
@@ -593,18 +762,19 @@ class GuestVerdictOrderTests(unittest.TestCase):
     def test_guest_platforms_are_sorted_by_name(self):
         sys.path.insert(0, str(ROOT / 'backend'))
         import ai
+        from db import VIEWS
         seen = []
         db = sqlite3.connect(':memory:')
         db.row_factory = sqlite3.Row
         db.executescript("""
             CREATE TABLE products (id TEXT, brand TEXT, title_ru TEXT, rating REAL, reviews INT);
-            CREATE TABLE platforms (id TEXT, name TEXT);
-            CREATE TABLE offers (product_id TEXT, platform_id TEXT, price INT, in_stock INT, delivery INT);
+            CREATE TABLE platforms (id TEXT, name TEXT, kind TEXT DEFAULT 'shop', status TEXT DEFAULT 'active');
+            CREATE TABLE offers (product_id TEXT, platform_id TEXT, price INT, in_stock INT, delivery INT, updated_at TEXT);
             INSERT INTO products VALUES ('a','A','Альфа',4.5,3),('b','B','Бета',4.1,2);
-            INSERT INTO platforms VALUES ('z','Zood'),('u','Uzum'),('o','Olcha');
-            INSERT INTO offers VALUES ('a','z',100,1,1),('a','o',300,1,1),('a','u',200,1,1),
+            INSERT INTO platforms (id, name) VALUES ('z','Zood'),('u','Uzum'),('o','Olcha');
+            INSERT INTO offers (product_id, platform_id, price, in_stock, delivery) VALUES ('a','z',100,1,1),('a','o',300,1,1),('a','u',200,1,1),
                                       ('b','u',50,1,1),('b','z',70,1,1);
-        """)
+        """ + VIEWS)
         original = ai.ask
         ai.ask = lambda messages, **kw: seen.append(messages[1]['content']) or '{}'
         try:

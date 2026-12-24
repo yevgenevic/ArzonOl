@@ -4,6 +4,7 @@
    -------------------------------------------------------------------------- */
 
 import { DEMAND_I18N, renderDemand } from './admin-demand.js';
+import { SELLERS_I18N, createSellers } from './admin-sellers.js';
 
 const ADMIN_I18N = {
   uz: {
@@ -358,7 +359,7 @@ const ADMIN_I18N = {
   }
 };
 
-for (const lang in DEMAND_I18N) Object.assign(ADMIN_I18N[lang], DEMAND_I18N[lang]);
+for (const lang in DEMAND_I18N) Object.assign(ADMIN_I18N[lang], DEMAND_I18N[lang], SELLERS_I18N[lang]);
 
 // С витрины приходят на её языке: /admin?lang=ru. Дальше язык помнит браузер
 const askedLang = new URLSearchParams(location.search).get('lang');
@@ -466,7 +467,7 @@ function formatInterval(mins) {
 }
 
 /* Tabs: каждая вкладка — свой <main id="tab-…-content"> и своя загрузка */
-const TAB_LOADERS = { integrations: () => loadIntegrations(), analytics: () => loadAnalytics(), errors: () => loadErrors() };
+const TAB_LOADERS = { integrations: () => loadIntegrations(), sellers: () => sellers.load(), analytics: () => loadAnalytics(), errors: () => loadErrors() };
 function markTab(current) {
   document.querySelectorAll('.admin-tab').forEach(tab => {
     tab.classList.toggle('is-active', tab.dataset.tab === current);
@@ -940,9 +941,13 @@ document.getElementById('admin-theme-toggle').addEventListener('click', () => {
   renderThemeToggle();
 });
 
+const sellers = createSellers({ t, esc, fmt, trField, timeAgo, toast, errorText, showNoAccess, mark: shopMark });
+
 // Initial Boot with selected language
 if (Object.hasOwn(TAB_LOADERS, location.hash.slice(1))) markTab(location.hash.slice(1));
 applyLanguage(ADMIN_LANG); // она же загружает открытую вкладку
+// Сколько заявок ждёт, видно на вкладке сразу, на какой бы ни открылась панель
+if (document.getElementById('tab-sellers-content').hidden) sellers.load();
 document.documentElement.dataset.hydrated = ''; // тексты на своём языке: панель можно показать (admin.css)
 
 // Delegated controls are compatible with a strict script CSP.

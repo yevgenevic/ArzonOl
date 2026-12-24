@@ -29,7 +29,7 @@
 			<span>{t('filter.inStock')}</span>
 		</button>
 		<div class="platform-chips" id="platform-chips">
-			{#each catalog.refs.platforms as p (p.id)}
+			{#each catalog.refs.platforms.filter((p) => !p.kind) as p (p.id)}
 				<button class={['platform-chip', filters.platform === p.id && 'is-active']} type="button" data-platform-filter={p.id} onclick={() => filters.togglePlatform(p.id)}>
 					{p.name}
 				</button>

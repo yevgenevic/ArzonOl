@@ -105,5 +105,7 @@ export default {
 	"auth.demoAdmin": "Administrator sifatida ko‘rish",
 	"auth.demoNote": "Kuzatuv, taqqoslash va tarix shu brauzerda saqlanadi va chiqqandan so'ng o'chiriladi.",
 	"cabinet.demoTitle": "Demo kirish",
+	"cabinet.seller": "Sotuvchi kabineti",
+	"footer.seller": "Sotuvchi bo‘lish",
 	"aiChat.fastest": "Eng tez yetkazadigan do'kon: {shop}, mavjud tovarlar bo'yicha o'rtacha {n} kun ({count} ta tovar)."
 } satisfies Dict;

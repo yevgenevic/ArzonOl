@@ -1,0 +1,93 @@
+/* Цена частного продавца в списке предложений товара */
+:root .offer-row--seller {
+	display: grid;
+	grid-template-columns: 36px minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 10px 12px;
+	padding: 14px;
+}
+
+.seller-offer__avatar {
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	background: var(--blue-fill);
+	color: #fff;
+	font-weight: 600;
+}
+
+.seller-offer__who {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 3px 8px;
+	min-width: 0;
+	line-height: 1.3;
+}
+
+.seller-offer__who b {
+	font-size: 14px;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.seller-offer__who span:last-child {
+	width: 100%;
+	color: var(--color-muted-gray);
+	font-size: 13px;
+}
+
+.seller-offer__place {
+	grid-column: 1 / -1;
+	display: flex;
+	gap: 8px;
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.4;
+	text-wrap: pretty;
+}
+
+.seller-offer__place svg {
+	flex: none;
+	width: 18px;
+	height: 18px;
+}
+
+.seller-offer__actions {
+	grid-column: 1 / -1;
+	display: grid;
+	grid-auto-columns: minmax(0, 1fr);
+	grid-auto-flow: column;
+	gap: 10px;
+}
+
+:root .seller-offer__actions .offer-row__btn {
+	justify-content: center;
+	gap: 8px;
+	min-height: 42px;
+	padding: 0 12px;
+	border: 1px solid transparent;
+	font-size: 14px;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+:root .seller-offer__actions .offer-row__btn svg {
+	display: block;
+	flex: none;
+	width: 18px;
+	height: 18px;
+	fill: none;
+	stroke: currentcolor;
+	stroke-width: 1.7;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+:root .seller-offer__actions .offer-row__btn.is-second {
+	border-color: var(--color-faint-border);
+	background: var(--surface-surface);
+	color: var(--color-ink-black);
+}

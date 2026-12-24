@@ -19,7 +19,8 @@
 			links: [
 				{ href: `${home}#how`, text: t('how.title') },
 				{ href: `${home}#faq`, text: t('footer.faq') },
-				{ href: `${home}#partners`, text: t('partners.title') }
+				{ href: `${home}#partners`, text: t('partners.title') },
+				{ href: `${home}/cabinet?seller`, text: t('footer.seller') }
 			]
 		},
 		...(contacts.length ? [{ title: t('footer.contacts'), links: contacts }] : [])
@@ -56,7 +57,7 @@
 
 	<div class="footer__base">
 		<span>© 2026 ArzonOL. <span>{t('footer.tagline')}</span></span>
-		{#if compact}<a href="{home}#faq">{t('footer.faq')}</a>{/if}
+		{#if compact}<a href="{home}#faq">{t('footer.faq')}</a><a href="{home}/cabinet?seller">{t('footer.seller')}</a>{/if}
 		{#if catalog.refs.standalone}<a href="/admin?lang={i18n.lang}#analytics" data-sveltekit-reload>{t('cabinet.admin')}</a>{/if}
 		<span>{t('footer.demo')}</span>
 	</div>

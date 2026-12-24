@@ -7,7 +7,7 @@ import closed from './offers.json';
 import { demoGet } from './index.ts';
 import { upToNow } from './months.ts';
 import { DEFAULT_BUDGET, kindWords, kitTopic, mentions, pickKit, wordsOf, type KitItem } from './kits.ts';
-import { panelAnswer } from './panel.ts';
+import { panelAnswer, sellerAnswer, stamp } from './panel.ts';
 
 /* Сервер для демо без бэкенда: те же ответы, что у FastAPI, но памяти у него нет.
    Всё, что накопил человек (вход, отслеживание, сравнение, просмотры), лежит в
@@ -44,7 +44,11 @@ const member: Product[] = guest.map((p) => ({
 }));
 const byId = new Map(member.map((p) => [p.id, p]));
 /* Сдвиг — при ответе, а не при запуске: сервер может пережить смену месяца */
-const dated = (p: Product): Product => ({ ...p, history: upToNow(p.history) });
+const dated = (p: Product): Product => ({
+	...p,
+	history: upToNow(p.history),
+	offers: p.offers.map((o) => (o.seller ? { ...o, seller: { ...o.seller, updated: stamp(o.seller.updated, Date.now()) } } : o))
+});
 
 type Item = KitItem & { product: Product; max: number; platform: string };
 const items: Item[] = member.flatMap((product) => {
@@ -339,6 +343,7 @@ export function demoAnswer({ method, path, query, body }: DemoRequest, cookies: 
 	}
 	if (path === '/api/errors') return { status: 204 };
 
+	if (path === '/api/seller' || path.startsWith('/api/seller/')) return user ? sellerAnswer(method) : signIn;
 	const personal = /^\/api\/(tracked|compare|notifications|profile)(\/|$)/.test(path);
 	if (personal && !user) return signIn;
 	if (route === 'GET /api/tracked') return { status: 200, data: { tracked: tracked(cookies) } };

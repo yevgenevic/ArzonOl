@@ -116,7 +116,7 @@ def demand_report(db, days: int, today: date) -> dict:
         """SELECT p.id, p.brand, p.title_ru, p.title_uz, p.title_en, p.image,
                   COUNT(*) AS watchers,
                   CAST(AVG(tp.target_price) AS INTEGER) AS avg_target,
-                  (SELECT MIN(price) FROM offers o
+                  (SELECT MIN(price) FROM live_offers o
                     WHERE o.product_id = p.id AND o.in_stock = 1) AS current_price
              FROM tracked_products tp JOIN products p ON p.id = tp.product_id
             WHERE tp.target_price IS NOT NULL
@@ -174,7 +174,7 @@ def admin_integrations(user=Depends(require_admin), db=Depends(get_db)):
         """SELECT p.*,
                   (SELECT COUNT(*) FROM offers o WHERE o.platform_id = p.id) AS offers_count,
                   (SELECT COUNT(*) FROM offers o WHERE o.platform_id = p.id AND o.in_stock = 1) AS in_stock_count
-             FROM platforms p ORDER BY offers_count DESC"""
+             FROM platforms p WHERE p.kind != 'seller' ORDER BY offers_count DESC"""
     ).fetchall()
 
     recent_logs = db.execute(
@@ -229,7 +229,7 @@ def admin_integrations(user=Depends(require_admin), db=Depends(get_db)):
 @router.post("/api/admin/integrations/save")
 def admin_save_integration(body: SaveIntegrationIn, user=Depends(require_admin), db=Depends(get_db)):
     """Сохранение ключей и параметров интеграции маркетплейса."""
-    p = db.execute("SELECT id FROM platforms WHERE id = ?", (body.platform_id,)).fetchone()
+    p = db.execute("SELECT id FROM platforms WHERE id = ? AND kind != 'seller'", (body.platform_id,)).fetchone()
     if not p:
         raise HTTPException(404, "Маркетплейс не найден")
 
@@ -248,7 +248,7 @@ def admin_save_integration(body: SaveIntegrationIn, user=Depends(require_admin),
 @router.post("/api/admin/integrations/test")
 def admin_test_integration(body: TestIntegrationIn, user=Depends(require_admin), db=Depends(get_db)):
     """Тестовая проверка связи с API или Feed маркетплейса."""
-    if not db.execute("SELECT 1 FROM platforms WHERE id = ?", (body.platform_id,)).fetchone():
+    if not db.execute("SELECT 1 FROM platforms WHERE id = ? AND kind != 'seller'", (body.platform_id,)).fetchone():
         raise HTTPException(404, "Маркетплейс не найден")
     return {"success": True, "demo": True, "status": "demo", "latency_ms": None,
             "message": "Демо: формат настроек проверен. Запрос к магазину не выполнялся."}
@@ -257,7 +257,7 @@ def admin_test_integration(body: TestIntegrationIn, user=Depends(require_admin),
 @router.post("/api/admin/integrations/sync/{platform_id}")
 def admin_sync_platform(platform_id: str, user=Depends(require_admin), db=Depends(get_db)):
     """Ручной запуск синхронизации цен для одного маркетплейса."""
-    p = db.execute("SELECT * FROM platforms WHERE id = ?", (platform_id,)).fetchone()
+    p = db.execute("SELECT * FROM platforms WHERE id = ? AND kind != 'seller'", (platform_id,)).fetchone()
     if not p:
         raise HTTPException(404, "Маркетплейс не найден")
 
@@ -273,7 +273,7 @@ def admin_sync_platform(platform_id: str, user=Depends(require_admin), db=Depend
 @router.post("/api/admin/integrations/sync-all")
 def admin_sync_all(user=Depends(require_admin), db=Depends(get_db)):
     """Синхронизация всех активных маркетплейсов."""
-    platforms = db.execute("SELECT id FROM platforms WHERE status != 'paused'").fetchall()
+    platforms = db.execute("SELECT id FROM platforms WHERE status != 'paused' AND kind != 'seller'").fetchall()
     with db:
         for p in platforms:
             db.execute("INSERT INTO sync_logs (platform_id, status, items_updated, message) VALUES (?, 'demo', 0, ?)",
@@ -286,6 +286,8 @@ def admin_sync_all(user=Depends(require_admin), db=Depends(get_db)):
 def admin_create_platform(body: CreatePlatformIn, user=Depends(require_admin), db=Depends(get_db)):
     """Добавление нового маркетплейса/магазина в агрегатор."""
     pid = body.id.strip().lower()
+    if pid.startswith("seller-"):
+        raise HTTPException(400, "ID «seller-…» занят продавцами из кабинета")
     exists = db.execute("SELECT id FROM platforms WHERE id = ?", (pid,)).fetchone()
     if exists:
         raise HTTPException(400, "Маркетплейс с таким ID уже существует")

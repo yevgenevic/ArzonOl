@@ -105,5 +105,7 @@ export default {
 	"auth.demoAdmin": "View as administrator",
 	"auth.demoNote": "Tracking, comparison and history are kept in this browser and erased when you sign out.",
 	"cabinet.demoTitle": "Demo access",
+	"cabinet.seller": "Seller account",
+	"footer.seller": "Become a seller",
 	"aiChat.fastest": "{shop} delivers fastest: {n} days on average across {count} products in stock."
 } satisfies Dict;

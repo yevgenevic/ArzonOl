@@ -5,7 +5,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from config import DEMO, ROOT
 from db import get_db, init_db
-import auth_routes, catalog_routes, click_routes, error_routes, profile_routes, admin_routes, ai_routes
+import auth_routes, catalog_routes, click_routes, error_routes, profile_routes, admin_routes, ai_routes, seller_routes
 
 FRONTEND = ROOT / "frontend"
 
@@ -37,7 +37,10 @@ async def security_headers(request: Request, call_next):
         "connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
     )
     response.headers["Cache-Control"] = "no-cache"
-    if request.url.path.startswith("/api/") or request.url.path in ("/", "/admin"):
+    if request.url.path.startswith("/api/photos/") and response.headers.get("X-Photo") == "public":
+        response.headers["Cache-Control"] = "public, max-age=604800, immutable"
+        del response.headers["X-Photo"]
+    elif request.url.path.startswith("/api/") or request.url.path in ("/", "/admin"):
         response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -65,7 +68,7 @@ def admin_page():
 
 
 
-for module in (auth_routes, catalog_routes, click_routes, error_routes, profile_routes, admin_routes, ai_routes):
+for module in (auth_routes, catalog_routes, click_routes, error_routes, profile_routes, admin_routes, ai_routes, seller_routes):
     app.include_router(module.router)
 
 app.mount("/assets", StaticFiles(directory=FRONTEND / "assets"), name="assets")

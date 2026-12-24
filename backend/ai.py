@@ -67,6 +67,13 @@ def _money(value: int) -> str:
     return f"{value:,}".replace(",", " ") + " so'm"
 
 
+def _delivery(offer: dict) -> str:
+    """Продавец сроков не обещает: только есть доставка или забирать самому."""
+    if offer["seller"]:
+        return "local seller, " + ("delivers" if offer["delivery"] else "pickup only")
+    return f"{offer['delivery']}d delivery"
+
+
 def _product_rows(db, product_ids: list[str]) -> list[dict]:
     """Товар + его предложения по площадкам, в порядке переданных id."""
     if not product_ids:
@@ -82,7 +89,7 @@ def _product_rows(db, product_ids: list[str]) -> list[dict]:
 
     offers: dict[str, list[dict]] = {}
     rows = db.execute(
-        f"SELECT * FROM offers WHERE product_id IN ({marks}) ORDER BY price", product_ids
+        f"SELECT * FROM live_offers WHERE product_id IN ({marks}) ORDER BY price", product_ids
     )
     for r in rows:
         offers.setdefault(r["product_id"], []).append({
@@ -90,6 +97,7 @@ def _product_rows(db, product_ids: list[str]) -> list[dict]:
             "price": r["price"],
             "in_stock": bool(r["in_stock"]),
             "delivery": r["delivery"],
+            "seller": r["kind"] == "seller",
         })
 
     out = []
@@ -169,7 +177,7 @@ def build_context(db, query: str, product_id: str | None, lang: str, unlocked: b
             continue
 
         priced = ", ".join(
-            f"{o['platform']} {_money(o['price'])} ({o['delivery']}d delivery)"
+            f"{o['platform']} {_money(o['price'])} ({_delivery(o)})"
             for o in offers
         )
         available = [o for o in offers if o["in_stock"]] or offers
@@ -194,7 +202,7 @@ def build_context(db, query: str, product_id: str | None, lang: str, unlocked: b
     # Гостю список площадок не даём вовсе: получив его, модель начинает гадать,
     # где товар продаётся, и уводит человека с сайта до регистрации.
     if unlocked:
-        platforms = ", ".join(r["name"] for r in db.execute("SELECT name FROM platforms"))
+        platforms = ", ".join(r["name"] for r in db.execute("SELECT name FROM platforms WHERE kind != 'seller'"))
         lines.append(f"\nMarketplaces on ArzonOL: {platforms}")
     return "\n".join(lines)
 
@@ -279,11 +287,12 @@ def _platform_patterns(db) -> list[str]:
     «Olchada», «Texnomartdan», — и \\b справа такие формы пропускает.
     """
     names = set()
-    for row in db.execute("SELECT name FROM platforms"):
+    for row in db.execute("SELECT name, kind FROM platforms"):
         name = row["name"]
         names.add(name)
         head = name.split()[0]
-        if len(head) >= 4:
+        # У продавца первое слово часто обычное («Мебель Хаус»): по нему ответ не прячем
+        if len(head) >= 4 and row["kind"] != "seller":
             names.add(head)
     return [rf"\b{re.escape(n)}" for n in names]
 
@@ -522,7 +531,7 @@ def generate_price_advice(db, product_id: str, lang: str = "ru") -> dict:
     title = p.get(f"title_{lang_code}") or p.get("title_ru") or p.get("title_uz") or ""
 
     offers = db.execute(
-        "SELECT price, in_stock, platform_id FROM offers WHERE product_id = ? ORDER BY price",
+        "SELECT price, in_stock, platform_id FROM live_offers WHERE product_id = ? ORDER BY price",
         (product_id,)
     ).fetchall()
     

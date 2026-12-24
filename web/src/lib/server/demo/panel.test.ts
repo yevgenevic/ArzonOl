@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { LANGS } from '#lib/i18n/index.ts';
-import { panelAnswer } from './panel.ts';
+import { panelAnswer, sellerAnswer } from './panel.ts';
 import { panelHtml, panelPage } from './panel-page.ts';
 
 /* Vercel собирает только папку web, поэтому админка для демо лежит здесь копией.
@@ -11,6 +11,7 @@ test.each([
 	['static/assets/js/api.js', 'assets/js/api.js'],
 	['static/assets/js/admin.js', 'assets/js/admin.js'],
 	['static/assets/js/admin-demand.js', 'assets/js/admin-demand.js'],
+	['static/assets/js/admin-sellers.js', 'assets/js/admin-sellers.js'],
 	['static/assets/js/admin-charts.js', 'assets/js/admin-charts.js'],
 	['static/assets/css/admin.css', 'assets/css/admin.css']
 ])('%s is the same file as in the real admin panel', (copy, original) => {
@@ -44,6 +45,16 @@ test('the demo panel answers with test data that never gets old', () => {
 	expect(errors.every((e) => e.message.startsWith('Example: '))).toBe(true);
 	expect(ask('GET', '/api/stats/full?days=90')!.data).toMatchObject({ days: 90 });
 	expect(ask('GET', '/api/stats/full?days=7')!.status).toBe(422);
+});
+
+test('the sample seller cabinet never gets old and cannot be changed', () => {
+	const { seller, offers, days } = sellerAnswer('GET', NOW).data as { seller: { phone: string; telegram: string }; offers: { updated: string; daysLeft: number }[]; days: { date: string }[] };
+	// Кода 00 в Узбекистане нет: номер примера никому не принадлежит
+	expect(seller).toMatchObject({ phone: '+998000000000', telegram: '' });
+	expect(days).toHaveLength(30);
+	expect(days[29].date).toBe('2028-02-29');
+	expect(offers.every((o) => o.daysLeft > 0 && NOW - Date.parse(`${o.updated.replace(' ', 'T')}Z`) < 7 * 86400000)).toBe(true);
+	expect(sellerAnswer('PUT')).toEqual({ status: 403, data: { detail: 'view-only' } });
 });
 
 test('nothing in the demo panel can be changed', () => {

@@ -13,6 +13,7 @@ import io
 import json
 import os
 from pathlib import Path
+import sqlite3
 import sys
 import tempfile
 
@@ -21,6 +22,7 @@ TARGET = ROOT / "web/src/lib/server/demo"
 # Ответы подбора комплекта: по ним сверяется его копия в web/src/lib/server/demo/kits.ts
 KIT_CASES = ROOT / "tests/fixtures/kits.json"
 LANGS = ("ru", "uz", "en")
+SAMPLE_PHOTO = "/assets/img/products/construction/q05.jpg"
 DEMAND_NOW = datetime(2026, 12, 20, 18, 59, tzinfo=timezone.utc)  # 23:59 в Ташкенте: день полный
 
 KIT_QUERIES = [
@@ -67,27 +69,35 @@ def build(db) -> dict[str, object]:
         },
         "kits": [{"query": q, "budget": b, "ids": [it["id"] for it in kits.pick_kit(items, q, b)]} for q, b in KIT_QUERIES],
     }
-    # Админка — последней: для неё в базу добавляются демо-покупатели
     files.update(panel(db))
     return files
 
 
 def panel(db) -> dict[str, object]:
-    """Ответы админки для демо: /admin только для просмотра. День постоянный, к сегодняшнему время двигает panel.ts."""
+    """Ответы админки и кабинета продавца для демо: только для просмотра. День постоянный, к сегодняшнему время двигает panel.ts."""
     import admin_routes
     import error_routes
-    import seed_demo
+    import seller_routes
 
-    seed_demo.now = lambda: DEMAND_NOW
-    with contextlib.redirect_stdout(io.StringIO()):
-        seed_demo.seed_demo()
     today = (DEMAND_NOW + timedelta(hours=5)).date()
     return {
+        "seller": seller_routes.cabinet(db, db.execute("SELECT * FROM sellers WHERE status = 'approved'").fetchone()),
         "demand": {str(days): admin_routes.demand_report(db, days, today) for days in admin_routes.PERIODS},
         "panel": {"now": DEMAND_NOW.strftime("%Y-%m-%d %H:%M:%S"),
                   "integrations": admin_routes.admin_integrations(None, db),
+                  "sellers": seller_routes.admin_sellers(None, db),
                   "errors": error_routes.list_errors(None, db)["errors"]},
     }
+
+
+def stop_clock(conn):
+    """Время внутри SQL — тоже DEMAND_NOW: иначе снимок менялся бы каждый день, а цены продавца-образца скрылись бы через неделю."""
+    clock, moment = sqlite3.connect(":memory:"), DEMAND_NOW.strftime("%Y-%m-%d %H:%M:%S")
+    for name in ("datetime", "date", "julianday"):
+        def fixed(*args, name=name):
+            return clock.execute(f"SELECT {name}({','.join('?' * len(args))})", [moment if a == "now" else a for a in args]).fetchone()[0]
+        conn.create_function(name, -1, fixed)
+    return conn
 
 
 def path_of(name: str) -> Path:
@@ -95,7 +105,8 @@ def path_of(name: str) -> Path:
 
 
 def text_of(data: object) -> str:
-    return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    # Сервера с фото в демо нет: у образца — та же картинка с витрины
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("/api/photos/sample", SAMPLE_PHOTO)
 
 
 def snapshot() -> dict[str, str]:
@@ -105,8 +116,13 @@ def snapshot() -> dict[str, str]:
         sys.path.insert(0, str(Path(__file__).parent))
         import db as database
         import seed
+        import seed_demo
         seed.seed()
-        conn = database.connect()
+        # Сначала покупатели и продавец-образец: его цены видны и на витрине
+        seed_demo.now = lambda: DEMAND_NOW
+        with contextlib.redirect_stdout(io.StringIO()):
+            seed_demo.seed_demo()
+        conn = stop_clock(database.connect())
         try:
             return {name: text_of(data) for name, data in build(conn).items()}
         finally:

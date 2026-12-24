@@ -289,3 +289,22 @@
 	font-size: 15px;
 	line-height: 1.5;
 }
+
+@media (max-width: 768px) {
+	/* Строка поиска лежит поверх первых 46 пикселей страницы: без отступа «Назад» под ней не видно */
+	#cabinet.cabinet-page {
+		padding-top: 58px;
+	}
+
+	/* Кнопки аккаунта: сколько поместилось в ряд, остальные ниже */
+	#cabinet .cab-profile-card__actions {
+		flex-wrap: wrap;
+	}
+
+	#cabinet .cab-profile-card__actions > * {
+		flex: 1 1 auto;
+		width: auto;
+		padding-inline: 16px;
+		white-space: nowrap;
+	}
+}

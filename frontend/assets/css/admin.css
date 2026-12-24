@@ -1460,6 +1460,195 @@ html:not([data-hydrated]) .admin-layout {
   transform: none;
 }
 
+/* Продавцы: заявки и товары на проверке */
+.admin-tab__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--blue-fill);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.admin-tab__count[hidden] {
+  display: none;
+}
+
+.checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: 16px;
+  margin-bottom: 40px;
+}
+
+/* Одна форма открыта — соседняя карточка не тянется за ней пустым полем */
+.checks:has(.check__form:not([hidden])) {
+  align-items: start;
+}
+
+.check {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 20px;
+  padding: 20px;
+  border: 1px solid var(--color-faint-border);
+  border-radius: var(--radius-cards);
+  background: var(--surface-surface);
+}
+
+.check__photo {
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--color-canvas-mist);
+}
+
+.check__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.check__photo--none {
+  padding: 12px;
+  color: var(--color-muted-gray);
+  font-size: 13px;
+  text-align: center;
+}
+
+.check__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.check__kind {
+  margin: 0 0 4px;
+  color: var(--color-muted-gray);
+  font-size: 13px;
+}
+
+.check__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.check__facts {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 18px;
+  font-size: 14px;
+}
+
+.check__facts > div {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.check__facts dt {
+  color: var(--color-muted-gray);
+}
+
+.check__facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.check__facts a,
+.sellers a {
+  color: var(--color-shop-violet);
+  text-decoration: none;
+}
+
+.check__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.check__actions[hidden],
+.check__form[hidden] {
+  display: none;
+}
+
+.check__form {
+  display: grid;
+  gap: 14px;
+}
+
+.check__form .form-label {
+  margin: 0;
+}
+
+.check__form .form-input,
+.check__form .form-select {
+  margin-top: 6px;
+}
+
+.check__form .form-hint {
+  display: block;
+  margin: 4px 0 0;
+  font-weight: 400;
+}
+
+.check__fields {
+  display: grid;
+  gap: 14px;
+}
+
+.checks-empty {
+  margin: 0 0 40px;
+  padding: 28px 20px;
+  border: 1px solid var(--color-faint-border);
+  border-radius: var(--radius-panel);
+  color: var(--color-muted-gray);
+  text-align: center;
+}
+
+.badge-status--pending {
+  background: var(--blue-tile);
+  color: var(--blue-tile-ink);
+}
+
+@media (max-width: 600px) {
+  .check {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .check__photo {
+    width: 100%;
+    height: 180px;
+  }
+
+  .check__photo--none {
+    height: 56px;
+  }
+
+  .check__facts > div {
+    grid-template-columns: 92px minmax(0, 1fr);
+  }
+
+  .check__actions .btn-admin {
+    flex: 1;
+  }
+}
+
 /* ---------- Наведение — только там, где есть мышь ---------- */
 @media (hover: hover) and (pointer: fine) {
   .admin-lang-btn:not(.is-active):hover,
@@ -1658,6 +1847,15 @@ html:not([data-hydrated]) .admin-layout {
 
   .logs-table .cell-end {
     text-align: left;
+  }
+
+  /* «Обращений за 30 дней» — в одну строку */
+  .logs-table.sellers tbody td[data-label] {
+    padding-left: 156px;
+  }
+
+  .logs-table.sellers td[data-label]::before {
+    width: 150px;
   }
 }
 

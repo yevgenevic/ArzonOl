@@ -668,6 +668,15 @@
 	max-width: 420px;
 }
 
+/* Строка частного продавца выше: в ней адрес и кнопки. Место держим, пока грузится её код */
+:root .offer-row--seller {
+	min-height: 158px;
+}
+
+:root .offer-row--seller.offer-row--out {
+	min-height: 104px;
+}
+
 @media (min-width: 769px) {
 	/* Предложения: строки одной высоты, цены и кнопки стоят столбцами */
 	@container offers (min-width: 441px) {
@@ -682,6 +691,10 @@
 			grid-column: 1 / -1;
 			grid-template-columns: subgrid;
 		}
+	}
+
+	:root .sheet__offers-table:has(.offer-row--seller) {
+		grid-auto-rows: auto;
 	}
 
 	@container offers (min-width: 441px) and (max-width: 520px) {

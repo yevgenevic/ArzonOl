@@ -14,6 +14,8 @@ export interface Platform {
 	name: string;
 	color: string;
 	site_url: string;
+	/* Частный продавец, а не магазин: в фильтр по магазинам не попадает */
+	kind?: 'seller';
 }
 
 export interface Region {
@@ -51,8 +53,20 @@ export interface Offer {
 	platform: string;
 	price: number;
 	inStock: boolean;
+	/* Дней до доставки. У продавца: 1 — привезёт, 0 — забрать у него */
 	delivery: number;
 	url: string;
+	seller?: SellerInfo;
+}
+
+/* Как связаться с продавцом и когда он подтвердил цену. Только вошедшим */
+export interface SellerInfo {
+	name: string;
+	phone: string;
+	telegram: string;
+	region: string;
+	address: string;
+	updated: string;
 }
 
 export interface PricePoint {
