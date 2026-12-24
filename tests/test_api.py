@@ -269,7 +269,9 @@ class APIRegressionTests(unittest.TestCase):
             # Отчёт в админке
             status, stats, _ = self.request('/api/stats/full', cookie=self.admin)
             self.assertEqual(status, 200)
-            self.assertEqual(stats['clicks30'], before)
+            self.assertEqual(stats['totals']['clicks'], before)
+            self.assertEqual(stats['daily'][-1]['clicks'], before)  # сегодня по Ташкенту — последний день
+            self.assertEqual(len(stats['daily']), 30)
             self.assertEqual(stats['clicksByPlatform'][0]['count'], before)
             self.assertEqual(self.request('/api/stats/full', cookie=self.member)[0], 403)
         finally:
@@ -329,6 +331,42 @@ class APIRegressionTests(unittest.TestCase):
             self.assertEqual((status, body['specs'], body['description']['ru']), (200, [], ''))
         finally:
             subprocess.run([sys.executable, 'seed.py'], cwd=ROOT/'backend', env=self.env, check=True, stdout=subprocess.DEVNULL)
+
+    def test_admin_demand_report_counts_by_tashkent_days_and_people(self):
+        report = lambda days: self.request(f'/api/stats/full?days={days}', cookie=self.admin)
+        self.assertEqual(report(7)[0], 422)
+        base = report(30)[1]
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            ids = [r[0] for r in conn.execute("SELECT id FROM users WHERE email LIKE 'person%' ORDER BY email")]
+            # 20:30 UTC — в Ташкенте уже следующий день, 01:30
+            conn.execute("INSERT INTO product_views (user_id, product_id, created_at) VALUES (?, 't02', date('now','-10 days') || ' 20:30:00')", (ids[1],))
+            conn.execute("INSERT INTO product_views (user_id, product_id, created_at) VALUES (NULL, 't02', datetime('now','-45 days'))")
+            for query, found in (('Zxlustra', 0), ('zxlustra', 0), ('zxdivan', 0), ('zxdivan', 3)):
+                conn.execute("INSERT INTO search_queries (query, results, created_at) VALUES (?,?,datetime('now'))", (query, found))
+            day = conn.execute("SELECT date('now','-9 days'), CAST(strftime('%w','now','-9 days') AS INTEGER)").fetchone()
+        try:
+            month, quarter = report(30)[1], report(90)[1]
+            count = lambda stats, date: next((d['views'] for d in stats['daily'] if d['date'] == date), None)
+            self.assertEqual(count(month, day[0]), count(base, day[0]) + 1)
+            self.assertEqual(month['hours'][(day[1] + 6) % 7][1], base['hours'][(day[1] + 6) % 7][1] + 1)
+            self.assertEqual(month['totals']['views'], base['totals']['views'] + 1)
+            self.assertEqual(month['previous']['views'], base['previous']['views'] + 1)  # 45 дней назад
+            self.assertEqual(quarter['totals']['views'], base['totals']['views'] + base['previous']['views'] + 2)
+            self.assertEqual(len(quarter['daily']), 90)
+            # Не нашли ни разу. Запрос, который хоть раз нашёл товар, сюда не попадает
+            missing = {q['query'].lower(): q['count'] for q in month['notFound']}
+            self.assertEqual(missing.get('zxlustra'), 2)
+            self.assertNotIn('zxdivan', missing)
+            funnel = month['funnel']
+            self.assertGreaterEqual(funnel['viewed'], 1)
+            self.assertTrue(funnel['viewed'] >= funnel['tracking'] >= funnel['priced'] >= funnel['went'])
+            # В демо ни один магазин не подключён, даже если стоит «включён»
+            platforms = self.request('/api/admin/integrations', cookie=self.admin)[1]['platforms']
+            self.assertFalse(any(p['connected'] for p in platforms))
+        finally:
+            with closing(sqlite3.connect(self.db)) as conn, conn:
+                conn.execute("DELETE FROM search_queries WHERE lower(query) LIKE 'zx%'")
+                conn.execute("DELETE FROM product_views WHERE created_at LIKE '% 20:30:00' OR created_at < datetime('now','-40 days')")
 
     def test_client_errors_are_grouped_stripped_and_admin_only(self):
         ua = {'User-Agent': 'Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile Safari/537.36'}

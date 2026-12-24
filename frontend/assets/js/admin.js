@@ -8,60 +8,56 @@ const ADMIN_I18N = {
     "demo.notice": "Demo panel: do‘konlar ulanmagan. Ishga tushirish narxlarni yangilamaydi. Haqiqiy API kalitlarni kiritmang.",
     'title': 'Boshqaruv paneli',
     'nav.back': 'Saytga qaytish',
-    'tab.integrations': 'Marketpleyslar integratsiyasi & API',
-    'tab.analytics': 'Talab va Tahlillar',
+    'tab.integrations': 'Do‘konlar',
+    'tab.analytics': 'Talab va tahlil',
 
     // KPI
-    'kpi.platforms': 'Marketpleyslar',
-    'kpi.active': 'Faol kanallar',
-    'kpi.offers': 'Narx va takliflar',
-    'kpi.lastSync': 'Oxirgi Sync',
-    'time.never': 'Hech qachon',
+    'kpi.platforms': 'Ro‘yxatdagi do‘konlar',
+    'kpi.active': 'Ulangan do‘konlar',
+    'kpi.offers': 'Katalogdagi narxlar',
+    'kpi.lastSync': 'Narxlar oxirgi yangilangan',
+    'time.never': 'Hali yo‘q',
     'time.justNow': 'Hozirgina',
     'time.minAgo': 'daq oldin',
     'time.hourAgo': 'soat oldin',
     'time.dayAgo': 'kun oldin',
 
     // Toolbar
-    'section.sources': 'Ulangan narx manbalari',
+    'section.sources': 'Narx manbalari',
     'btn.syncAll': 'Barchasini demo ishga tushirish',
-    'btn.addPlatform': 'Marketpleys qo‘shish',
-    'section.logs': 'Sinxronizatsiya jurnali (Live Logs)',
+    'btn.addPlatform': 'Do‘kon qo‘shish',
+    'section.logs': 'Yangilanishlar jurnali',
     'btn.refreshLogs': 'Yangilash',
 
     // Card
-    'card.noSite': 'sayt ko‘rsatilmagan',
     'card.prices': 'Katalogdagi narxlar',
     'card.inStock': 'Mavjud',
-    'card.channelType': 'Kanal turi:',
-    'card.interval': 'Oraliq:',
-    'card.lastSync': 'Oxirgi Sync:',
+    'card.channelType': 'Narxlar manbai:',
+    'card.interval': 'Qanchalik tez-tez:',
+    'card.lastSync': 'Yangilangan:',
     'card.every': 'har',
     'card.everyOne': 'har',
     'card.min': 'daq',
     'card.hours': 'soat',
     'card.day': '1 kunda 1 marta',
-    'card.active': 'Faol',
     'card.paused': 'To‘xtatilgan',
     'btn.sync': 'Demo',
-    'btn.test': 'Test',
+    'btn.test': 'Tekshirish',
 
     // Table logs
     'th.time': 'Vaqt',
-    'th.platform': 'Marketpleys',
+    'th.platform': 'Do‘kon',
     'th.status': 'Holat',
     'th.updated': 'Yangilandi',
     'th.message': 'Xabar',
     'logs.loading': 'Yuklanmoqda…',
-    'logs.empty': 'Loglar mavjud emas',
+    'logs.empty': 'Jurnal hozircha bo‘sh',
     'logs.success': 'Muvaffaqiyatli',
     'logs.error': 'Xatolik',
     'logs.pricesUnit': 'ta narx',
 
     // Analytics
-    'an.users': 'Foydalanuvchilar',
-    'an.tracked': 'Kuzatilayotgan tovarlar',
-    'an.withTarget': 'Kutilgan narx bilan',
+    'an.tracked': 'Yangi kuzatuvlar',
     'an.searches': 'Qidiruv so‘rovlari',
     'an.views': 'Tovar ko‘rishlari',
     "tab.errors": "Xatolar",
@@ -78,54 +74,98 @@ const ADMIN_I18N = {
     "err.resolved": "Ro‘yxatdan o‘chirildi",
     "err.notice": "Bir xil xatolar bitta qatorga birlashtiriladi. Manzillar so‘rov parametrlarisiz saqlanadi; foydalanuvchi ma’lumotlari yozilmaydi.",
     "err.first": "birinchi marta",
-    'an.clicks30': 'Do‘konga o‘tishlar, 30 kun',
-    'an.clicksByShop': 'Do‘konlar bo‘yicha o‘tishlar (30 kun)',
-    'an.topClicked': 'Eng ko‘p o‘tilgan tovarlar (30 kun)',
-    'an.offers': 'Bazadagi takliflar',
-    'an.topQueries': 'Eng ko‘p qidirilgan so‘rovlar',
-    'an.topViewed': 'Eng ko‘p ko‘rilgan tovarlar',
-    'an.byRegion': 'Foydalanuvchilar hududi',
-    'an.wantedTitle': 'Xaridorlar kutayotgan narxlar',
+    'an.clicksByShop': 'Qaysi do‘konlarga o‘tishadi',
+    'an.topClicked': 'Qaysi tovarlar uchun o‘tishadi',
+    'an.topQueries': 'Nima qidirishadi',
+    'an.topViewed': 'Nimani ko‘rishadi',
+    'an.byRegion': 'Xaridorlar qayerdan',
+    'an.wantedTitle': 'Qaysi narxda sotib olishga tayyor',
     'an.empty': 'Hozircha bo‘sh',
     'an.now': 'hozir',
     'an.outOfStock': 'mavjud emas',
-    'an.waiting': 'kutilmoqda',
+    'an.waiting': 'kutishadi',
     'an.currency': 'so‘m',
-    'an.notice': 'Qidiruv so‘rovlari va ko‘rishlar barcha foydalanuvchilar (mehmonlar ham) uchun yoziladi: talab tahlili akkaunt talab qilmaydi.',
+    'an.notice': 'Ko‘rish va qidiruvlar hamma uchun, mehmonlar uchun ham hisoblanadi.',
 
     // Modals
-    'modal.settingsTitle': 'Marketpleysni sozlash',
-    'modal.integrationType': 'Integratsiya turi',
-    'modal.apiKey': 'API Kaliti / Bearer Token',
-    'modal.apiKeyHint': 'Marketpleys APIsi uchun maxfiy avtorizatsiya kaliti',
-    'modal.feedUrl': 'Endpoint URL / Feed URL',
-    'modal.feedUrlHint': 'XML/YML/JSON tovarlar katalogi yoki API endpoint havolasi',
+    'card.connected': 'Ulangan',
+    'card.notConnected': 'Ulanmagan',
+    'type.api': 'Do‘kon API',
+    'type.feed': 'Narxlar fayli',
+    'type.scraper': 'Saytdan yig‘ish',
+    'modal.apiKeyKeep': '•••••••• o‘zgartirmaslik uchun bo‘sh qoldiring',
+    'an.title': 'Talab',
+    'an.period': 'Davr',
+    'an.p30': '30 kun',
+    'an.p90': '90 kun',
+    'an.p364': 'Yil',
+    'an.vs30': 'oldingi 30 kunga nisbatan',
+    'an.vs90': 'oldingi 90 kunga nisbatan',
+    'an.vs364': 'o‘tgan yilga nisbatan',
+    'an.clicks': 'Do‘konlarga o‘tishlar',
+    'an.activity': 'Ko‘rishlar va qidiruvlar',
+    'an.asTable': 'Jadval ko‘rinishida',
+    'an.date': 'Sana',
+    'an.funnel': 'Xaridor yo‘li',
+    'an.funnelSub': 'Kirgan xaridorlar, har bir qadam oldingisining qismi',
+    'an.fViewed': 'Tovarlarni ko‘rgan',
+    'an.fTracking': 'Narxni kuzatadi',
+    'an.fPriced': 'O‘z narxini aytgan',
+    'an.fWent': 'Do‘konga o‘tgan',
+    'an.people': 'Kishi',
+    'an.ofFirst': 'Boshidan',
+    'an.ofPrevious': 'Oldingi qadamdan',
+    'an.quality': 'Talab sifati',
+    'an.qFound': 'Qidiruv tovar topdi',
+    'an.qPriced': 'Narxi aytilgan kuzatuvlar',
+    'an.qMembers': 'Kirganlar ko‘rishlari',
+    'an.of': '/',
+    'an.notFound': 'Qidirishdi, topishmadi',
+    'an.byRegionSub': 'butun davr',
+    'an.regionPeople': 'Xaridorlar',
+    'an.share': 'Ulushi',
+    'an.times': 'Marta',
+    'an.wantedSub': 'xaridorlar aytgan o‘rtacha narx',
+    'an.heat': 'Qachon kirishadi',
+    'an.heatSub': 'ko‘rish va qidiruvlar soatlar bo‘yicha, Toshkent vaqti',
+    'an.heatPeak': 'Eng ko‘p',
+    'an.actions': 'Ko‘rish va qidiruvlar',
+    'an.less': 'kamroq',
+    'an.more': 'ko‘proq',
+    'an.noData': 'Bu davr uchun hali ma’lumot yo‘q',
+    'an.weekdays': ['Du', 'Se', 'Cho', 'Pa', 'Ju', 'Sha', 'Yak'],
+    'an.weekdaysFull': ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'],
+    'modal.settingsTitle': 'Do‘kon sozlamalari',
+    'modal.integrationType': 'Narxlar qayerdan olinadi',
+    'modal.apiKey': 'Kirish kaliti (API)',
+    'modal.apiKeyHint': 'Do‘kon beradigan maxfiy kalit',
+    'modal.feedUrl': 'Narxlar havolasi',
+    'modal.feedUrlHint': 'Tovarlar yozilgan XML, YML yoki JSON fayl yoki API manzili',
     'modal.affiliate': 'Hamkorlik havolasi parametrlari',
     'modal.affiliateHint': 'Do‘konga o‘tish havolasiga qo‘shiladi. {click_id}: o‘tish raqami. Bo‘sh bo‘lsa, utm belgilari qo‘yiladi',
-    'modal.interval': 'Avtomatik yangilanish oralig‘i',
-    'modal.status': 'Kanal holati',
-    'modal.activeOpt': 'Faol (Avto-sinxronizatsiyaga ulangan)',
-    'modal.pausedOpt': 'To‘xtatilgan (Pauza)',
+    'modal.interval': 'Qanchalik tez-tez yangilansin (hozircha faqat sozlama)',
+    'modal.status': 'Holati',
+    'modal.activeOpt': 'Yoqilgan',
+    'modal.pausedOpt': 'To‘xtatilgan',
     'modal.btnTest': 'Aloqani tekshirish',
     'modal.btnSave': 'Saqlash',
 
     // Add Modal
-    'modal.addTitle': 'Yangi marketpleys / do‘kon qo‘shish',
-    'modal.nameLabel': 'Do‘kon / Maydon nomi',
+    'modal.addTitle': 'Yangi do‘kon',
+    'modal.nameLabel': 'Do‘kon nomi',
     'modal.namePlaceholder': 'Masalan: Sello Market',
-    'modal.idLabel': 'Noyob ID (lotincha)',
-    'modal.idPlaceholder': 'sello',
+    'modal.idLabel': 'Lotincha qisqa nom',
     'modal.idHint': 'Kichik lotin harflari va raqamlar, probellarsiz',
-    'modal.colorLabel': 'Brend rangi (HEX)',
-    'modal.siteLabel': 'Do‘kon veb-sayti',
-    'modal.feedLabel': 'Feed URL / API Endpoint',
-    'modal.btnAddSubmit': 'Maydonni ulash',
+    'modal.colorLabel': 'Brend rangi',
+    'modal.siteLabel': 'Do‘kon sayti',
+    'modal.feedLabel': 'Narxlar havolasi',
+    'modal.btnAddSubmit': 'Do‘kon qo‘shish',
 
     // Notifications & Errors
-    'toast.syncAllStart': 'Barcha faol manbalarni sinxronlash boshlandi…',
+    'toast.syncAllStart': 'Barcha do‘konlar ishga tushirilmoqda…',
     'toast.syncSuccess': 'muvaffaqiyatli sinxronlandi!',
-    'toast.saved': 'Sozlamalar muvaffaqiyatli saqlandi!',
-    'toast.added': 'Yangi marketpleys qo‘shildi!',
+    'toast.saved': 'Sozlamalar saqlandi',
+    'toast.added': 'Do‘kon qo‘shildi',
     'test.testing': 'Aloqa tekshirilmoqda…',
     'test.success': 'Demo tekshiruv yakunlandi.',
     'test.error': 'Ulanishda xatolik:',
@@ -144,43 +184,41 @@ const ADMIN_I18N = {
     "demo.notice": "Демо-панель: магазины не подключены. Запуски не обновляют цены. Не вводите настоящие API-ключи.",
     'title': 'Панель управления',
     'nav.back': 'На витрину',
-    'tab.integrations': 'Интеграции и API маркетплейсов',
-    'tab.analytics': 'Спрос и Аналитика',
+    'tab.integrations': 'Магазины',
+    'tab.analytics': 'Спрос и аналитика',
 
-    'kpi.platforms': 'Маркетплейсов',
-    'kpi.active': 'Активных каналов',
-    'kpi.offers': 'Цен и предложений',
-    'kpi.lastSync': 'Последний Sync',
-    'time.never': 'Никогда',
+    'kpi.platforms': 'Магазинов в списке',
+    'kpi.active': 'Подключено магазинов',
+    'kpi.offers': 'Цен в каталоге',
+    'kpi.lastSync': 'Последнее обновление цен',
+    'time.never': 'Ещё не было',
     'time.justNow': 'Только что',
     'time.minAgo': 'мин назад',
     'time.hourAgo': 'ч назад',
     'time.dayAgo': 'дн назад',
 
-    'section.sources': 'Подключенные источники цен',
+    'section.sources': 'Источники цен',
     'btn.syncAll': 'Демо-запуск всех',
-    'btn.addPlatform': 'Добавить маркетплейс',
-    'section.logs': 'Журнал синхронизаций (Live Logs)',
+    'btn.addPlatform': 'Добавить магазин',
+    'section.logs': 'Журнал обновлений',
     'btn.refreshLogs': 'Обновить журнал',
 
-    'card.noSite': 'нет сайта',
     'card.prices': 'Цен в каталоге',
     'card.inStock': 'В наличии',
-    'card.channelType': 'Тип канала:',
-    'card.interval': 'Интервал:',
-    'card.lastSync': 'Последний Sync:',
+    'card.channelType': 'Откуда цены:',
+    'card.interval': 'Как часто:',
+    'card.lastSync': 'Обновлялись:',
     'card.every': 'каждые',
     'card.everyOne': 'каждый',
     'card.min': 'мин',
     'card.hours': { one: 'час', few: 'часа', many: 'часов', other: 'часа' },
     'card.day': 'Раз в сутки',
-    'card.active': 'Активен',
-    'card.paused': 'Пауза',
+    'card.paused': 'На паузе',
     'btn.sync': 'Демо',
-    'btn.test': 'Тест',
+    'btn.test': 'Проверить',
 
     'th.time': 'Время',
-    'th.platform': 'Маркетплейс',
+    'th.platform': 'Магазин',
     'th.status': 'Статус',
     'th.updated': 'Обновлено',
     'th.message': 'Сообщение',
@@ -190,11 +228,9 @@ const ADMIN_I18N = {
     'logs.error': 'Ошибка',
     'logs.pricesUnit': 'цен',
 
-    'an.users': 'Пользователей',
-    'an.tracked': 'Отслеживаний цены',
-    'an.withTarget': 'С названной ценой',
-    'an.searches': 'Поисковых запросов',
-    'an.views': 'Просмотров товаров',
+    'an.tracked': 'Новые отслеживания',
+    'an.searches': 'Поисковые запросы',
+    'an.views': 'Просмотры товаров',
     "tab.errors": "Ошибки",
     "err.title": "Ошибки у покупателей",
     "err.last": "Последний раз",
@@ -209,51 +245,95 @@ const ADMIN_I18N = {
     "err.resolved": "Убрано из списка",
     "err.notice": "Одинаковые ошибки склеиваются в одну строку. Адреса хранятся без параметров запроса, данные пользователей не записываются.",
     "err.first": "впервые",
-    'an.clicks30': 'Переходов в магазины за 30 дней',
-    'an.clicksByShop': 'Переходы по магазинам (30 дней)',
-    'an.topClicked': 'Товары с наибольшим числом переходов (30 дней)',
-    'an.offers': 'Предложений в базе',
-    'an.topQueries': 'Что ищут чаще всего',
-    'an.topViewed': 'Самые просматриваемые товары',
-    'an.byRegion': 'Пользователи по регионам',
+    'an.clicksByShop': 'В какие магазины уходят',
+    'an.topClicked': 'За какими товарами уходят',
+    'an.topQueries': 'Что ищут',
+    'an.topViewed': 'Что смотрят',
+    'an.byRegion': 'Откуда покупатели',
     'an.wantedTitle': 'За какую цену готовы купить',
     'an.empty': 'Пока пусто',
     'an.now': 'сейчас',
     'an.outOfStock': 'нет в наличии',
     'an.waiting': 'ждут',
     'an.currency': 'сум',
-    'an.notice': 'Поисковые запросы и просмотры пишутся и для незарегистрированных пользователей: аналитика спроса не требует аккаунта.',
+    'an.notice': 'Просмотры и поиски считаются у всех, и у гостей тоже.',
 
-    'modal.settingsTitle': 'Настройка маркетплейса',
-    'modal.integrationType': 'Тип интеграции',
-    'modal.apiKey': 'API Ключ / Bearer Token',
-    'modal.apiKeyHint': 'Секретный ключ авторизации для API маркетплейса',
-    'modal.feedUrl': 'Endpoint URL / Feed URL',
-    'modal.feedUrlHint': 'Ссылка на XML/YML/JSON фид каталога или API endpoint',
+    'card.connected': 'Подключён',
+    'card.notConnected': 'Не подключён',
+    'type.api': 'API магазина',
+    'type.feed': 'Файл с ценами',
+    'type.scraper': 'Сбор с сайта',
+    'modal.apiKeyKeep': '•••••••• оставьте пустым, чтобы не менять',
+    'an.title': 'Спрос',
+    'an.period': 'Период',
+    'an.p30': '30 дней',
+    'an.p90': '90 дней',
+    'an.p364': 'Год',
+    'an.vs30': 'к прошлым 30 дням',
+    'an.vs90': 'к прошлым 90 дням',
+    'an.vs364': 'к прошлому году',
+    'an.clicks': 'Переходы в магазины',
+    'an.activity': 'Просмотры и поиски',
+    'an.asTable': 'Показать таблицей',
+    'an.date': 'Дата',
+    'an.funnel': 'Путь покупателя',
+    'an.funnelSub': 'Вошедшие покупатели, каждый шаг — часть предыдущего',
+    'an.fViewed': 'Смотрели товары',
+    'an.fTracking': 'Следят за ценой',
+    'an.fPriced': 'Назвали свою цену',
+    'an.fWent': 'Перешли в магазин',
+    'an.people': 'Человек',
+    'an.ofFirst': 'От начала',
+    'an.ofPrevious': 'От прошлого шага',
+    'an.quality': 'Качество спроса',
+    'an.qFound': 'Поиск нашёл товары',
+    'an.qPriced': 'Отслеживания с названной ценой',
+    'an.qMembers': 'Просмотры вошедших',
+    'an.of': 'из',
+    'an.notFound': 'Искали, но не нашли',
+    'an.byRegionSub': 'за всё время',
+    'an.regionPeople': 'Покупателей',
+    'an.share': 'Доля',
+    'an.times': 'Раз',
+    'an.wantedSub': 'средняя цена, которую назвали покупатели',
+    'an.heat': 'Когда заходят',
+    'an.heatSub': 'просмотры и поиски по часам, время Ташкента',
+    'an.heatPeak': 'Чаще всего',
+    'an.actions': 'Просмотров и поисков',
+    'an.less': 'меньше',
+    'an.more': 'больше',
+    'an.noData': 'За этот период пока нет данных',
+    'an.weekdays': ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+    'an.weekdaysFull': ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'],
+    'modal.settingsTitle': 'Настройки магазина',
+    'modal.integrationType': 'Откуда брать цены',
+    'modal.apiKey': 'Ключ доступа (API)',
+    'modal.apiKeyHint': 'Секретный ключ, который выдаёт магазин',
+    'modal.feedUrl': 'Ссылка на цены',
+    'modal.feedUrlHint': 'Файл XML, YML или JSON с товарами либо адрес API',
     'modal.affiliate': 'Параметры партнёрской ссылки',
     'modal.affiliateHint': 'Добавляются к ссылке перехода в магазин. {click_id}: номер перехода. Если пусто, ставятся метки utm',
-    'modal.interval': 'Интервал обновления (демо-настройка)',
-    'modal.status': 'Статус канала',
-    'modal.activeOpt': 'Активен в демо-режиме',
-    'modal.pausedOpt': 'Приостановлен (Пауза)',
+    'modal.interval': 'Как часто обновлять (пока только настройка)',
+    'modal.status': 'Состояние',
+    'modal.activeOpt': 'Включён',
+    'modal.pausedOpt': 'На паузе',
     'modal.btnTest': 'Проверить связь',
     'modal.btnSave': 'Сохранить',
 
-    'modal.addTitle': 'Добавить новый маркетплейс / магазин',
-    'modal.nameLabel': 'Название площадки',
+    'modal.addTitle': 'Новый магазин',
+    'modal.nameLabel': 'Название магазина',
     'modal.namePlaceholder': 'Например: Sello Market',
-    'modal.idLabel': 'Уникальный ID (латиницей)',
-    'modal.idPlaceholder': 'sello',
+    'modal.idLabel': 'Короткое имя латиницей',
     'modal.idHint': 'Только строчные латинские буквы и цифры без пробелов',
-    'modal.colorLabel': 'Фирменный цвет (HEX)',
-    'modal.siteLabel': 'Веб-сайт магазина',
-    'modal.feedLabel': 'URL фида / API Endpoint',
-    'modal.btnAddSubmit': 'Подключить площадку',
+    'modal.colorLabel': 'Фирменный цвет',
+    'modal.siteLabel': 'Сайт магазина',
+    'modal.feedLabel': 'Ссылка на цены',
+    'modal.btnAddSubmit': 'Добавить магазин',
 
-    'toast.syncAllStart': 'Запуск синхронизации всех активных площадок…',
+    'toast.syncAllStart': 'Запускаем все магазины…',
     'toast.syncSuccess': 'успешно синхронизирован!',
-    'toast.saved': 'Настройки успешно сохранены!',
-    'toast.added': 'Маркетплейс успешно добавлен!',
+    'toast.saved': 'Настройки сохранены',
+    'toast.added': 'Магазин добавлен',
     'test.testing': 'Проверка соединения…',
     'test.success': 'Демо-проверка завершена.',
     'test.error': 'Ошибка подключения:',
@@ -272,43 +352,41 @@ const ADMIN_I18N = {
     "demo.notice": "Demo panel: no stores are connected. Runs do not update prices. Do not enter real API keys.",
     'title': 'Admin Dashboard',
     'nav.back': 'Back to the store',
-    'tab.integrations': 'Marketplace Integrations & API',
-    'tab.analytics': 'Demand & Analytics',
+    'tab.integrations': 'Shops',
+    'tab.analytics': 'Demand and analytics',
 
-    'kpi.platforms': 'Marketplaces',
-    'kpi.active': 'Active Channels',
-    'kpi.offers': 'Prices & Offers',
-    'kpi.lastSync': 'Last Sync',
-    'time.never': 'Never',
+    'kpi.platforms': 'Shops on the list',
+    'kpi.active': 'Shops connected',
+    'kpi.offers': 'Prices in the catalog',
+    'kpi.lastSync': 'Last price update',
+    'time.never': 'Not yet',
     'time.justNow': 'Just now',
     'time.minAgo': 'min ago',
     'time.hourAgo': 'hr ago',
     'time.dayAgo': { one: 'day ago', other: 'days ago' },
 
-    'section.sources': 'Connected Price Sources',
+    'section.sources': 'Price sources',
     'btn.syncAll': 'Demo run: all',
-    'btn.addPlatform': 'Add Marketplace',
-    'section.logs': 'Live Sync Logs',
+    'btn.addPlatform': 'Add a shop',
+    'section.logs': 'Update log',
     'btn.refreshLogs': 'Refresh Logs',
 
-    'card.noSite': 'no website',
-    'card.prices': 'Catalog Prices',
+    'card.prices': 'Prices',
     'card.inStock': 'In Stock',
-    'card.channelType': 'Channel Type:',
-    'card.interval': 'Interval:',
-    'card.lastSync': 'Last Sync:',
+    'card.channelType': 'Price source:',
+    'card.interval': 'How often:',
+    'card.lastSync': 'Updated:',
     'card.every': 'every',
     'card.everyOne': 'every',
     'card.min': 'min',
     'card.hours': { one: 'hour', other: 'hours' },
     'card.day': 'Once a day',
-    'card.active': 'Active',
     'card.paused': 'Paused',
     'btn.sync': 'Demo',
-    'btn.test': 'Test',
+    'btn.test': 'Check',
 
     'th.time': 'Time',
-    'th.platform': 'Marketplace',
+    'th.platform': 'Shop',
     'th.status': 'Status',
     'th.updated': 'Updated',
     'th.message': 'Message',
@@ -318,11 +396,9 @@ const ADMIN_I18N = {
     'logs.error': 'Error',
     'logs.pricesUnit': 'offers',
 
-    'an.users': 'Users',
-    'an.tracked': 'Price Trackers',
-    'an.withTarget': 'With Target Price',
-    'an.searches': 'Search Queries',
-    'an.views': 'Product Views',
+    'an.tracked': 'New price trackers',
+    'an.searches': 'Searches',
+    'an.views': 'Product views',
     "tab.errors": "Errors",
     "err.title": "Errors in shoppers' browsers",
     "err.last": "Last seen",
@@ -337,51 +413,95 @@ const ADMIN_I18N = {
     "err.resolved": "Removed from the list",
     "err.notice": "Identical errors are grouped into one row. Addresses are stored without query parameters; no user data is recorded.",
     "err.first": "first seen",
-    'an.clicks30': 'Shop clicks, 30 days',
-    'an.clicksByShop': 'Clicks by shop (30 days)',
-    'an.topClicked': 'Most clicked products (30 days)',
-    'an.offers': 'Database Offers',
-    'an.topQueries': 'Top Search Queries',
-    'an.topViewed': 'Most Viewed Products',
-    'an.byRegion': 'Users by Region',
-    'an.wantedTitle': 'Target Prices Demanded',
+    'an.clicksByShop': 'Which shops they go to',
+    'an.topClicked': 'Which products they go for',
+    'an.topQueries': 'What people search for',
+    'an.topViewed': 'What people view',
+    'an.byRegion': 'Where buyers are from',
+    'an.wantedTitle': 'Prices buyers are ready to pay',
     'an.empty': 'Nothing yet',
     'an.now': 'now',
     'an.outOfStock': 'out of stock',
-    'an.waiting': 'target',
+    'an.waiting': 'want',
     'an.currency': 'UZS',
-    'an.notice': 'Search queries and views are recorded for guest visitors as well: demand analytics does not require an account.',
+    'an.notice': 'Views and searches are counted for everyone, guests included.',
 
-    'modal.settingsTitle': 'Configure Marketplace',
-    'modal.integrationType': 'Integration Type',
-    'modal.apiKey': 'API Key / Bearer Token',
-    'modal.apiKeyHint': 'Secret authorization token for marketplace API',
-    'modal.feedUrl': 'Endpoint URL / Feed URL',
-    'modal.feedUrlHint': 'XML/YML/JSON product feed or API endpoint URL',
+    'card.connected': 'Connected',
+    'card.notConnected': 'Not connected',
+    'type.api': 'Shop API',
+    'type.feed': 'Price file',
+    'type.scraper': 'From the website',
+    'modal.apiKeyKeep': '•••••••• leave empty to keep',
+    'an.title': 'Demand',
+    'an.period': 'Period',
+    'an.p30': '30 days',
+    'an.p90': '90 days',
+    'an.p364': 'Year',
+    'an.vs30': 'vs the previous 30 days',
+    'an.vs90': 'vs the previous 90 days',
+    'an.vs364': 'vs the previous year',
+    'an.clicks': 'Clicks to shops',
+    'an.activity': 'Views and searches',
+    'an.asTable': 'Show as a table',
+    'an.date': 'Date',
+    'an.funnel': 'Buyer journey',
+    'an.funnelSub': 'Signed-in buyers, each step is part of the previous one',
+    'an.fViewed': 'Viewed products',
+    'an.fTracking': 'Track a price',
+    'an.fPriced': 'Named their price',
+    'an.fWent': 'Went to a shop',
+    'an.people': 'People',
+    'an.ofFirst': 'Of the start',
+    'an.ofPrevious': 'Of the previous step',
+    'an.quality': 'Demand quality',
+    'an.qFound': 'Searches that found products',
+    'an.qPriced': 'Trackers with a named price',
+    'an.qMembers': 'Views by signed-in buyers',
+    'an.of': 'of',
+    'an.notFound': 'Searched but not found',
+    'an.byRegionSub': 'all time',
+    'an.regionPeople': 'Buyers',
+    'an.share': 'Share',
+    'an.times': 'Times',
+    'an.wantedSub': 'the average price buyers named',
+    'an.heat': 'When people visit',
+    'an.heatSub': 'views and searches by hour, Tashkent time',
+    'an.heatPeak': 'Busiest',
+    'an.actions': 'Views and searches',
+    'an.less': 'less',
+    'an.more': 'more',
+    'an.noData': 'No data for this period yet',
+    'an.weekdays': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    'an.weekdaysFull': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+    'modal.settingsTitle': 'Shop settings',
+    'modal.integrationType': 'Where prices come from',
+    'modal.apiKey': 'Access key (API)',
+    'modal.apiKeyHint': 'The secret key issued by the shop',
+    'modal.feedUrl': 'Link to the prices',
+    'modal.feedUrlHint': 'An XML, YML or JSON product file, or the API address',
     'modal.affiliate': 'Affiliate link parameters',
     'modal.affiliateHint': 'Added to the link to the shop. {click_id} is the click number. Empty means utm tags',
-    'modal.interval': 'Sync interval (demo setting)',
-    'modal.status': 'Channel Status',
-    'modal.activeOpt': 'Active in demo mode',
+    'modal.interval': 'How often to update (a setting only for now)',
+    'modal.status': 'State',
+    'modal.activeOpt': 'On',
     'modal.pausedOpt': 'Paused',
     'modal.btnTest': 'Test Connection',
     'modal.btnSave': 'Save',
 
-    'modal.addTitle': 'Add New Marketplace / Store',
-    'modal.nameLabel': 'Marketplace / Store Name',
+    'modal.addTitle': 'New shop',
+    'modal.nameLabel': 'Shop name',
     'modal.namePlaceholder': 'e.g. Sello Market',
-    'modal.idLabel': 'Unique ID (latin lowercase)',
-    'modal.idPlaceholder': 'sello',
+    'modal.idLabel': 'Short name in Latin letters',
     'modal.idHint': 'Lowercase latin letters and digits only, no spaces',
-    'modal.colorLabel': 'Brand Color (HEX)',
-    'modal.siteLabel': 'Store Website URL',
-    'modal.feedLabel': 'Feed URL / API Endpoint',
-    'modal.btnAddSubmit': 'Connect Marketplace',
+    'modal.colorLabel': 'Brand color',
+    'modal.siteLabel': 'Shop website',
+    'modal.feedLabel': 'Link to the prices',
+    'modal.btnAddSubmit': 'Add the shop',
 
-    'toast.syncAllStart': 'Starting sync for all active channels…',
+    'toast.syncAllStart': 'Running all shops…',
     'toast.syncSuccess': 'synced successfully!',
-    'toast.saved': 'Settings saved successfully!',
-    'toast.added': 'Marketplace added successfully!',
+    'toast.saved': 'Settings saved',
+    'toast.added': 'Shop added',
     'test.testing': 'Testing connection…',
     'test.success': 'Demo validation complete.',
     'test.error': 'Connection failed:',
@@ -442,6 +562,8 @@ function applyLanguage(lang) {
     const key = el.getAttribute('data-i18n');
     el.textContent = t(key);
   });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+  document.querySelectorAll('[data-i18n-label]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nLabel)); });
 
   // Интервалы в окне настроек — тем же текстом, что в реестре
   document.querySelectorAll('#form-interval option').forEach(option => {
@@ -500,8 +622,10 @@ function formatInterval(mins) {
 const TAB_LOADERS = { integrations: () => loadIntegrations(), analytics: () => loadAnalytics(), errors: () => loadErrors() };
 document.querySelectorAll('.admin-tab').forEach(tab => {
   tab.addEventListener('click', () => {
-    document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('is-active'));
-    tab.classList.add('is-active');
+    document.querySelectorAll('.admin-tab').forEach(other => {
+      other.classList.toggle('is-active', other === tab);
+      other.setAttribute('aria-selected', String(other === tab));
+    });
     for (const name of Object.keys(TAB_LOADERS)) {
       document.getElementById(`tab-${name}-content`).hidden = name !== tab.dataset.tab;
     }
@@ -526,13 +650,12 @@ function renderIntegrationCards(platforms) {
     return;
   }
   const rows = platforms.map(p => {
-    const typeLabel = p.integration_type === 'api' ? 'REST API' : (p.integration_type === 'feed' ? 'XML Feed' : 'Scraper');
-    const isPaused = p.status === 'paused';
-    const statusLabel = isPaused ? t('card.paused') : t('card.active');
-    const statusClass = isPaused ? 'badge-status--paused' : 'badge-status--active';
+    const typeLabel = t(`type.${p.integration_type}`);
+    // «Включён» в настройках ещё не значит, что цены приходят
+    const status = p.status === 'paused' ? 'paused' : p.connected ? 'connected' : 'notConnected';
     const site = p.site_url
       ? `<a class="shop__site" href="${esc(safeURL(p.site_url))}" target="_blank" rel="noopener">${esc(p.site_url.replace(/^https?:\/\//, ''))}</a>`
-      : `<span class="shop__site">${t('card.noSite')}</span>`;
+      : '';
     return `
       <tr class="marketplace-card">
         <th scope="row">
@@ -544,12 +667,12 @@ function renderIntegrationCards(platforms) {
             </span>
           </span>
         </th>
-        <td><span class="badge-status ${statusClass}">${statusLabel}</span></td>
+        <td><span class="badge-status badge-status--${status === 'connected' ? 'active' : 'paused'}">${t(`card.${status}`)}</span></td>
         <td data-label="${esc(cellLabel('card.prices'))}" class="num">${fmt(p.offers_count)}</td>
         <td data-label="${esc(cellLabel('card.inStock'))}" class="num">${fmt(p.in_stock_count)}</td>
         <td data-label="${esc(cellLabel('card.channelType'))}">${typeLabel}</td>
         <td data-label="${esc(cellLabel('card.interval'))}">${formatInterval(p.sync_interval)}</td>
-        <td data-label="${esc(cellLabel('card.lastSync'))}">${timeAgo(p.last_sync_at)}</td>
+        <td data-label="${esc(cellLabel('card.lastSync'))}">${timeAgo(p.connected ? p.last_sync_at : null)}</td>
         <td class="ledger__actions">
           <button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" data-sync="${esc(p.id)}">${t('btn.sync')}</button>
           <button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" data-test="${esc(p.id)}">${t('btn.test')}</button>
@@ -589,9 +712,9 @@ async function loadIntegrations() {
 
     // Summary
     document.getElementById('kpi-total-platforms').textContent = data.summary.total_platforms;
-    document.getElementById('kpi-active-platforms').textContent = data.summary.active_platforms;
+    document.getElementById('kpi-active-platforms').textContent = currentIntegrations.filter(p => p.connected).length;
     document.getElementById('kpi-total-offers').textContent = fmt(data.summary.total_offers);
-    document.getElementById('kpi-last-sync').textContent = timeAgo(data.summary.last_sync);
+    document.getElementById('kpi-last-sync').textContent = timeAgo(currentIntegrations.filter(p => p.connected).map(p => p.last_sync_at).sort().at(-1));
 
     // Cards
     renderIntegrationCards(currentIntegrations);
@@ -611,20 +734,20 @@ function renderLogs(logs) {
   }
   tbody.innerHTML = logs.map(l => `
     <tr>
-      <td class="cell-muted cell-nowrap">${esc(l.created_at)}</td>
-      <td>
+      <td class="cell-muted cell-nowrap" data-label="${esc(t('th.time'))}">${esc(timeAgo(l.created_at))}</td>
+      <td data-label="${esc(t('th.platform'))}">
         <span class="shop shop--inline">
           ${shopMark(l.platform_id, l.platform_name, l.platform_color, 'marketplace-card__avatar--xs')}
           <span class="marketplace-card__title">${esc(l.platform_name || l.platform_id)}</span>
         </span>
       </td>
-      <td>
+      <td data-label="${esc(t('th.status'))}">
         <span class="badge-status ${l.status === 'error' ? 'badge-status--error' : 'badge-status--active'}">
           ${l.status === 'demo' ? t('btn.sync') : l.status === 'success' ? t('logs.success') : t('logs.error')}
         </span>
       </td>
-      <td><strong>${fmt(l.items_updated)}</strong> ${t('logs.pricesUnit')}</td>
-      <td class="cell-muted cell-clip" title="${esc(l.status === 'demo' ? t('logs.demoMessage') : l.message)}">
+      <td data-label="${esc(t('th.updated'))}"><strong>${fmt(l.items_updated)}</strong> ${t('logs.pricesUnit')}</td>
+      <td class="cell-muted cell-clip" data-label="${esc(t('th.message'))}" title="${esc(l.status === 'demo' ? t('logs.demoMessage') : l.message)}">
         ${esc(l.status === 'demo' ? t('logs.demoMessage') : l.message)}
       </td>
     </tr>
@@ -689,7 +812,7 @@ function openSettings(platformId) {
   document.getElementById('modal-brand-avatar').innerHTML = shopMark(p.id, p.name, p.color);
 
   document.getElementById('form-api-key').value = '';
-  document.getElementById('form-api-key').placeholder = p.has_api_key ? '•••••••• (leave blank to keep)' : '';
+  document.getElementById('form-api-key').placeholder = p.has_api_key ? t('modal.apiKeyKeep') : '';
   document.getElementById('form-feed-url').value = p.feed_url || '';
   document.getElementById('form-affiliate').value = p.affiliate_params || '';
   document.getElementById('form-interval').value = String(p.sync_interval || 60);
@@ -853,73 +976,180 @@ document.querySelectorAll('[data-close-modal]').forEach(b => {
   });
 });
 
-/* Load Analytics */
+/* ---------- Спрос и аналитика: графики — admin-charts.js ---------- */
+const BUCKETS = { 30: 1, 90: 3, 364: 7 }; // сколько дней в одной точке графика
+let analyticsDays = 30;
+let analyticsAsk = 0;
+
+document.querySelectorAll('[data-days]').forEach(btn => btn.addEventListener('click', () => {
+  analyticsDays = Number(btn.dataset.days);
+  loadAnalytics();
+}));
+
 async function loadAnalytics() {
+  const ask = ++analyticsAsk;
+  const body = document.getElementById('analytics-body');
+  document.querySelectorAll('[data-days]').forEach(btn => btn.setAttribute('aria-pressed', String(Number(btn.dataset.days) === analyticsDays)));
+  // Прошлый вид остаётся на месте, пока грузится новый: страница не прыгает
+  body.setAttribute('aria-busy', 'true');
   try {
-    const res = await fetch('/api/stats/full', { headers: authHeaders() });
+    const res = await fetch(`/api/stats/full?days=${analyticsDays}`, { headers: authHeaders() });
     if (res.status === 401 || res.status === 403) {
       showNoAccess();
       return;
     }
-    const d = await res.json();
-
-    document.getElementById('analytics-tiles').innerHTML =
-        tile(d.clicks30, t('an.clicks30'))
-      + tile(d.users, t('an.users'))
-      + tile(d.tracked, t('an.tracked'))
-      + tile(d.withTarget, t('an.withTarget'))
-      + tile(d.searches, t('an.searches'))
-      + tile(d.views, t('an.views'))
-      + tile(d.offers, t('an.offers'));
-
-    const byShop = d.clicksByPlatform.map(r => ({ label: r.platform, count: r.count }));
-    const topC = d.topClicked.map(p => ({ label: trField(p.title), count: p.clicks }));
-    const topQ = d.topQueries.map(q => ({ label: q.query, count: q.count }));
-    const topV = d.topViewed.map(p => ({ label: trField(p.title), count: p.views }));
-    const reg  = d.byRegion.map(r => ({ label: trField(r.region), count: r.count }));
-
-    const wanted = d.mostWanted.length
-      ? d.mostWanted.map(p => `
-          <div class="list-row">
-            <img src="${esc(p.image)}" alt="" loading="lazy">
-            <div class="list-row__main">
-              <div class="list-row__name list-row__name--wrap">${esc(trField(p.title))}</div>
-              <div class="list-row__meta">${esc(p.brand)}</div>
-              <div class="list-row__prices">
-                <span class="list-row__meta">${p.current == null ? t('an.outOfStock') : `${t('an.now')}: ${fmt(p.current)} ${t('an.currency')}`}</span>
-                <span class="list-row__value">${t('an.waiting')}: ${fmt(p.avgTarget)} ${t('an.currency')}</span>
-              </div>
-            </div>
-          </div>`).join('')
-      : `<p class="list-row__meta">${t('an.empty')}</p>`;
-
-    // Заполненные панели первыми: пустые не оставляют дыру в начале вкладки
-    const panels = [
-      [byShop.length, barPanel(t('an.clicksByShop'), byShop, Math.max(1, ...byShop.map(x => x.count)))],
-      [topC.length, barPanel(t('an.topClicked'), topC, Math.max(1, ...topC.map(x => x.count)))],
-      [topQ.length, barPanel(t('an.topQueries'), topQ, Math.max(1, ...topQ.map(x => x.count)))],
-      [topV.length, barPanel(t('an.topViewed'), topV, Math.max(1, ...topV.map(x => x.count)))],
-      [reg.length, barPanel(t('an.byRegion'), reg, Math.max(1, ...reg.map(x => x.count)))],
-      [d.mostWanted.length, `<div class="panel${d.mostWanted.length ? '' : ' panel--empty'}"><h2 class="panel__title">${t('an.wantedTitle')}</h2>${wanted}</div>`],
-    ];
-    document.getElementById('analytics-panels').innerHTML =
-      panels.filter(([n]) => n).concat(panels.filter(([n]) => !n)).map(([, html]) => html).join('');
+    const data = await res.json();
+    if (!res.ok) throw new Error(errorText(data, res.status));
+    if (ask === analyticsAsk) renderAnalytics(body, data);
   } catch (err) {
-    console.error('Analytics yuklashda xatolik:', err);
+    console.error('Analytics load failed:', err);
+    toast(err.message);
+  } finally {
+    if (ask === analyticsAsk) body.removeAttribute('aria-busy');
   }
 }
 
-const tile = (value, label) =>
-  `<div class="tile-stat"><div class="tile-stat__value">${fmt(value)}</div><div class="tile-stat__label">${esc(label)}</div></div>`;
+// Узбекских месяцев в Chrome нет: вместо «2-iyl» он пишет «M07 2»
+const UZ_MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+const UZ_SHORT = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'];
 
-function barPanel(title, rows, max) {
-  const body = rows.length ? rows.map(r => `
-    <div class="bar-row">
-      <span class="bar-row__label">${esc(r.label)}</span>
-      <span class="bar-row__count">${fmt(r.count)}</span>
-      <span class="bar"><span style="width:${Math.round((r.count / max) * 100)}%"></span></span>
-    </div>`).join('') : `<p class="list-row__meta">${t('an.empty')}</p>`;
-  return `<div class="panel${rows.length ? '' : ' panel--empty'}"><h2 class="panel__title">${esc(title)}</h2>${body}</div>`;
+function chartDate(iso, long = false) {
+  const date = new Date(iso);
+  if (ADMIN_LANG === 'uz') {
+    const day = `${date.getUTCDate()}-${(long ? UZ_MONTHS : UZ_SHORT)[date.getUTCMonth()]}`;
+    return long ? `${t('an.weekdaysFull')[(date.getUTCDay() + 6) % 7]}, ${day}` : day;
+  }
+  const options = long ? { weekday: 'long', day: 'numeric', month: 'long' } : { day: 'numeric', month: 'short' };
+  return new Intl.DateTimeFormat(ADMIN_LANG, { ...options, timeZone: 'UTC' }).format(date);
+}
+
+/* Дни складываются в точки графика: 30 дней — по дню, 90 — по три, год — по неделям */
+function buckets(daily, size) {
+  const list = [];
+  for (let i = 0; i < daily.length; i += size) {
+    const part = daily.slice(i, i + size);
+    const last = part.at(-1).date;
+    const values = {};
+    for (const key of ['views', 'searches', 'tracked', 'clicks']) values[key] = part.reduce((sum, d) => sum + d[key], 0);
+    list.push({
+      label: chartDate(last),
+      title: size === 1 ? chartDate(last, true) : `${chartDate(part[0].date)} – ${chartDate(last)}`,
+      values,
+    });
+  }
+  return list;
+}
+
+const panel = (id, title, sub, html, span, list = false) => `
+  <section class="panel${list ? ' panel--list' : ''}" style="--span:${span}" aria-labelledby="an-${id}">
+    <header class="panel__head"><h3 class="panel__title" id="an-${id}">${esc(title)}</h3>${sub ? `<p class="panel__sub">${esc(sub)}</p>` : ''}</header>
+    ${html}
+  </section>`;
+
+function kpiCard(key, d, points) {
+  const now = d.totals[key];
+  const before = d.previous[key];
+  const change = before ? Math.round(((now - before) / before) * 100) : null;
+  return `
+    <div class="kpi">
+      <div class="kpi__label">${esc(t(`an.${key}`))}</div>
+      <div class="kpi__line"><span class="kpi__value">${fmt(now)}</span>${change === null ? ''
+        : `<span class="kpi__change${change < 0 ? ' is-down' : ''}">${change > 0 ? '+' : change < 0 ? '−' : ''}${fmt(Math.abs(change))}%</span>`}</div>
+      <div class="kpi__note">${change === null ? esc(t(`an.p${d.days}`)) : esc(t(`an.vs${d.days}`))}</div>
+      ${Charts.spark(points.map(p => p.values[key]))}
+    </div>`;
+}
+
+function wantedCard(p) {
+  const round = n => Math.round(n / 1000) * 1000;
+  const part = p.current ? Math.min(100, (p.avgTarget / p.current) * 100) : 0;
+  const off = p.current ? Math.round((1 - p.avgTarget / p.current) * 100) : 0;
+  return `
+    <li class="wanted">
+      <img src="${esc(p.image)}" alt="" loading="lazy" width="48" height="48">
+      <div class="wanted__main">
+        <div class="wanted__name">${esc(trField(p.title))}</div>
+        <div class="wanted__prices">
+          <b>${esc(t('an.waiting'))} ${fmt(round(p.avgTarget))} ${esc(t('an.currency'))}</b>
+          <span>${p.current == null ? esc(t('an.outOfStock')) : `${esc(t('an.now'))} ${fmt(p.current)}`}</span>
+        </div>
+        ${p.current ? `<div class="wanted__bar"><span class="ch-bar__track"><span style="width:${part.toFixed(1)}%"></span></span><b>${off > 0 ? `−${off}%` : '0%'}</b></div>` : ''}
+      </div>
+    </li>`;
+}
+
+// Рейтинги в ряд по шесть долей: в последнем ряду не остаётся дыры
+const SPANS = { 1: [6], 2: [3, 3], 3: [2, 2, 2], 4: [3, 3, 3, 3], 5: [2, 2, 2, 3, 3], 6: [2, 2, 2, 2, 2, 2] };
+
+function renderAnalytics(body, d) {
+  Charts.hideTip();
+  const points = buckets(d.daily, BUCKETS[d.days]);
+  const pct = (part, whole) => Math.round((part / whole) * 100);
+  const ofText = (part, whole) => `${fmt(part)} ${t('an.of')} ${fmt(whole)}`;
+  const { totals, funnel } = d;
+  const series = [
+    { key: 'views', label: t('an.views'), color: 'var(--ch-1)' },
+    { key: 'searches', label: t('an.searches'), color: 'var(--ch-2)' },
+  ];
+
+  // Цвет закреплён за показателем: если одного нет, остальные не перекрашиваются
+  const rings = [
+    totals.searches && { label: t('an.qFound'), note: ofText(d.searchesFound, totals.searches), percent: pct(d.searchesFound, totals.searches), color: 'var(--ch-1)' },
+    d.tracked && { label: t('an.qPriced'), note: ofText(d.withTarget, d.tracked), percent: pct(d.withTarget, d.tracked), color: 'var(--ch-2)' },
+    totals.views && { label: t('an.qMembers'), note: ofText(d.memberViews, totals.views), percent: pct(d.memberViews, totals.views), color: 'var(--ch-3)' },
+  ].filter(Boolean);
+
+  // Длинные рейтинги рядом с длинными: соседи по ряду одной высоты
+  const lists = [
+    { id: 'queries', title: t('an.topQueries'), rows: d.topQueries.map(q => ({ label: q.query, count: q.count })), total: totals.searches },
+    { id: 'viewed', title: t('an.topViewed'), rows: d.topViewed.map(p => ({ label: trField(p.title), count: p.views })), total: totals.views },
+    { id: 'clicked', title: t('an.topClicked'), rows: d.topClicked.map(p => ({ label: trField(p.title), count: p.clicks })), total: totals.clicks },
+    { id: 'shops', title: t('an.clicksByShop'), rows: d.clicksByPlatform.map(s => ({ label: s.platform, count: s.count, icon: shopMark(s.id, s.platform, '', 'marketplace-card__avatar--xs') })), total: totals.clicks },
+    { id: 'regions', title: t('an.byRegion'), sub: t('an.byRegionSub'), value: t('an.regionPeople'), rows: d.byRegion.map(x => ({ label: trField(x.region), count: x.count })), total: d.users },
+    { id: 'missing', title: t('an.notFound'), rows: d.notFound.map(q => ({ label: q.query, count: q.count })), total: totals.searches },
+  ].filter(list => list.rows.length).sort((a, b) => b.rows.length - a.rows.length);
+  const spans = SPANS[lists.length] || [];
+
+  const days = t('an.weekdays');
+  const fullDays = t('an.weekdaysFull');
+  const visits = totals.views + totals.searches;
+  const peak = d.hours.flat().indexOf(Math.max(...d.hours.flat()));
+  const peakText = `${t('an.heatPeak')}: ${fullDays[Math.floor(peak / 24)].toLowerCase()}, ${peak % 24}:00–${(peak % 24) + 1}:00`;
+  const legend = `<div class="ch-legend">${series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.label)}</span>`).join('')}</div>`;
+
+  body.innerHTML = `
+    <div class="kpis">${['views', 'searches', 'tracked', 'clicks'].map(key => kpiCard(key, d, points)).join('')}</div>
+    <div class="panels">
+      ${panel('activity', t('an.activity'), '', visits ? `${legend}<div id="ch-activity"></div>
+        <details class="ch-table"><summary>${esc(t('an.asTable'))}</summary><div class="ch-table__wrap"><table class="logs-table">
+          <thead><tr><th scope="col">${esc(t('an.date'))}</th>${series.map(s => `<th scope="col" class="num">${esc(s.label)}</th>`).join('')}</tr></thead>
+          <tbody>${points.slice().reverse().map(p => `<tr><th scope="row">${esc(p.title)}</th>${series.map(s => `<td class="num">${fmt(p.values[s.key])}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table></div></details>` : `<p class="panel__sub">${esc(t('an.noData'))}</p>`, 6)}
+      ${funnel.viewed ? panel('funnel', t('an.funnel'), t('an.funnelSub'), '<div id="ch-funnel" class="ch-funnel-box"></div>', rings.length ? 4 : 6) : ''}
+      ${rings.length ? panel('quality', t('an.quality'), '', `<div id="ch-rings" class="ch-rings${funnel.viewed ? '' : ' ch-rings--wide'}"></div>`, funnel.viewed ? 2 : 6) : ''}
+      ${lists.map((list, i) => panel(list.id, list.title, list.sub, `<ol class="ch-bars${list.rows.length > 3 ? ' ch-bars--fill' : ''}" id="ch-${list.id}"></ol>`, spans[i], true)).join('')}
+      ${d.mostWanted.length ? panel('wanted', t('an.wantedTitle'), t('an.wantedSub'), `<ul class="wanted-list">${d.mostWanted.map(wantedCard).join('')}</ul>`, 6) : ''}
+      ${visits ? panel('heat', t('an.heat'), `${peakText} · ${t('an.heatSub')}`, '<div id="ch-heat" class="ch-heat"></div>', 6) : ''}
+    </div>`;
+
+  const at = id => document.getElementById(`ch-${id}`);
+  if (visits) {
+    Charts.area(at('activity'), { points, series, summary: series.map(s => `${s.label}: ${fmt(totals[s.key])}`).join(', ') });
+    Charts.heat(at('heat'), { grid: d.hours, days, fullDays, valueLabel: t('an.actions'), less: t('an.less'), more: t('an.more'), summary: peakText });
+  }
+  if (funnel.viewed) {
+    const stages = [['an.fViewed', funnel.viewed], ['an.fTracking', funnel.tracking], ['an.fPriced', funnel.priced], ['an.fWent', funnel.went]]
+      .map(([key, value]) => ({ label: t(key), value }));
+    Charts.funnel(at('funnel'), {
+      stages,
+      summary: stages.map(s => `${s.label}: ${s.value}`).join(', '),
+      share: { people: t('an.people'), ofFirst: t('an.ofFirst'), ofPrevious: t('an.ofPrevious') },
+    });
+  }
+  if (rings.length) Charts.rings(at('rings'), rings, rings.map(r => `${r.label}: ${r.percent}%`).join(', '));
+  for (const list of lists) {
+    Charts.bars(at(list.id), list.rows, { valueLabel: list.value || t('an.times'), shareLabel: t('an.share'), total: list.total });
+  }
 }
 
 /* Errors: сбои скриптов у покупателей */
@@ -945,19 +1175,19 @@ function renderErrors(errors) {
   }
   tbody.innerHTML = errors.map(e => `
     <tr>
-      <td class="cell-muted cell-nowrap">
+      <td class="cell-muted cell-nowrap" data-label="${esc(t('err.last'))}">
         ${esc(timeAgo(e.last_seen))}<br><span title="${esc(e.first_seen)}">${esc(t('err.first'))}: ${esc(timeAgo(e.first_seen))}</span>
       </td>
-      <td class="err">
+      <td class="err" data-label="${esc(t('err.message'))}">
         <details>
           <summary class="err__message">${esc(e.message)}</summary>
           <div class="err__source">${esc(e.source)}</div>
           <pre class="err__stack">${esc(e.stack)}</pre>
         </details>
       </td>
-      <td class="cell-wrap">${esc(e.page)}</td>
-      <td class="cell-nowrap">${esc(String(e.browser || '').replace(' · ', ', '))}</td>
-      <td class="num"><strong>${fmt(e.count)}</strong></td>
+      <td class="cell-wrap" data-label="${esc(t('err.page'))}">${esc(e.page)}</td>
+      <td class="cell-nowrap" data-label="${esc(t('err.browser'))}">${esc(String(e.browser || '').replace(' · ', ', '))}</td>
+      <td class="num" data-label="${esc(t('err.count'))}"><strong>${fmt(e.count)}</strong></td>
       <td><button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" data-resolve-error="${Number(e.id)}">${esc(t('err.resolve'))}</button></td>
     </tr>
   `).join('');

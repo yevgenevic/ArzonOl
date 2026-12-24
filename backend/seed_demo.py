@@ -7,7 +7,7 @@
 """
 
 import random
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import auth
 from db import connect, init_db
@@ -39,6 +39,8 @@ QUERIES = [
     ("посудомоечная машина", 2), ("обои", 2), ("смеситель", 2), ("кирпич", 2),
     ("робот пылесос", 2), ("утеплитель", 1), ("кофемашина", 1),
     ("refrigerator", 1), ("sofa", 1), ("стол обеденный", 1), ("кресло", 1),
+    # Этого в каталоге нет: в админке видно, какие товары просят добавить
+    ("люстра", 6), ("бойлер", 5), ("ковёр", 4), ("газовая плита", 3), ("велотренажёр", 2),
 ]
 
 # Товары, которые чаще всего ставят на отслеживание
@@ -50,6 +52,30 @@ def rand_past(days_max: int) -> str:
                                    hours=random.randint(0, 23),
                                    minutes=random.randint(0, 59))
     return d.strftime("%Y-%m-%d %H:%M:%S")
+
+
+# Когда люди заходят: днём ровно, вечером больше всего, ночью почти никого
+HOURS = [1, 1, 0, 0, 0, 0, 1, 2, 4, 6, 8, 9, 9, 8, 7, 7, 8, 9, 11, 14, 16, 15, 10, 4]
+
+
+def rand_visit(ago: int = 0) -> str:
+    """Время посещения в UTC за 30 дней, кончая `ago` дней назад: с каждым днём чуть чаще, в выходные больше."""
+    now = datetime.now(timezone.utc)
+    while True:
+        day = random.choices(range(ago, ago + 30), [100 - d for d in range(ago, ago + 30)])[0]
+        local = (now + timedelta(hours=5) - timedelta(days=day)).replace(
+            hour=random.choices(range(24), HOURS)[0], minute=random.randint(0, 59), second=random.randint(0, 59))
+        if local.weekday() < 5 and random.random() < 0.25:
+            continue
+        moment = local - timedelta(hours=5)
+        if moment <= now:
+            return moment.strftime("%Y-%m-%d %H:%M:%S")
+
+
+def found_products(conn, query: str) -> int:
+    """Сколько товаров каталога подходит запросу: по началу первого слова."""
+    stem = query.split()[0][:6].lower()
+    return sum(stem in " ".join(row).lower() for row in conn.execute("SELECT title_ru, title_uz, title_en FROM products"))
 
 
 def best_price(conn, product_id: int) -> int | None:
@@ -90,8 +116,8 @@ def seed_demo() -> None:
         products = [r["id"] for r in conn.execute("SELECT id FROM products")]
 
         # Отслеживания: показательный аккаунт получает больше всех
-        for uid in ids:
-            n = 6 if uid == ids[0] else random.randint(1, 4)
+        for uid in ids[:9]:  # не все доходят до отслеживания
+            n = 6 if uid == ids[0] else random.randint(2, 5)
             for pid in random.sample(POPULAR + random.sample(products, 6), n):
                 bp = best_price(conn, pid)
                 if bp is None:
@@ -99,7 +125,7 @@ def seed_demo() -> None:
                 # Цель ниже текущей на 5–20%: человек ждёт скидку.
                 # У части записей цели нет — просто следят.
                 target = int(bp * random.uniform(0.80, 0.95) / 1000) * 1000 \
-                    if random.random() < 0.75 else None
+                    if uid not in ids[7:9] and random.random() < 0.8 else None
                 conn.execute(
                     """INSERT OR IGNORE INTO tracked_products
                        (user_id, product_id, target_price, contact, created_at)
@@ -116,25 +142,54 @@ def seed_demo() -> None:
 
         # Часть запросов от гостей (user_id = NULL) — так и в жизни
         for query, times in QUERIES:
+            found = found_products(conn, query)
             for _ in range(times):
                 uid = random.choice(ids) if random.random() < 0.45 else None
                 lang = "uz" if any(c in query for c in "qxo'") and " " not in query else "ru"
                 conn.execute(
                     "INSERT INTO search_queries (user_id, query, results, lang, created_at) VALUES (?,?,?,?,?)",
-                    (uid, query, random.randint(0, 12), lang, rand_past(30)),
+                    (uid, query, found, lang, rand_visit()),
                 )
 
-        for _ in range(240):
+        for _ in range(420):
             uid = random.choice(ids) if random.random() < 0.4 else None
             pid = random.choice(POPULAR if random.random() < 0.6 else products)
             conn.execute(
                 "INSERT INTO product_views (user_id, product_id, created_at) VALUES (?,?,?)",
-                (uid, pid, rand_past(30)),
+                (uid, pid, rand_visit()),
+            )
+
+        # Прошлый месяц, потише: есть с чем сравнить нынешний
+        for _ in range(270):
+            conn.execute(
+                "INSERT INTO product_views (user_id, product_id, created_at) VALUES (NULL,?,?)",
+                (random.choice(POPULAR if random.random() < 0.6 else products), rand_visit(ago=30)),
+            )
+        for query, times in QUERIES:
+            for _ in range(round(times * 0.65)):
+                conn.execute(
+                    "INSERT INTO search_queries (user_id, query, results, lang, created_at) VALUES (NULL,?,?,?,?)",
+                    (query, found_products(conn, query), random.choice(["uz", "ru"]), rand_visit(ago=30)),
+                )
+
+        # Переходы в магазины: чаще туда, где дешевле
+        for n in range(105):
+            ago = 0 if n < 64 else 30
+            uid = random.choice(ids[:5]) if not ago and random.random() < 0.4 else None
+            pid = random.choice(POPULAR)
+            offers = conn.execute(
+                "SELECT platform_id, price FROM offers WHERE product_id = ? AND in_stock = 1 ORDER BY price", (pid,)).fetchall()
+            if not offers:
+                continue
+            offer = offers[0] if random.random() < 0.6 else random.choice(offers)
+            conn.execute(
+                "INSERT INTO outbound_clicks (product_id, platform_id, user_id, price, source, created_at) VALUES (?,?,?,?,?,?)",
+                (pid, offer["platform_id"], uid, offer["price"], random.choice(["sheet", "page", "buy", "compare"]), rand_visit(ago=ago)),
             )
 
     counts = {t: conn.execute(f"SELECT COUNT(*) c FROM {t}").fetchone()["c"]
               for t in ("users", "tracked_products", "compare_items",
-                        "search_queries", "product_views")}
+                        "search_queries", "product_views", "outbound_clicks")}
     with_target = conn.execute(
         "SELECT COUNT(*) c FROM tracked_products WHERE target_price IS NOT NULL").fetchone()["c"]
     conn.close()

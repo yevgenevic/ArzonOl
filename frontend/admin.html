@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/assets/css/styles.css?v=25">
 <!-- Общие стили старой витрины. Новые цвета, шрифт и скругления задаёт admin.css -->
 <link rel="stylesheet" href="/assets/css/theme-tsennik.css?v=25">
-<link rel="stylesheet" href="/assets/css/admin.css?v=12">
+<link rel="stylesheet" href="/assets/css/admin.css?v=13">
 </head>
 <body>
 
@@ -39,13 +39,13 @@
 
   <!-- Navigation Tabs -->
   <nav class="admin-tabs" role="tablist">
-    <button class="admin-tab is-active" type="button" data-tab="integrations">
-      <span data-i18n="tab.integrations">Marketpleyslar integratsiyasi & API</span>
+    <button class="admin-tab is-active" type="button" role="tab" aria-selected="true" data-tab="integrations">
+      <span data-i18n="tab.integrations">Do‘konlar</span>
     </button>
-    <button class="admin-tab" type="button" data-tab="analytics">
-      <span data-i18n="tab.analytics">Talab va Tahlillar</span>
+    <button class="admin-tab" type="button" role="tab" aria-selected="false" data-tab="analytics">
+      <span data-i18n="tab.analytics">Talab va tahlil</span>
     </button>
-    <button class="admin-tab" type="button" data-tab="errors">
+    <button class="admin-tab" type="button" role="tab" aria-selected="false" data-tab="errors">
       <span data-i18n="tab.errors">Xatolar</span>
     </button>
   </nav>
@@ -56,31 +56,31 @@
     <div class="tiles" id="integration-tiles">
       <div class="tile-stat">
         <div class="tile-stat__value" id="kpi-total-platforms">0</div>
-        <div class="tile-stat__label" data-i18n="kpi.platforms">Marketpleyslar</div>
+        <div class="tile-stat__label" data-i18n="kpi.platforms">Ro‘yxatdagi do‘konlar</div>
       </div>
       <div class="tile-stat">
         <div class="tile-stat__value" id="kpi-active-platforms">0</div>
-        <div class="tile-stat__label" data-i18n="kpi.active">Faol kanallar</div>
+        <div class="tile-stat__label" data-i18n="kpi.active">Ulangan do‘konlar</div>
       </div>
       <div class="tile-stat">
         <div class="tile-stat__value" id="kpi-total-offers">0</div>
-        <div class="tile-stat__label" data-i18n="kpi.offers">Narx va takliflar</div>
+        <div class="tile-stat__label" data-i18n="kpi.offers">Katalogdagi narxlar</div>
       </div>
       <div class="tile-stat">
         <div class="tile-stat__value tile-stat__value--text" id="kpi-last-sync">…</div>
-        <div class="tile-stat__label" data-i18n="kpi.lastSync">Oxirgi Sync</div>
+        <div class="tile-stat__label" data-i18n="kpi.lastSync">Narxlar oxirgi yangilangan</div>
       </div>
     </div>
 
     <!-- Toolbar -->
     <div class="section-toolbar">
-      <h2 class="section-title" data-i18n="section.sources">Ulangan narx manbalari</h2>
+      <h2 class="section-title" data-i18n="section.sources">Narx manbalari</h2>
       <div class="section-actions">
         <button class="btn-admin btn-admin--secondary" type="button" id="btn-sync-all">
-          <span class="spinner" id="sync-all-icon" aria-hidden="true"></span><span data-i18n="btn.syncAll">Barchasini sinxronlash</span>
+          <span class="spinner" id="sync-all-icon" aria-hidden="true"></span><span data-i18n="btn.syncAll">Barchasini demo ishga tushirish</span>
         </button>
         <button class="btn-admin btn-admin--primary" type="button" id="btn-add-platform">
-          <span data-i18n="btn.addPlatform">Marketpleys qo‘shish</span>
+          <span data-i18n="btn.addPlatform">Do‘kon qo‘shish</span>
         </button>
       </div>
     </div>
@@ -91,17 +91,17 @@
     <!-- Sync Logs -->
     <div class="logs-panel">
       <div class="section-toolbar">
-        <h2 class="section-title section-title--sm" data-i18n="section.logs">Sinxronizatsiya jurnali (Live Logs)</h2>
+        <h2 class="section-title section-title--sm" data-i18n="section.logs">Yangilanishlar jurnali</h2>
         <button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" id="btn-refresh-logs">
           <span data-i18n="btn.refreshLogs">Yangilash</span>
         </button>
       </div>
       <div class="table-wrap">
-        <table class="logs-table">
+        <table class="logs-table logs-table--cards">
           <thead>
             <tr>
               <th data-i18n="th.time">Vaqt</th>
-              <th data-i18n="th.platform">Marketpleys</th>
+              <th data-i18n="th.platform">Do‘kon</th>
               <th data-i18n="th.status">Holat</th>
               <th data-i18n="th.updated">Yangilandi</th>
               <th data-i18n="th.message">Xabar</th>
@@ -117,10 +117,17 @@
 
   <!-- TAB 2: ANALYTICS -->
   <main id="tab-analytics-content" hidden>
-    <div class="tiles" id="analytics-tiles"></div>
-    <div class="panels" id="analytics-panels"></div>
+    <div class="section-toolbar">
+      <h2 class="section-title" data-i18n="an.title">Talab</h2>
+      <div class="periods" role="group" data-i18n-label="an.period">
+        <button type="button" data-days="30" aria-pressed="true" data-i18n="an.p30">30 kun</button>
+        <button type="button" data-days="90" aria-pressed="false" data-i18n="an.p90">90 kun</button>
+        <button type="button" data-days="364" aria-pressed="false" data-i18n="an.p364">Yil</button>
+      </div>
+    </div>
+    <div id="analytics-body"></div>
     <p class="admin-note" data-i18n="an.notice">
-      Qidiruv so‘rovlari va ko‘rishlar barcha foydalanuvchilar (mehmonlar ham) uchun yoziladi: talab tahlili akkaunt talab qilmaydi.
+      Ko‘rish va qidiruvlar hamma uchun, mehmonlar uchun ham hisoblanadi.
     </p>
   </main>
 
@@ -139,7 +146,7 @@
         </div>
       </div>
       <div class="table-wrap">
-        <table class="logs-table">
+        <table class="logs-table logs-table--cards">
           <thead>
             <tr>
               <th data-i18n="err.last">Oxirgi marta</th>
@@ -166,7 +173,7 @@
     <div class="admin-modal__head">
       <div class="admin-modal__brand">
         <div id="modal-brand-avatar"></div>
-        <h3 class="admin-modal__title" id="modal-platform-name" data-i18n="modal.settingsTitle">Marketpleysni sozlash</h3>
+        <h3 class="admin-modal__title" id="modal-platform-name" data-i18n="modal.settingsTitle">Do‘kon sozlamalari</h3>
       </div>
       <button class="admin-modal__close" type="button" data-close-modal aria-label="Close">×</button>
     </div>
@@ -175,33 +182,33 @@
       <input type="hidden" id="form-platform-id">
 
       <div class="form-group">
-        <label class="form-label" data-i18n="modal.integrationType">Integratsiya turi</label>
+        <label class="form-label" data-i18n="modal.integrationType">Narxlar qayerdan olinadi</label>
         <div class="type-radios">
           <label class="type-radio" id="type-radio-api">
             <input type="radio" name="integration_type" value="api">
-            <span>REST API</span>
+            <span data-i18n="type.api">Do‘kon API</span>
           </label>
           <label class="type-radio" id="type-radio-feed">
             <input type="radio" name="integration_type" value="feed">
-            <span>XML/YML Feed</span>
+            <span data-i18n="type.feed">Narxlar fayli</span>
           </label>
           <label class="type-radio" id="type-radio-scraper">
             <input type="radio" name="integration_type" value="scraper">
-            <span>Web Scraper</span>
+            <span data-i18n="type.scraper">Saytdan yig‘ish</span>
           </label>
         </div>
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="form-api-key" data-i18n="modal.apiKey">API Kaliti / Bearer Token</label>
-        <input class="form-input" id="form-api-key" type="text" placeholder="sec_live_..." autocomplete="off" maxlength="2048">
-        <div class="form-hint" data-i18n="modal.apiKeyHint">Marketpleys APIsi uchun maxfiy avtorizatsiya kaliti</div>
+        <label class="form-label" for="form-api-key" data-i18n="modal.apiKey">Kirish kaliti (API)</label>
+        <input class="form-input" id="form-api-key" type="text" autocomplete="off" maxlength="2048">
+        <div class="form-hint" data-i18n="modal.apiKeyHint">Do‘kon beradigan maxfiy kalit</div>
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="form-feed-url" data-i18n="modal.feedUrl">Endpoint URL / Feed URL</label>
+        <label class="form-label" for="form-feed-url" data-i18n="modal.feedUrl">Narxlar havolasi</label>
         <input class="form-input" id="form-feed-url" type="url" placeholder="https://marketplace.uz/feed.xml" required maxlength="2048">
-        <div class="form-hint" data-i18n="modal.feedUrlHint">XML/YML/JSON tovarlar katalogi yoki API endpoint havolasi</div>
+        <div class="form-hint" data-i18n="modal.feedUrlHint">Tovarlar yozilgan XML, YML yoki JSON fayl yoki API manzili</div>
       </div>
 
       <div class="form-group">
@@ -211,7 +218,7 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="form-interval" data-i18n="modal.interval">Avtomatik yangilanish oralig‘i</label>
+        <label class="form-label" for="form-interval" data-i18n="modal.interval">Qanchalik tez-tez yangilansin (hozircha faqat sozlama)</label>
         <select class="form-select" id="form-interval">
           <option value="15">15 daqiqa</option>
           <option value="30">30 daqiqa</option>
@@ -222,10 +229,10 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="form-status" data-i18n="modal.status">Kanal holati</label>
+        <label class="form-label" for="form-status" data-i18n="modal.status">Holati</label>
         <select class="form-select" id="form-status">
-          <option value="active" data-i18n="modal.activeOpt">Faol (Avto-sinxronizatsiyaga ulangan)</option>
-          <option value="paused" data-i18n="modal.pausedOpt">To‘xtatilgan (Pauza)</option>
+          <option value="active" data-i18n="modal.activeOpt">Yoqilgan</option>
+          <option value="paused" data-i18n="modal.pausedOpt">To‘xtatilgan</option>
         </select>
       </div>
 
@@ -247,24 +254,24 @@
 <div class="admin-modal-overlay" id="add-platform-modal" hidden>
   <div class="admin-modal">
     <div class="admin-modal__head">
-      <h3 class="admin-modal__title" data-i18n="modal.addTitle">Yangi marketpleys / do‘kon qo‘shish</h3>
+      <h3 class="admin-modal__title" data-i18n="modal.addTitle">Yangi do‘kon</h3>
       <button class="admin-modal__close" type="button" data-close-modal aria-label="Close">×</button>
     </div>
 
     <form id="add-platform-form">
       <div class="form-group">
-        <label class="form-label" for="new-platform-name" data-i18n="modal.nameLabel">Do‘kon / Maydon nomi</label>
-        <input class="form-input" id="new-platform-name" type="text" placeholder="Masalan: Sello Market" required minlength="2" maxlength="50">
+        <label class="form-label" for="new-platform-name" data-i18n="modal.nameLabel">Do‘kon nomi</label>
+        <input class="form-input" id="new-platform-name" type="text" placeholder="Masalan: Sello Market" data-i18n-placeholder="modal.namePlaceholder" required minlength="2" maxlength="50">
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="new-platform-id" data-i18n="modal.idLabel">Noyob ID (lotincha)</label>
+        <label class="form-label" for="new-platform-id" data-i18n="modal.idLabel">Lotincha qisqa nom</label>
         <input class="form-input" id="new-platform-id" type="text" placeholder="sello" required minlength="2" maxlength="30" pattern="[a-z0-9][a-z0-9_-]*">
         <div class="form-hint" data-i18n="modal.idHint">Kichik lotin harflari va raqamlar, probellarsiz</div>
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="new-platform-color" data-i18n="modal.colorLabel">Brend rangi (HEX)</label>
+        <label class="form-label" for="new-platform-color" data-i18n="modal.colorLabel">Brend rangi</label>
         <div class="color-field">
           <input class="form-input" id="new-platform-color" type="text" value="#1550e6" required pattern="#[0-9a-fA-F]{6}" maxlength="7">
           <input class="color-field__picker" type="color" id="new-platform-color-picker" value="#1550e6" aria-label="HEX">
@@ -272,27 +279,27 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="new-platform-site" data-i18n="modal.siteLabel">Do‘kon veb-sayti</label>
+        <label class="form-label" for="new-platform-site" data-i18n="modal.siteLabel">Do‘kon sayti</label>
         <input class="form-input" id="new-platform-site" type="url" placeholder="https://sello.uz" maxlength="2048">
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="new-platform-type" data-i18n="modal.integrationType">Integratsiya turi</label>
+        <label class="form-label" for="new-platform-type" data-i18n="modal.integrationType">Narxlar qayerdan olinadi</label>
         <select class="form-select" id="new-platform-type">
-          <option value="api">REST API</option>
-          <option value="feed">XML/YML Feed</option>
-          <option value="scraper">Web Scraper</option>
+          <option value="api" data-i18n="type.api">Do‘kon API</option>
+          <option value="feed" data-i18n="type.feed">Narxlar fayli</option>
+          <option value="scraper" data-i18n="type.scraper">Saytdan yig‘ish</option>
         </select>
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="new-platform-feed" data-i18n="modal.feedLabel">Feed URL / API Endpoint</label>
+        <label class="form-label" for="new-platform-feed" data-i18n="modal.feedLabel">Narxlar havolasi</label>
         <input class="form-input" id="new-platform-feed" type="url" placeholder="https://sello.uz/export/feed.xml" maxlength="2048">
       </div>
 
       <div class="form-actions">
         <button class="btn-admin btn-admin--primary" type="submit">
-          <span data-i18n="modal.btnAddSubmit">Maydonni ulash</span>
+          <span data-i18n="modal.btnAddSubmit">Do‘kon qo‘shish</span>
         </button>
       </div>
     </form>
@@ -302,6 +309,7 @@
 <div class="toast-notify" id="admin-toast" role="status" aria-live="polite"></div>
 
 <script src="/assets/js/api.js?v=4"></script>
-<script src="/assets/js/admin.js?v=14"></script>
+<script src="/assets/js/admin-charts.js?v=1"></script>
+<script src="/assets/js/admin.js?v=15"></script>
 </body>
 </html>

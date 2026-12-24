@@ -1,5 +1,8 @@
 """admin routes for the demo application."""
+from datetime import datetime, timedelta, timezone
+
 from fastapi import APIRouter, Depends, HTTPException
+from config import DEMO
 from db import get_db
 from dependencies import require_admin
 from schemas import CreatePlatformIn, SaveIntegrationIn, TestIntegrationIn
@@ -28,27 +31,79 @@ def stats(user=Depends(require_admin), db=Depends(get_db)):
     }
 
 
+# Дни и часы — по Ташкенту: в базе время UTC
+LOCAL = "'+5 hours'"
+PERIODS = (30, 90, 364)  # 364 — год ровно из 52 недель
+EVENTS = {"views": "product_views", "searches": "search_queries", "tracked": "tracked_products", "clicks": "outbound_clicks"}
+
+
 @router.get("/api/stats/full")
-def stats_full(user=Depends(require_admin), db=Depends(get_db)):
-    """Развёрнутая сводка для страницы /stats."""
-    def scalar(sql: str) -> int:
-        return db.execute(sql).fetchone()[0]
+def stats_full(days: int = 30, user=Depends(require_admin), db=Depends(get_db)):
+    """Вкладка «Спрос»: события за период, прошлый такой же период и сводки."""
+    if days not in PERIODS:
+        raise HTTPException(422, "Период: 30, 90 или 364 дня")
+    today = datetime.now(timezone(timedelta(hours=5))).date()
+    start = today - timedelta(days=days - 1)
+    since = start.isoformat()
+    before = (start - timedelta(days=days)).isoformat()
+
+    def scalar(sql: str, *args) -> int:
+        return db.execute(sql, args).fetchone()[0]
+
+    def in_period(column: str = "created_at") -> str:
+        return f"date({column}, {LOCAL}) >= '{since}'"
+
+    # Каждый день периода, в том числе пустые: иначе линия соединит дни через провал
+    daily = {(start + timedelta(days=n)).isoformat(): dict.fromkeys(EVENTS, 0) for n in range(days)}
+    previous = {}
+    for name, table in EVENTS.items():
+        for row in db.execute(f"SELECT date(created_at, {LOCAL}) d, COUNT(*) n FROM {table} WHERE {in_period()} GROUP BY d"):
+            if row["d"] in daily:
+                daily[row["d"]][name] = row["n"]
+        previous[name] = scalar(
+            f"SELECT COUNT(*) FROM {table} WHERE date(created_at, {LOCAL}) >= ? AND date(created_at, {LOCAL}) < ?", before, since)
+    totals = {name: sum(day[name] for day in daily.values()) for name in EVENTS}
+
+    # Когда заходят: 7 дней недели с понедельника × 24 часа
+    hours = [[0] * 24 for _ in range(7)]
+    for table in ("product_views", "search_queries"):
+        for row in db.execute(
+                f"""SELECT CAST(strftime('%w', created_at, {LOCAL}) AS INTEGER) w,
+                           CAST(strftime('%H', created_at, {LOCAL}) AS INTEGER) h, COUNT(*) n
+                      FROM {table} WHERE {in_period()} GROUP BY w, h"""):
+            hours[(row["w"] + 6) % 7][row["h"]] += row["n"]
+
+    # Путь покупателя. Считаем людей, а не нажатия, и только вошедших: гостя не узнать.
+    # Каждый шаг — часть предыдущего
+    def people(table: str, extra: str = "") -> set:
+        return {r[0] for r in db.execute(f"SELECT DISTINCT user_id FROM {table} WHERE user_id IS NOT NULL AND {in_period()} {extra}")}
+
+    viewed = people("product_views")
+    tracking = viewed & {r[0] for r in db.execute("SELECT DISTINCT user_id FROM tracked_products")}
+    priced = tracking & {r[0] for r in db.execute("SELECT DISTINCT user_id FROM tracked_products WHERE target_price IS NOT NULL")}
+    went = priced & people("outbound_clicks")
 
     top_queries = db.execute(
-        """SELECT query, COUNT(*) n FROM search_queries
+        f"""SELECT query, COUNT(*) n FROM search_queries WHERE {in_period()}
             GROUP BY lower(query) ORDER BY n DESC, query LIMIT 8"""
     ).fetchall()
 
+    # Ни разу ничего не нашли: подсказка, какие товары добавить в каталог
+    not_found = db.execute(
+        f"""SELECT query, COUNT(*) n FROM search_queries WHERE {in_period()}
+            GROUP BY lower(query) HAVING MAX(results) = 0 ORDER BY n DESC, query LIMIT 8"""
+    ).fetchall()
+
     top_viewed = db.execute(
-        """SELECT p.id, p.title_ru, p.title_uz, p.title_en, COUNT(*) n
-             FROM product_views v JOIN products p ON p.id = v.product_id
-            GROUP BY p.id ORDER BY n DESC LIMIT 8"""
+        f"""SELECT p.id, p.title_ru, p.title_uz, p.title_en, COUNT(*) n
+             FROM product_views v JOIN products p ON p.id = v.product_id WHERE {in_period("v.created_at")}
+            GROUP BY p.id ORDER BY n DESC, p.id LIMIT 8"""
     ).fetchall()
 
     by_region = db.execute(
         """SELECT u.region, r.name_ru, r.name_uz, r.name_en, COUNT(*) n
              FROM users u LEFT JOIN regions r ON r.id = u.region
-            GROUP BY u.region ORDER BY n DESC"""
+            GROUP BY u.region ORDER BY n DESC, u.region LIMIT 8"""
     ).fetchall()
 
     # Средняя цена, которую люди назвали как желаемую, против текущей минимальной.
@@ -64,31 +119,35 @@ def stats_full(user=Depends(require_admin), db=Depends(get_db)):
             GROUP BY p.id ORDER BY watchers DESC, avg_target DESC LIMIT 6"""
     ).fetchall()
 
-    # Переходы в магазины — то, за что платят партнёры. Последние 30 дней
+    # Переходы в магазины — то, за что платят партнёры
     clicks_by_platform = db.execute(
-        """SELECT p.id, p.name, COUNT(c.id) n FROM outbound_clicks c JOIN platforms p ON p.id = c.platform_id
-            WHERE c.created_at >= datetime('now', '-30 days')
-            GROUP BY p.id ORDER BY n DESC, p.name"""
+        f"""SELECT p.id, p.name, COUNT(c.id) n FROM outbound_clicks c JOIN platforms p ON p.id = c.platform_id
+            WHERE {in_period("c.created_at")}
+            GROUP BY p.id ORDER BY n DESC, p.name LIMIT 8"""
     ).fetchall()
     top_clicked = db.execute(
-        """SELECT p.title_ru, p.title_uz, p.title_en, COUNT(*) n FROM outbound_clicks c
+        f"""SELECT p.title_ru, p.title_uz, p.title_en, COUNT(*) n FROM outbound_clicks c
              JOIN products p ON p.id = c.product_id
-            WHERE c.created_at >= datetime('now', '-30 days')
-            GROUP BY p.id ORDER BY n DESC LIMIT 8"""
+            WHERE {in_period("c.created_at")}
+            GROUP BY p.id ORDER BY n DESC, p.id LIMIT 8"""
     ).fetchall()
 
     return {
+        "days": days,
+        "daily": [{"date": day, **counts} for day, counts in daily.items()],
+        "totals": totals,
+        "previous": previous,
+        "hours": hours,
+        "funnel": {"viewed": len(viewed), "tracking": len(tracking), "priced": len(priced), "went": len(went)},
+        "searchesFound": scalar(f"SELECT COUNT(*) FROM search_queries WHERE results > 0 AND {in_period()}"),
+        "memberViews": scalar(f"SELECT COUNT(*) FROM product_views WHERE user_id IS NOT NULL AND {in_period()}"),
         "users": scalar("SELECT COUNT(*) FROM users"),
-        "clicks": scalar("SELECT COUNT(*) FROM outbound_clicks"),
-        "clicks30": scalar("SELECT COUNT(*) FROM outbound_clicks WHERE created_at >= datetime('now', '-30 days')"),
-        "clicksByPlatform": [{"platform": r["name"], "count": r["n"]} for r in clicks_by_platform],
-        "topClicked": [{"title": localized(r, "title"), "clicks": r["n"]} for r in top_clicked],
-        "offers": scalar("SELECT COUNT(*) FROM offers"),
         "tracked": scalar("SELECT COUNT(*) FROM tracked_products"),
         "withTarget": scalar("SELECT COUNT(*) FROM tracked_products WHERE target_price IS NOT NULL"),
-        "searches": scalar("SELECT COUNT(*) FROM search_queries"),
-        "views": scalar("SELECT COUNT(*) FROM product_views"),
+        "clicksByPlatform": [{"id": r["id"], "platform": r["name"], "count": r["n"]} for r in clicks_by_platform],
+        "topClicked": [{"title": localized(r, "title"), "clicks": r["n"]} for r in top_clicked],
         "topQueries": [{"query": r["query"], "count": r["n"]} for r in top_queries],
+        "notFound": [{"query": r["query"], "count": r["n"]} for r in not_found],
         # Названия словарём { ru, uz, en } — язык выбирает админка
         "topViewed": [{"title": localized(r, "title"), "views": r["n"]} for r in top_viewed],
         "byRegion": [
@@ -134,6 +193,8 @@ def admin_integrations(user=Depends(require_admin), db=Depends(get_db)):
                 "sync_interval": r["sync_interval"] or 60,
                 "last_sync_at": r["last_sync_at"],
                 "status": r["status"] or "active",
+                # Подключён — когда цены хоть раз пришли из магазина. В демо таких нет
+                "connected": bool(r["last_sync_at"]) and not DEMO,
                 "offers_count": r["offers_count"],
                 "in_stock_count": r["in_stock_count"],
             }
