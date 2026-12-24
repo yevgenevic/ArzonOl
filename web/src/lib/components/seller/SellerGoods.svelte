@@ -34,7 +34,7 @@
 	const waiting = $derived(data.suggestions.filter((g) => g.status !== 'approved'));
 
 	const note = (o: SellerItem) =>
-		!o.daysLeft ? s.isHidden : o.low === null ? s.only : o.price < o.low ? s.lowestLong : o.price > o.low ? `${s.cheaper} ${groupDigits(o.low)}` : s.equal;
+		!o.daysLeft ? s.isHidden : o.low === null ? s.only : o.price < o.low ? s.lowestLong : o.price > o.low ? `${s.cheaper} ${groupDigits(o.low).replaceAll(' ', '\u00a0')}` : s.equal;
 
 	async function act(key: string, path: string, method: string, body: unknown, done: string) {
 		if (busy) return;

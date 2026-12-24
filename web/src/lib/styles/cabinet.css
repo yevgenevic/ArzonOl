@@ -102,7 +102,9 @@
 		flex-wrap: nowrap;
 	}
 
+	/* Ширина — по подписи: при равных «цели достигнуто» выходило за край страницы */
 	#cabinet .cab-stat-box {
+		flex: none;
 		align-items: flex-start;
 		min-width: 0;
 		padding: 0;
@@ -119,7 +121,19 @@
 	#cabinet .cab-stat-box__label {
 		font-size: var(--text-body-sm);
 	}
+}
 
+/* Планшет, телефон набок, узкое окно: счётчики и кнопки забирали всю ширину, и имя
+   сжималось до одной буквы в строке. Кнопки уходят на свою строку */
+@media (min-width: 769px) and (max-width: 1180px) {
+	#cabinet .cab-profile-card {
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: var(--spacing-24) var(--spacing-48);
+	}
+
+	#cabinet .cab-profile-card__actions {
+		grid-column: 1 / -1;
+	}
 }
 
 /* Вкладки — подчёркнутые, а не переключатель в рамке. Эти правила и плоские

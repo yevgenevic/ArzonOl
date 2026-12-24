@@ -573,7 +573,8 @@
 
 .seller-tabs {
 	display: flex;
-	gap: 24px;
+	/* 320px: с отступом 24px вкладка «Контакты» выходила за край */
+	gap: clamp(9px, 37.5vw - 111px, 24px);
 	margin: 20px 0 16px;
 	border-bottom: 1px solid var(--color-faint-border);
 }

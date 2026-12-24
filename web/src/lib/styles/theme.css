@@ -1195,13 +1195,6 @@
 	}
 }
 
-/* Узбекское «so'm dan» стоит после цены и на узком телефоне переносилось то целиком,
-   то наполовину: цена всегда занимает строку, подпись — под ней */
-@media (max-width: 420px) {
-	:root:lang(uz) .tag__num {
-		flex-basis: 100%;
-	}
-}
 
 @media (max-width: 768px) {
 	:root {
@@ -1228,10 +1221,13 @@
 	}
 
 	/* Из ширины вычтены поля бирки и «сум»: длинная цена остаётся в одну строку,
-	   иначе одна такая карточка растягивала весь ряд */
+	   иначе одна такая карточка растягивала весь ряд. Бирка шире подписей на 4px
+	   с каждой стороны, до края фото: на 320px цене не хватало места, и она была
+	   мельче слова «сум» */
 	:root .tag__num {
 		--num-max: 16px;
-		font-size: min(var(--num-max), calc((100cqi - 46px) / (var(--len, 7) * 0.56)));
+		--num-rest: 33px;
+		font-size: min(var(--num-max), calc((100cqi - var(--num-rest)) / (var(--len, 7) * 0.56)));
 	}
 
 	/* Пять и больше магазинов: значки плотнее, но в один ряд */
@@ -1249,7 +1245,9 @@
 
 	:root .tag__price {
 		gap: 0 4px;
-		padding: 4px 9px 5px;
+		max-width: calc(100% + 8px);
+		margin-inline: -4px;
+		padding: 4px 7px 5px;
 	}
 
 	:root .card__title {
@@ -1354,6 +1352,11 @@
 
 	:root .compare-modal__title-wrap {
 		padding-right: 16px;
+	}
+
+	/* Длинный заголовок сжимал крестик до 21px */
+	:root .compare-modal__close {
+		flex: none;
 	}
 
 	:root .compare-modal__title {
@@ -1552,6 +1555,132 @@
 
 	body:has(.product-page .sheet__buy) .ai-fab {
 		bottom: calc(var(--dock-h) + var(--dock-gap) * 2 + 128px + env(safe-area-inset-bottom, 0px));
+	}
+}
+
+/* Узбекское «so'm dan» стоит после цены и на узком телефоне переносилось то целиком,
+   то наполовину: цена всегда занимает строку, подпись — под ней */
+@media (max-width: 420px) {
+	:root:lang(uz) .tag__num {
+		--num-rest: 6px;
+		flex-basis: 100%;
+	}
+}
+
+/* Самый узкий телефон: на полке полторы карточки вместо двух с четвертью —
+   в карточке шириной 108px цена не читалась */
+@media (max-width: 340px) {
+	:root .scroller__track {
+		grid-auto-columns: calc((100% - var(--element-gap)) / 1.7);
+	}
+
+	/* «Сравнение» целиком, и когда телефон увеличивает всю страницу */
+	:root .rail__link > span:not(.rail__badge) {
+		font-size: max(8.5px, 3.1vw);
+	}
+}
+
+/* ------------------------------------------------------------------
+   Касания и невысокий экран
+   ------------------------------------------------------------------ */
+
+/* Палец: кнопки шапки и чипы выглядят как раньше, но область нажатия 44px.
+   В шапке соседи стоят вплотную, поэтому языки растут только в высоту */
+@media (pointer: coarse) {
+	:root :is(.topnav__logo, .region-select__btn, .lang__btn, .topnav__user, .filter-pill, .platform-chip, .cabinet-page__back-btn) {
+		position: relative;
+	}
+
+	:root :is(.topnav__logo, .region-select__btn, .topnav__btn, .topnav__user, .scroller__arrow, .lang__btn, .filter-pill, .platform-chip, .cabinet-page__back-btn)::after {
+		content: '';
+		position: absolute;
+		inset: min(0px, calc(50% - 22px));
+	}
+
+	:root :is(.topnav__logo, .region-select__btn, .lang__btn, .filter-pill, .platform-chip, .cabinet-page__back-btn)::after {
+		inset-inline: 0;
+	}
+}
+
+@media (max-width: 768px) {
+	/* Чипы магазинов листаются вбок, и лента срезала бы невидимую область */
+	:root :is(.filter-pill, .platform-chip, .hero .categories .pill) {
+		min-height: 40px;
+	}
+
+	:root .platform-chips {
+		padding-bottom: 0;
+	}
+
+	/* Высоту окну помощника задаёт экран: 240px под сообщения выталкивали поле
+	   вопроса за нижний край на телефонах 360×640 */
+	:root .ai-assistant__messages {
+		min-height: 0;
+	}
+}
+
+@media (min-width: 769px) {
+	:root .ai-assistant__messages {
+		min-height: clamp(0px, 100dvh - 400px, 240px);
+	}
+}
+
+/* Телефон набок или открытая клавиатура Android (она уменьшает саму страницу):
+   помощник занимает весь экран, закрывает его крестик в шапке окна */
+@media (max-height: 560px) {
+	:root .ai-assistant:not(.is-kb) {
+		top: calc(8px + env(safe-area-inset-top, 0px));
+		bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+		max-height: none;
+	}
+
+	:root .ai-fab[aria-expanded='true'] {
+		visibility: hidden;
+	}
+}
+
+@media (max-height: 340px) {
+	:root :is(.ai-assistant__prompts, .ai-assistant__bundle) {
+		display: none;
+	}
+}
+
+/* Телефон набок: шапка, кнопка покупки и меню оставляли товару 110px из 375.
+   Шапка уходит вместе со страницей, меню ниже, подписи рядом со значками */
+@media (min-width: 480px) and (max-width: 768px) and (max-height: 480px) {
+	:root {
+		--dock-h: 48px;
+		--dock-gap: 8px;
+	}
+
+	html:root {
+		scroll-padding-top: 16px;
+	}
+
+	:root .topnav {
+		position: relative;
+	}
+
+	:root .rail__link {
+		flex-direction: row;
+		gap: 5px;
+	}
+
+	:root .rail__link > svg {
+		flex: none;
+		width: 32px;
+		height: 30px;
+		padding: 5px 6px;
+	}
+
+	/* Счётчик после подписи: над низким значком он закрывал сердечко */
+	:root .rail__badge {
+		position: static;
+	}
+
+	:root .ai-fab {
+		width: 48px;
+		height: 48px;
 	}
 }
 

@@ -127,13 +127,15 @@
 	gap: 8px;
 }
 
-/* Telegram, звонок и «Поделиться»; без Telegram звонок занимает всё место */
+/* Telegram, звонок и «Поделиться»; без Telegram звонок занимает всё место. Ширина — по
+   надписи: при равных «Позвонить» упиралось в край кнопки, а с крупным шрифтом вылезало */
 .shop-page__actions.has-contacts {
 	display: flex;
+	flex-wrap: wrap;
 }
 
 .shop-page__actions.has-contacts > * {
-	flex: 1 1 0;
+	flex: 1 1 auto;
 }
 
 .shop-page__btn {
@@ -437,6 +439,15 @@
 }
 
 /* Самые узкие телефоны: на кнопках остаются слова, сведения идут столбиком */
+/* Три кнопки в один ряд и на 320px */
+@media (max-width: 400px) {
+	.shop-page__actions.has-contacts > :not(.is-share) {
+		gap: 6px;
+		padding: 0 6px;
+		font-size: 13px;
+	}
+}
+
 @media (max-width: 359px) {
 	.shop-page__actions.has-contacts > :not(.is-share) .seller-icon {
 		display: none;
