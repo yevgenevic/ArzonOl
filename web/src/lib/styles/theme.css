@@ -1,6 +1,7 @@
 /* Оформление «Бирюза»: цвета, шрифт, скругления и размеры витрины.
-   Бирюзовый — цвет куполов Самарканда: на нём стоит цена и сравнение магазинов. Песочный и
-   светлый коралловый — подложки соседних блоков, красный — только переплата и ошибки.
+   Бирюзовый — цвет куполов Самарканда: на нём стоит цена и сравнение магазинов. Песочный,
+   светлый коралловый и мятный — подложки соседних блоков, все одной силы. Красный — только
+   переплата и ошибки, поэтому звёзды рейтинга медовые.
    Слой поверх styles.css и theme-tsennik.css: их читает и старая витрина, поэтому
    они не меняются. Расположение блоков задают catalog.css и product-page.css.
    :root перед селектором нужен, чтобы правило было сильнее стилей страниц:
@@ -63,11 +64,11 @@
 	--radius-buttons: 999px;
 
 	/* Свои: подложка фото, спокойный блок, плитка значка, звёзды рейтинга */
-	--site-plate: #f1f6f5;
+	--site-plate: #ebf7f6;
 	--site-price: #e4f6f5;
 	--site-tile: #dcf4f3;
 	--site-tile-ink: #00717a;
-	--site-star: #e8622a;
+	--site-star: #cf7c00;
 	/* Заливка кнопок и рамка выбранного. В тёмной теме темнее, чем --color-shop-violet */
 	--site-fill: #00717a;
 
@@ -82,11 +83,16 @@
 	--site-field-button: #0b2a2e;
 	--site-field-button-ink: #ffffff;
 
-	--site-sand: #f8eedd;
-	--site-sand-line: #dccfb8;
+	--site-mint: #d3f2f0;
+	--site-sand: #fbebcd;
+	--site-sand-line: #dfc794;
 	--site-sand-ink: #8a5a12;
-	--site-coral: #fff0ea;
+	--site-coral: #ffe5da;
 	--site-coral-ink: #b8370f;
+
+	/* Затемнение под окнами: бирюзовое, как у кабинета продавца, а не серое */
+	--color-scrim: rgb(6 41 46 / 0.5);
+	--color-scrim-soft: rgb(6 41 46 / 0.4);
 
 	--site-title: 40px;
 	--site-tracking: -0.03em;
@@ -143,7 +149,7 @@
 	--site-price: #17282b;
 	--site-tile: #143a3e;
 	--site-tile-ink: #7fe0e0;
-	--site-star: #ff9a66;
+	--site-star: #f3b63f;
 
 	--site-label: #1fa9ab;
 	--site-label-ink: #06282b;
@@ -155,11 +161,17 @@
 	--site-field-button: #ffffff;
 	--site-field-button-ink: #0b2a2e;
 
-	--site-sand: #2a2620;
-	--site-sand-line: #4d463a;
+	/* Тёмные песок и коралл выглядят грязно-коричневыми, поэтому подложки здесь графитовые,
+	   а цветное поле одно — сравнение цен */
+	--site-mint: #22252c;
+	--site-sand: #22252c;
+	--site-sand-line: #3f434e;
 	--site-sand-ink: #e6bd7c;
-	--site-coral: #30211d;
+	--site-coral: #22252c;
 	--site-coral-ink: #ff9f84;
+
+	--color-scrim: rgb(0 0 0 / 0.55);
+	--color-scrim-soft: rgb(0 0 0 / 0.45);
 }
 
 /* ------------------------------------------------------------------
@@ -583,8 +595,16 @@
 	border-color: var(--site-fill);
 }
 
-:root :is(.pill.is-active, .suggest__item.is-active) {
+:root .suggest__item.is-active {
 	box-shadow: inset 0 0 0 1.5px var(--site-fill);
+}
+
+/* Открытый раздел залит так же, как его ссылка в шапке */
+:root .pill.is-active {
+	border-color: transparent;
+	background: var(--site-tile);
+	box-shadow: none;
+	color: var(--site-tile-ink);
 }
 
 :root .catalog-drawer__item.is-active {
@@ -640,6 +660,48 @@
 :root .offer-row__best-badge {
 	background: var(--site-fill);
 	color: #ffffff;
+}
+
+/* Залита только кнопка лучшей цены, у остальных магазинов кнопки спокойные.
+   :where не добавляет силы: вторая кнопка частного продавца остаётся белой */
+:root .offer-row:where(:not(.offer-row--best)) .offer-row__btn {
+	background: var(--site-tile);
+	color: var(--site-tile-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	:root .offer-row:where(:not(.offer-row--best)) .offer-row__btn:where(:not(:disabled, .is-second)):hover {
+		background: var(--color-violet-wash);
+		filter: none;
+	}
+}
+
+/* Нет в наличии: строка бледнее соседних, но её можно прочитать */
+:root .offer-row--out {
+	border-color: transparent;
+	opacity: 1;
+}
+
+:root .offer-row--out :is(.offer-row__name, .offer-row__price, .offer-row__stock, .offer-row__delivery) {
+	color: var(--color-muted-gray);
+}
+
+:root .offer-row--out .offer-row__price {
+	font-weight: 500;
+}
+
+:root .offer-row--out .offer-row__logo {
+	filter: grayscale(1);
+	opacity: 0.55;
+}
+
+:root .offer-row .offer-row__btn:disabled {
+	background: var(--color-canvas-mist);
+	color: var(--color-muted-gray);
+}
+
+:root .sheet__buy-shop {
+	opacity: 1;
 }
 
 /* График цены */

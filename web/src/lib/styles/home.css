@@ -292,16 +292,32 @@
 	padding: 28px;
 	overflow: hidden;
 	border-radius: 32px;
-	background: var(--site-price);
+	/* Белый свет под снимком: снимок умножается на фон, и без света белая
+	   стиральная машина становилась розовой */
+	background: var(--tile-light) var(--site-mint);
+	--tile-light: radial-gradient(
+		calc(var(--shot) * 0.66) calc(var(--shot) * var(--tall, 0.66)) at calc(100% - var(--shot) * 0.53) calc(100% - var(--shot) * var(--rise, 0.46)),
+		#ffffff 36%, rgb(255 255 255 / 0.72) 62%, rgb(255 255 255 / 0));
+	--shot: 188px;
 	isolation: isolate;
 }
 
+/* Диван низкий: и свет под ним ниже */
+.tile:first-child {
+	--tall: 0.42;
+	--rise: 0.32;
+}
+
 .tile:nth-child(2) {
-	background: var(--site-sand);
+	background-color: var(--site-sand);
 }
 
 .tile:nth-child(3) {
-	background: var(--site-coral);
+	background-color: var(--site-coral);
+}
+
+:root[data-theme='dark'] .tile {
+	--tile-light: none;
 }
 
 .tile__name {
@@ -370,8 +386,8 @@
 	right: 8px;
 	bottom: 0;
 	z-index: -1;
-	width: 188px;
-	height: 188px;
+	width: var(--shot);
+	height: var(--shot);
 	max-width: 56%;
 	mix-blend-mode: multiply;
 }
@@ -381,7 +397,7 @@
 	mix-blend-mode: normal;
 	object-position: right bottom;
 	filter: brightness(1.13);
-	mask-image: linear-gradient(90deg, transparent, #000 26%), linear-gradient(180deg, transparent, #000 20%);
+	mask-image: linear-gradient(90deg, transparent, #000 7%), linear-gradient(180deg, transparent, #000 10%);
 	mask-composite: intersect;
 }
 
@@ -626,6 +642,10 @@
 	color: var(--site-tile-ink);
 }
 
+:root[data-theme='dark'] .how__icon {
+	background: var(--site-mint);
+}
+
 .how__step:nth-child(2) .how__icon {
 	background: var(--site-sand);
 	color: var(--site-sand-ink);
@@ -804,9 +824,8 @@
 
 /* Плитка уже — снимок меньше, чтобы не заходил на строки подразделов */
 @media (max-width: 1240px) {
-	.tile__photo {
-		width: 150px;
-		height: 150px;
+	.tile {
+		--shot: 150px;
 	}
 
 	:root[data-theme='dark'] .tile__photo {
@@ -872,9 +891,8 @@
 		font-size: 21px;
 	}
 
-	.tile__photo {
-		width: 92px;
-		height: 92px;
+	.tile {
+		--shot: 92px;
 	}
 
 	:root[data-theme='dark'] .tile__photo {
@@ -1009,10 +1027,12 @@
 		margin-top: 6px;
 	}
 
+	.tile {
+		--shot: 122px;
+	}
+
 	.tile__photo {
 		right: 4px;
-		width: 122px;
-		height: 122px;
 	}
 
 	:root[data-theme='dark'] .tile__photo {
