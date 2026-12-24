@@ -108,5 +108,7 @@ export default {
 	"cabinet.seller": "Кабинет продавца",
 	"footer.seller": "Стать продавцом",
 	"calculator.title": "Калькулятор ремонта",
+	"share.button": "Поделиться",
+	"share.copied": "Ссылка скопирована",
 	"aiChat.fastest": "Быстрее всех доставляет {shop}: в среднем за {n} дн. по товарам в наличии ({count} шт.)."
 } satisfies Dict;

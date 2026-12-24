@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { goPath, isShopURL } from '#lib/catalog/address.ts';
+	import { goPath, isShopURL, productPath } from '#lib/catalog/address.ts';
 	import { bestOffer, deliveryDays, savings } from '#lib/catalog/prices.ts';
 	import { offersView, galleryImages } from '#lib/catalog/product.ts';
+	import { shareLink } from '#lib/share.ts';
 	import { dialogs } from '#lib/state/dialogs.svelte.ts';
 	import { region } from '#lib/state/region.svelte.ts';
 	import { session } from '#lib/state/session.svelte.ts';
@@ -19,7 +20,8 @@
 
 	let { product, heading, onClose }: { product: Product; heading: 'h1' | 'h2'; onClose?: () => void } = $props();
 
-	const { t, tr, plural, fill, money, formatPriceFrom, formatSavings, formatDelivery } = useI18n();
+	const i18n = useI18n();
+	const { t, tr, plural, fill, money, formatPriceFrom, formatSavings, formatDelivery } = i18n;
 	const catalog = useCatalog();
 
 	const title = $derived(tr(product.title));
@@ -115,6 +117,7 @@
 			{:else}
 				<span>{t('sheet.noReviews')}</span>
 			{/if}
+			<button class="sheet__share" type="button" onclick={() => shareLink(productPath(product, i18n.lang), title, t('share.copied'))}><Icon name="share" />{t('share.button')}</button>
 		</div>
 	</div>
 

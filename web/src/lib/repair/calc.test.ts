@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import type { Offer, Product } from '../types.ts';
-import { LIMITS, MATERIALS, needs, readSize, shopRows, toLines, total, wallArea, type MaterialKey, type Plan, type Room } from './calc.ts';
+import { LIMITS, MATERIALS, needs, readRoom, readSize, roomQuery, shopRows, toLines, total, wallArea, type MaterialKey, type Plan, type Room } from './calc.ts';
 
 const bedroom: Room = { length: 4, width: 3.2, height: 2.7, doors: 1, windows: 1 };
 const none: Plan = { floor: 'none', walls: 'none', ceiling: 'none' };
@@ -11,6 +11,17 @@ test('sizes: comma or dot, only within the limits', () => {
 	expect(readSize('3,5', LIMITS.side)).toBe(3.5);
 	expect(readSize(' 3.5 ', LIMITS.side)).toBe(3.5);
 	for (const bad of ['', 'abc', '-3', '3,', '1e1', '0', '31', '3 5']) expect(readSize(bad, LIMITS.side), bad).toBeNull();
+});
+
+test('a room survives the trip through a link, a broken link does not', () => {
+	const room: Room = { length: 10.75, width: 3.2, height: 2.7, doors: 0, windows: 6 };
+	const plan: Plan = { floor: 'tile', walls: 'none', ceiling: 'drywall' };
+	const query = roomQuery(room, plan);
+	expect(query).toBe('room=10.75x3.2x2.7&doors=0&windows=6&floor=tile&walls=none&ceiling=drywall');
+	expect(readRoom(new URLSearchParams(query))).toEqual({ room, plan });
+	for (const [from, to] of [['10.75x', ''], ['10.75', '99'], ['x2.7', 'x2.7x1'], ['2.7', '<b>'], ['windows=6', 'windows=7'], ['doors=0&', ''], ['doors=0', 'doors=-1'], ['tile', 'gold'], ['tile', 'toString'], ['&ceiling=drywall', '']])
+		expect(readRoom(new URLSearchParams(query.replace(from, to))), `${from} → ${to}`).toBeNull();
+	expect(readRoom(new URLSearchParams())).toBeNull();
 });
 
 test('laminate and tiles are bought in whole packs with 10% to spare, and paid by the metre', () => {

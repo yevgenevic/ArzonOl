@@ -280,12 +280,34 @@
 }
 
 .calc__head {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	column-gap: 16px;
+	padding: 6px 0 12px;
+}
+
+.calc__share {
 	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: 2px 16px;
-	padding: 10px 0 8px;
+	grid-row: 1 / span 2;
+	grid-column: 2;
+	align-items: center;
+	gap: 8px;
+	min-height: 44px;
+	padding: 0 18px 0 14px;
+	border: 0;
+	border-radius: 999px;
+	background: var(--site-tile);
+	color: var(--site-tile-ink);
+	font: inherit;
+	font-size: 15px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.calc__share svg {
+	width: 20px;
+	height: 20px;
 }
 
 .calc__head p {
@@ -590,6 +612,15 @@
 	.calc__field input {
 		padding: 0 10px;
 		font-size: 18px;
+	}
+
+	/* «15 ta qadoq, 21,6 m²» и миллионы рядом не помещаются: цена строкой ниже */
+	.calc__thumb {
+		grid-row: 1 / span 4;
+	}
+
+	.calc :is(.calc__amount, .calc__price) {
+		grid-column: 2 / -1;
 	}
 }
 

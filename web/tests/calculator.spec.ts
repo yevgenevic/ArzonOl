@@ -33,13 +33,13 @@ test('the list follows the size and the choice', async ({ page }) => {
 	page.on('pageerror', (e) => errors.push(e.message));
 	await page.goto('/ru/calculator');
 	const amount = (key: string) => page.locator(`[data-material=${key}] .calc__amount`);
-	await expect(amount('laminate')).toHaveText(/^7 упаковок, 14,91 м²$/);
+	await expect(amount('laminate')).toHaveText('7 упаковок, 14,91 м²');
 	await expect(amount('wallpaper')).toHaveText('5 рулонов');
 	await expect(page.locator('[data-room=bedroom]')).toHaveAttribute('aria-pressed', 'true');
 	const before = await sum(page);
 
 	await page.locator('#calc-length').fill('6.5');
-	await expect(amount('laminate')).toHaveText(/^11 упаковок/);
+	await expect(amount('laminate')).toHaveText(/^11\s+упаковок/);
 	await expect(page.locator('[data-room=bedroom]')).toHaveAttribute('aria-pressed', 'false');
 	await expect(page.locator('.calc__drawing svg')).toHaveAttribute('aria-label', /6,5 на 3,2 м/);
 	expect(await sum(page)).toBeGreaterThan(before);
@@ -116,4 +116,61 @@ test('everything fits the screen in three languages', async ({ page }) => {
 			});
 			expect(wide, `${lang} ${width}`).toEqual([0]);
 		}
+});
+
+test('a shared room opens the same for another person, with its own link card', async ({ page, context, request, browser }) => {
+	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+	await page.goto('/ru/calculator');
+	await page.locator('#calc-length').fill('5,5');
+	await page.locator('[aria-label="Окна: добавить"]').click();
+	await page.locator('input[name=calc-floor][value=tile]').check();
+	const mine = await sum(page);
+	await page.locator('.calc__share').click();
+	await expect(page.locator('#toast')).toHaveText('Ссылка скопирована');
+	const link = await page.evaluate(() => navigator.clipboard.readText());
+	expect(link).toMatch(/\/ru\/calculator\?room=5\.5x3\.2x2\.7&doors=1&windows=2&floor=tile&walls=wallpaper&ceiling=paint$/);
+
+	const other = await (await browser.newContext()).newPage();
+	await other.goto(link);
+	await expect(other.locator('#calc-length')).toHaveValue('5,5');
+	await expect(other.locator('#calc-windows')).toHaveText('2');
+	await expect(other.locator('input[name=calc-floor][value=tile]')).toBeChecked();
+	await expect(other.locator('[data-room][aria-pressed=true]')).toHaveCount(0);
+	expect(await sum(other)).toBe(mine);
+	await expect(other.locator('.calc__bar')).toHaveCount(0);
+	await other.context().close();
+
+	const html = await (await request.get(link)).text();
+	expect(html).toMatch(/og:title" content="Ремонт комнаты 5,5 на 3,2 м/);
+	expect(html).toMatch(/og:description" content="Пол: керамогранит, стены: обои, потолок: краска\. Самая низкая сумма/);
+	expect(html).toMatch(/rel="canonical" href="[^"?]+\/ru\/calculator"/);
+
+	// Испорченная ссылка — обычный калькулятор, а не ошибка
+	await page.goto('/ru/calculator?room=5.5x3.2&floor=gold');
+	await expect(page.locator('#calc-length')).toHaveValue('4');
+	await expect(page).toHaveTitle(/^Калькулятор ремонта/);
+});
+
+test('a product is shared from its page and from the window; a phone opens its own share menu', async ({ page, context, browser }) => {
+	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+	const copied = async () => new URL(await page.evaluate(() => navigator.clipboard.readText())).pathname;
+	await page.goto('/ru/product/uglovoy-divan-milan-f01');
+	await page.locator('.sheet__share').click();
+	await expect(page.locator('#toast')).toHaveText('Ссылка скопирована');
+	expect(await copied()).toBe('/ru/product/uglovoy-divan-milan-f01');
+	await page.goto('/uz/category/mebel');
+	await page.locator('.card[data-id=f01] .card__open').first().click();
+	await page.locator('#overlay .sheet__share').click();
+	await expect(page.locator('#toast')).toHaveText('Havola nusxalandi');
+	expect(await copied()).toMatch(/^\/uz\/product\/.+-f01$/);
+
+	const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+	await phone.addInitScript(() => {
+		navigator.share = async (data) => void ((window as unknown as { sent: unknown }).sent = data);
+	});
+	const small = await phone.newPage();
+	await small.goto('/ru/product/uglovoy-divan-milan-f01');
+	await small.locator('.sheet__share').tap();
+	expect(await small.evaluate(() => (window as unknown as { sent: unknown }).sent)).toEqual({ title: 'Угловой диван «Милан»', url: expect.stringMatching(/\/ru\/product\/uglovoy-divan-milan-f01$/) });
+	await phone.close();
 });

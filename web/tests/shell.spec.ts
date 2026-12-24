@@ -15,7 +15,7 @@ for (const { lang, home, furniture } of cases) {
 		expect(html).toContain(home);
 		expect(html).toContain(furniture);
 		expect(html).toContain(`href="/${lang}/category/mebel"`);
-		expect(html.match(/<symbol /g)).toHaveLength(31);
+		expect(html.match(/<symbol /g)).toHaveLength(32);
 		expect(html).not.toMatch(/data-i18n/);
 	});
 }

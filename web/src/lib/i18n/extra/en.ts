@@ -108,5 +108,7 @@ export default {
 	"cabinet.seller": "Seller account",
 	"footer.seller": "Become a seller",
 	"calculator.title": "Renovation calculator",
+	"share.button": "Share",
+	"share.copied": "Link copied",
 	"aiChat.fastest": "{shop} delivers fastest: {n} days on average across {count} products in stock."
 } satisfies Dict;

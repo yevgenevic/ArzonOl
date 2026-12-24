@@ -1,16 +1,19 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { productPath } from '#lib/catalog/address.ts';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { firstGrapheme } from '#lib/catalog/card.ts';
 	import { shopIcon } from '#lib/catalog/logos.ts';
 	import { bestOffer } from '#lib/catalog/prices.ts';
+	import Icon from '#lib/components/Icon.svelte';
 	import RoomDrawing from '#lib/components/repair/RoomDrawing.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import { photoSet } from '#lib/photo.ts';
-	import { floorArea, LIMITS, MATERIALS, needs, OPTIONS, readSize, shopRows, toLines, total, wallArea, type MaterialKey, type Need, type Place, type Plan, type Room } from '#lib/repair/calc.ts';
+	import { floorArea, LIMITS, MATERIALS, needs, OPTIONS, readRoom, readSize, roomQuery, shopRows, toLines, total, wallArea, type MaterialKey, type Need, type Place, type Plan, type Room } from '#lib/repair/calc.ts';
 	import { repairTexts } from '#lib/repair/texts.ts';
 	import { fill, form } from '#lib/seller/words.ts';
+	import { shareLink } from '#lib/share.ts';
 	import { dialogs } from '#lib/state/dialogs.svelte.ts';
 	import { isPlainClick, productSheet } from '#lib/state/product.svelte.ts';
 	import type { Product } from '#lib/types.ts';
@@ -35,10 +38,13 @@
 	const num = (n: number) => String(Math.round(n * 100) / 100).replace('.', i18n.lang === 'en' ? '.' : ',');
 	const typed = (room: Room) => ({ length: num(room.length), width: num(room.width), height: num(room.height) });
 
-	let chosen = $state<string | null>(ROOMS[0].key);
-	let text = $state(typed(ROOMS[0].room));
-	let holes = $state({ doors: ROOMS[0].room.doors, windows: ROOMS[0].room.windows });
-	let plan = $state<Plan>({ ...ROOMS[0].plan });
+	// По присланной ссылке открывается комната из неё, иначе — первый пример
+	const shared = readRoom(page.url.searchParams);
+	const start = shared ?? ROOMS[0];
+	let chosen = $state<string | null>(shared ? null : ROOMS[0].key);
+	let text = $state(typed(start.room));
+	let holes = $state({ doors: start.room.doors, windows: start.room.windows });
+	let plan = $state<Plan>({ ...start.plan });
 
 	function pick(i: number) {
 		const { key, room, plan: ready } = ROOMS[i];
@@ -51,7 +57,7 @@
 	const size = $derived({ length: readSize(text.length, LIMITS.side), width: readSize(text.width, LIMITS.side), height: readSize(text.height, LIMITS.height) });
 	const room = $derived<Room | null>(size.length && size.width && size.height ? { length: size.length, width: size.width, height: size.height, ...holes } : null);
 	// Пока размер набирают, чертёж показывает последнюю правильную комнату
-	let drawn = $state.raw<Room>(ROOMS[0].room);
+	let drawn = $state.raw<Room>(start.room);
 	$effect.pre(() => {
 		if (room) drawn = room;
 	});
@@ -83,7 +89,9 @@
 	};
 	const place = ({ places }: Need) => (places.length === 1 ? x.places[places[0]] : places.includes('ceiling') ? x.both : x.tiled);
 	const UNIT = { laminate: 'pack', floorTile: 'pack', wallTile: 'pack', grout: 'pack', wallpaper: 'roll', paint: 'can', drywall: 'sheet', profile: 'piece' } as const;
-	const amount = ({ key, packs, amount: n }: Need) => form(x.amounts[UNIT[key]], packs, i18n.lang) + (MATERIALS[key].byArea ? `, ${fill(x.square, { n: num(n) })}` : '');
+	// Число не отрывается от своего слова, перенос — только после запятой
+	const whole = (s: string) => s.replaceAll(' ', '\u00a0');
+	const amount = ({ key, packs, amount: n }: Need) => whole(form(x.amounts[UNIT[key]], packs, i18n.lang)) + (MATERIALS[key].byArea ? `, ${whole(fill(x.square, { n: num(n) }))}` : '');
 	const materialName = (key: MaterialKey) => {
 		const product = catalog.products.find((p) => p.id === MATERIALS[key].id);
 		return product ? tr(product.title) : key;
@@ -98,6 +106,20 @@
 	]);
 	const extras = $derived([...new Set([...used].flatMap((k) => x.extras[k] ?? []))].join(', '));
 
+	/* Карточка ссылки в мессенджере: размеры, материалы и самая низкая сумма присланной комнаты */
+	const sharedTitle = (r: Room) => fill(x.sharedTitle, { length: num(r.length), width: num(r.width) });
+	const card = $derived.by(() => {
+		const list = shared ? toLines(needs(shared.room, shared.plan), catalog.products) : [];
+		if (!shared || !total(list)) return { title: x.metaTitle, text: x.metaText };
+		const chosenPlan = (Object.keys(OPTIONS) as Place[]).filter((p) => shared.plan[p] !== 'none');
+		const words = chosenPlan.map((p, i) => `${i ? x.places[p].toLocaleLowerCase() : x.places[p]}: ${(x.options[p] as Record<string, string>)[shared.plan[p]].toLocaleLowerCase()}`);
+		return { title: sharedTitle(shared.room), text: fill(x.sharedText, { plan: words.join(', '), sum: money(total(list)) }) };
+	});
+
+	function share() {
+		if (room) void shareLink(`/${i18n.lang}/calculator?${roomQuery(room, plan)}`, sharedTitle(room), t('share.copied'));
+	}
+
 	function open(product: Product, e: MouseEvent & { currentTarget: HTMLElement }) {
 		if (!isPlainClick(e)) return;
 		e.preventDefault();
@@ -105,7 +127,7 @@
 	}
 </script>
 
-<Seo title={x.metaTitle} description={x.metaText} />
+<Seo title={card.title} description={card.text} />
 
 {#snippet sign(platform: string)}
 	{@const icon = shopIcon(platform)}
@@ -171,7 +193,8 @@
 				<div class="calc__list" id="calc-list">
 					<div class="calc__head">
 						<h2>{x.list}</h2>
-						{#if room}<p>{fill(x.area, { floor: num(floorArea(room)), walls: num(Math.round(wallArea(room) * 10) / 10) })}</p>{/if}
+						{#if room}<p>{whole(fill(x.area, { floor: num(floorArea(room)), walls: num(Math.round(wallArea(room) * 10) / 10) })).replace(',\u00a0', ', ')}</p>{/if}
+						{#if lines.length}<button class="calc__share" type="button" onclick={share}><Icon name="share" /><span>{t('share.button')}</span></button>{/if}
 					</div>
 					{#if lines.length}
 						<ul>

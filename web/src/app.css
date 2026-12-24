@@ -280,6 +280,37 @@ a.rail__link {
 	}
 }
 
+/* «Поделиться» — в конце строки с оценкой: внизу уже три значка. Поля дают место
+   пальцу, отрицательные отступы не дают строке вырасти */
+.sheet__share {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 44px;
+	margin: -14px -10px -14px auto;
+	padding: 0 10px;
+	border: 0;
+	border-radius: 999px;
+	background: none;
+	color: var(--color-shop-violet);
+	font: inherit;
+	font-weight: 600;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.sheet__share svg {
+	width: 18px;
+	height: 18px;
+}
+
+/* На компьютере у шапки справа место под крестик. Строка с оценкой ниже него */
+@media (min-width: 769px) {
+	.sheet__share {
+		margin-right: calc(-10px - var(--spacing-32));
+	}
+}
+
 /* Рейтинг: оценка и число отзывов — два куска с промежутком, без средней точки */
 .sheet__rating-value {
 	font-weight: 600;

@@ -63,6 +63,30 @@ export function readSize(text: string, [min, max]: readonly [number, number]): n
 	return value >= min && value <= max ? value : null;
 }
 
+/* Комната и материалы в адресе: ?room=4x3.2x2.7&doors=1&windows=1&floor=laminate&… */
+export function roomQuery(room: Room, plan: Plan): string {
+	const { length, width, height, doors, windows } = room;
+	return new URLSearchParams({ room: [length, width, height].join('x'), doors: `${doors}`, windows: `${windows}`, ...plan }).toString();
+}
+
+/* Обратно из адреса. Его могли обрезать или поправить руками: хоть что-то не так — null */
+export function readRoom(query: Pick<URLSearchParams, 'get'>): { room: Room; plan: Plan } | null {
+	const sizes = (query.get('room') ?? '').split('x');
+	const [length, width, height] = [LIMITS.side, LIMITS.side, LIMITS.height].map((limit, i) => readSize(sizes[i] ?? '', limit));
+	const count = (key: 'doors' | 'windows') => {
+		const text = query.get(key) ?? '';
+		return /^\d$/.test(text) && Number(text) <= LIMITS[key][1] ? Number(text) : null;
+	};
+	const choice = <P extends Place>(place: P): Plan[P] | null => {
+		const value = query.get(place) ?? '';
+		return value === 'none' || Object.hasOwn(OPTIONS[place], value) ? (value as Plan[P]) : null;
+	};
+	const [doors, windows] = [count('doors'), count('windows')];
+	const [floor, walls, ceiling] = [choice('floor'), choice('walls'), choice('ceiling')];
+	if (sizes.length !== 3 || !length || !width || !height || doors === null || windows === null || !floor || !walls || !ceiling) return null;
+	return { room: { length, width, height, doors, windows }, plan: { floor, walls, ceiling } };
+}
+
 export const floorArea = (r: Room): number => r.length * r.width;
 export const wallArea = (r: Room): number => Math.max(0, 2 * (r.length + r.width) * r.height - r.doors * DOOR - r.windows * WINDOW);
 

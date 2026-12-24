@@ -6,6 +6,8 @@ import type { MaterialKey } from './calc.ts';
 const ru = {
 	metaTitle: 'Калькулятор ремонта: сколько материалов нужно на комнату | ArzonOL',
 	metaText: 'Введите размеры комнаты и узнайте, сколько купить ламината, плитки, обоев, краски и гипсокартона и в каком магазине Узбекистана это дешевле.',
+	sharedTitle: 'Ремонт комнаты {length} на {width} м: что купить и где дешевле | ArzonOL',
+	sharedText: '{plan}. Самая низкая сумма {sum}.',
 	sub: 'Введите размеры комнаты. Посчитаем, сколько материалов купить и где это выйдет дешевле',
 	examples: 'Примеры комнат',
 	rooms: { bedroom: 'Спальня', kitchen: 'Кухня', bath: 'Ванная' },
@@ -59,6 +61,8 @@ const ru = {
 const uz: typeof ru = {
 	metaTitle: 'Ta’mirlash kalkulyatori: xonaga qancha material kerak | ArzonOL',
 	metaText: 'Xona o‘lchamlarini kiriting va qancha laminat, koshin, oboy, bo‘yoq va gipsokarton kerakligini, O‘zbekistonning qaysi do‘konida arzonligini bilib oling.',
+	sharedTitle: '{length} ga {width} m xona ta’miri: nima olish kerak va qayerda arzon | ArzonOL',
+	sharedText: '{plan}. Eng past summa {sum}.',
 	sub: 'Xona o‘lchamlarini kiriting. Qancha material kerakligini va qayerda arzonroq chiqishini hisoblaymiz',
 	examples: 'Xona namunalari',
 	rooms: { bedroom: 'Yotoqxona', kitchen: 'Oshxona', bath: 'Vannaxona' },
@@ -106,6 +110,8 @@ const uz: typeof ru = {
 const en: typeof ru = {
 	metaTitle: 'Renovation calculator: how much material a room needs | ArzonOL',
 	metaText: 'Enter the size of a room to see how much laminate, tile, wallpaper, paint and drywall to buy and which store in Uzbekistan costs less.',
+	sharedTitle: 'Renovating a {length} by {width} m room: what to buy and where it costs less | ArzonOL',
+	sharedText: '{plan}. Lowest total {sum}.',
 	sub: 'Enter the size of the room. We will count how much material to buy and where it costs less',
 	examples: 'Sample rooms',
 	rooms: { bedroom: 'Bedroom', kitchen: 'Kitchen', bath: 'Bathroom' },

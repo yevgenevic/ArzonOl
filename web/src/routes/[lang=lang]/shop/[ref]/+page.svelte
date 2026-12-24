@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { afterNavigate } from '$app/navigation';
-	import { page } from '$app/state';
 	import { api } from '#lib/api.ts';
 	import { firstGrapheme } from '#lib/catalog/card.ts';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
@@ -11,9 +10,10 @@
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import { groupDigits } from '#lib/seller/input.ts';
 	import { shopTexts, sinceText } from '#lib/seller/shop-texts.ts';
-	import { shareLink, shopPath } from '#lib/seller/shop.ts';
+	import { shopPath } from '#lib/seller/shop.ts';
 	import type { Shop, ShopItem } from '#lib/seller/types.ts';
 	import { fill, form } from '#lib/seller/words.ts';
+	import { shareLink } from '#lib/share.ts';
 	import { dialogs } from '#lib/state/dialogs.svelte.ts';
 	import { session } from '#lib/state/session.svelte.ts';
 	import type { PageProps } from './$types';
@@ -130,7 +130,7 @@
 					<!-- Пока неизвестно, вошёл ли человек, место занято, а кнопки не видно -->
 					<button class="shop-page__btn" type="button" style:visibility={session.guest ? 'visible' : 'hidden'} onclick={(e) => dialogs.openAuth('register', e)}>{x.open}</button>
 				{/if}
-				<button class="shop-page__btn is-second is-share" type="button" aria-label={x.share} title={x.share} onclick={() => shareLink(page.url.origin + path, shop.name, x.copied)}><SellerIcon name="share" /></button>
+				<button class="shop-page__btn is-second is-share" type="button" aria-label={x.share} title={x.share} onclick={() => shareLink(path, shop.name, x.copied)}><SellerIcon name="share" /></button>
 			</div>
 			{@render about('is-wide')}
 		</header>
