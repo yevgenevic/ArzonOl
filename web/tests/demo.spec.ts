@@ -269,7 +269,8 @@ test('a buyer sees how to reach the seller, and the sample one says it is a samp
 	await page.goto('/ru/product/q04');
 	const row = page.locator('.offer-row--seller');
 	await expect(row).toContainText('Namuna Qurilish');
-	await expect(row).toContainText('обновлено сегодня');
+	// пример обновлён пару часов назад: сразу после полуночи это уже «вчера»
+	await expect(row).toContainText(/обновлено (сегодня|вчера)/);
 	await expect(row).toContainText('Проверен');
 	await expect(row).toContainText('Ташкент, Строительный рынок');
 	await row.getByText('Позвонить').click();
