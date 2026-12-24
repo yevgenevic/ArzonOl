@@ -770,6 +770,7 @@
 
 :root .card__open {
 	display: flex;
+	grid-template-columns: minmax(0, 1fr);
 	flex-direction: column;
 }
 
@@ -1635,13 +1636,36 @@
 	}
 }
 
-/* Самый узкий телефон: на полке полторы карточки вместо двух с четвертью —
-   в карточке шириной 108px цена не читалась */
-@media (max-width: 340px) {
+/* Телефон: на полке полторы с лишним карточки вместо двух с четвертью. В карточке
+   126px обрезалось почти каждое русское название — вместе с размером и объёмом, —
+   а остальные рвались по слогам. Место есть и для третьей строки */
+@media (max-width: 480px) {
 	:root .scroller__track {
 		grid-auto-columns: calc((100% - var(--element-gap)) / 1.7);
 	}
 
+	:root :is(.grid, .scroller__track) > .card .card__title {
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		overflow-wrap: anywhere;
+		text-wrap: balance;
+	}
+
+	/* Бирка во всю ширину фото: у соседних карточек она была то короче, то длиннее */
+	:root .card .tag__price {
+		width: calc(100% + 8px);
+	}
+}
+
+/* На полке слова целые. Уже 360px «водоотталкивающая» не входит в строку
+   и распирала карточку, там переносы остаются */
+@media (min-width: 360px) and (max-width: 480px) {
+	:root .scroller__track > .card .card__title {
+		hyphens: manual;
+	}
+}
+
+@media (max-width: 340px) {
 	/* «Сравнение» целиком, и когда телефон увеличивает всю страницу */
 	:root .rail__link > span:not(.rail__badge) {
 		font-size: max(8.5px, 3.1vw);

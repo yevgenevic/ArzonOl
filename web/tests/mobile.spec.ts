@@ -168,3 +168,32 @@ test('the buy bar does not cover the description heading', async ({ page }) => {
 	await page.locator('.sheet__actions').evaluate((el) => (el.style.visibility = 'hidden'));
 	expect(shown.equals(await title.screenshot())).toBe(true);
 });
+
+test('phone cards show the whole product name and equal price tags', async ({ page }) => {
+	for (const width of [320, 360, 402]) {
+		await page.setViewportSize({ width, height: 760 });
+		for (const path of ['/ru', '/uz', '/ru/category/qurilish']) {
+			await page.goto(path);
+			const cards = await page.locator(':is(.grid, .scroller__track) > .card').evaluateAll(async (all) => {
+				await document.fonts.ready;
+				return all.map((card) => {
+					const title = card.querySelector('.card__title')!;
+					const right = (selector: string) => card.querySelector(selector)!.getBoundingClientRect().right;
+					return {
+						name: title.textContent,
+						width: card.getBoundingClientRect().width,
+						cut: title.scrollHeight > title.clientHeight + 2,
+						uneven: Math.abs(right('.tag__price') - right('.card__media')) > 1,
+						outside: right('.card__media') > card.getBoundingClientRect().right
+					};
+				});
+			});
+			expect(cards.length).toBeGreaterThan(5);
+			expect(cards.filter((card) => card.uneven || card.outside), `${path} ${width}`).toEqual([]);
+			// В карточке каталога на 320px три строки вмещают не всё: там две колонки по 129px
+			if (width >= 360) expect(cards.filter((card) => card.cut), `${path} ${width}`).toEqual([]);
+			// На полке карточка была 126px: терялись размер и объём товара
+			if (!path.includes('category')) expect(cards[0].width, `${path} ${width}`).toBeGreaterThan(width * 0.45);
+		}
+	}
+});
