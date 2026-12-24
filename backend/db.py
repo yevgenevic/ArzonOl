@@ -5,6 +5,7 @@
 не дав ничего взамен — отдавать файлы статикой быстрее и проще.
 """
 
+import re
 import sqlite3
 from config import DB_PATH
 
@@ -170,10 +171,11 @@ CREATE TABLE IF NOT EXISTS product_views (
     created_at TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 
--- Переходы в магазин по нашей ссылке: по ним сверяются выплаты с партнёрами
+-- Переходы в магазин по нашей ссылке: по ним сверяются выплаты с партнёрами.
+-- Без товара — продавцу написали или позвонили со страницы его магазина
 CREATE TABLE IF NOT EXISTS outbound_clicks (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    product_id  TEXT    NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    product_id  TEXT    REFERENCES products(id) ON DELETE CASCADE,
     platform_id TEXT    NOT NULL REFERENCES platforms(id) ON DELETE CASCADE,
     user_id     INTEGER REFERENCES users(id) ON DELETE SET NULL,
     price       INTEGER,
@@ -298,6 +300,20 @@ def migrate(conn: sqlite3.Connection) -> None:
         cols = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
         if column not in cols:
             conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
+
+    # Раньше у перехода всегда был товар. Снять NOT NULL в SQLite можно только новой
+    # таблицей; номера сохраняются: по ним сверяются выплаты
+    if any(r["name"] == "product_id" and r["notnull"] for r in conn.execute("PRAGMA table_info(outbound_clicks)")):
+        create = re.search(r"CREATE TABLE IF NOT EXISTS outbound_clicks \(.*?\n\);", SCHEMA, re.S).group()
+        columns = "id, product_id, platform_id, user_id, price, source, created_at"
+        if not conn.in_transaction:
+            conn.execute("BEGIN")  # всё или ничего: сбой посередине не оставит половину таблицы
+        conn.execute(create.replace("outbound_clicks", "clicks_new", 1))
+        conn.execute(f"INSERT INTO clicks_new ({columns}) SELECT {columns} FROM outbound_clicks")
+        conn.execute("DROP TABLE outbound_clicks")
+        conn.execute("ALTER TABLE clicks_new RENAME TO outbound_clicks")
+        conn.execute("CREATE INDEX idx_clicks_date ON outbound_clicks(created_at)")
+        conn.execute("CREATE INDEX idx_clicks_platform ON outbound_clicks(platform_id, created_at)")
 
     # The demo images moved into category folders. Only rewrite exact paths from
     # the old demo layout; custom product images keep their existing locations.

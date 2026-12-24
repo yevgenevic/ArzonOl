@@ -1,8 +1,8 @@
 import type { Lang } from '../i18n/index.ts';
+import type { Forms } from './words.ts';
 
 /* Тексты страницы продавца. Не в общем словаре: он грузится на каждой странице,
    а эту открывают немногие */
-type Forms = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
 
 const ru = {
 	back: 'Кабинет покупателя',
@@ -17,6 +17,14 @@ const ru = {
 		['Оставьте заявку', 'Название, телефон и адрес точки. Мы проверим и откроем кабинет.'],
 		['Поставьте цены', 'Найдите свои товары в каталоге и укажите цену. Нет в каталоге — пришлите название и фото.'],
 		['Отвечайте покупателям', 'Рядом с вашей ценой будут Telegram, телефон и адрес.']
+	],
+	helpSub: 'Всё, что нужно знать, на одной странице.',
+	help: [
+		['Кто может продавать', 'Магазины и точки на рынке. Каждую заявку проверяем вручную.'],
+		['Как поставить цену', 'Найдите товар в каталоге и введите цену за штуку, мешок или метр.'],
+		['Какие нужны фото', 'Один товар на светлом фоне, при хорошем свете, без надписей.'],
+		['Когда цена скрывается', 'Через неделю без подтверждения. Одно нажатие возвращает её на сайт.'],
+		['Что продавать нельзя', 'Подделки, товары без документов и всё, что запрещено законом.']
 	],
 	name: 'Название магазина',
 	namePh: 'Например: Стройматериалы у Алишера',
@@ -54,7 +62,7 @@ const ru = {
 	same: 'Цены не изменились',
 	sameDone: 'Цены подтверждены',
 	find: 'Найти в моих товарах',
-	view: 'Как видят покупатели',
+	view: 'Страница магазина',
 	add: 'Добавить товар',
 	col: { product: 'Товар', price: 'Ваша цена', low: 'У других от', stock: 'В наличии', views: 'Просмотры', contacts: 'Обращения', updated: 'Обновлено' },
 	edit: 'Изменить',
@@ -107,6 +115,7 @@ const ru = {
 	statsText: 'Сколько раз покупатели открыли ваш Telegram или нажали «Позвонить»',
 	statsEmpty: 'За 30 дней обращений не было. Чаще пишут тем, у кого цена ниже и подтверждена недавно.',
 	statsGoods: 'По товарам',
+	fromShop: 'Со страницы магазина',
 	contactsTitle: 'Контакты для покупателей',
 	contactsNote: 'Их видят рядом с вашей ценой. Название магазина здесь не меняется: его проверяли в заявке.',
 	contactsSaved: 'Контакты сохранены',
@@ -142,6 +151,14 @@ const uz: typeof ru = {
 		['Ariza qoldiring', 'Nomi, telefon va savdo nuqtasi manzili. Tekshirib, kabinetni ochamiz.'],
 		['Narx qo‘ying', 'Tovaringizni katalogdan toping va narxini yozing. Katalogda bo‘lmasa, nomi va suratini yuboring.'],
 		['Xaridorlarga javob bering', 'Narxingiz yonida Telegram, telefon va manzil ko‘rinadi.']
+	],
+	helpSub: 'Bilish kerak bo‘lgan hamma narsa bir sahifada.',
+	help: [
+		['Kim sota oladi', 'Do‘konlar va bozordagi savdo nuqtalari. Har bir arizani o‘zimiz tekshiramiz.'],
+		['Narx qanday qo‘yiladi', 'Tovarni katalogdan toping va dona, qop yoki metr narxini kiriting.'],
+		['Qanday surat kerak', 'Och rangli fonda bitta tovar, yorug‘ joyda, yozuvlarsiz.'],
+		['Narx qachon yashiriladi', 'Bir hafta tasdiqlanmasa. Bitta tugma uni saytga qaytaradi.'],
+		['Nimani sotib bo‘lmaydi', 'Soxta va hujjatsiz tovarlarni hamda qonun taqiqlagan narsalarni.']
 	],
 	name: 'Do‘kon nomi',
 	namePh: 'Masalan: Alisher qurilish mollari',
@@ -179,7 +196,7 @@ const uz: typeof ru = {
 	same: 'Narxlar o‘zgarmagan',
 	sameDone: 'Narxlar tasdiqlandi',
 	find: 'Tovarlarim ichidan topish',
-	view: 'Xaridorga qanday ko‘rinadi',
+	view: 'Do‘kon sahifasi',
 	add: 'Tovar qo‘shish',
 	col: { product: 'Tovar', price: 'Sizning narxingiz', low: 'Boshqalarda', stock: 'Mavjud', views: 'Ko‘rishlar', contacts: 'Murojaatlar', updated: 'Yangilangan' },
 	edit: 'O‘zgartirish',
@@ -232,6 +249,7 @@ const uz: typeof ru = {
 	statsText: 'Xaridorlar Telegramingizni necha marta ochgan yoki «Qo‘ng‘iroq» tugmasini bosgan',
 	statsEmpty: '30 kun ichida murojaat bo‘lmadi. Narxi pastroq va yaqinda tasdiqlangan sotuvchilarga ko‘proq yozishadi.',
 	statsGoods: 'Tovarlar bo‘yicha',
+	fromShop: 'Do‘kon sahifasidan',
 	contactsTitle: 'Xaridorlar uchun aloqa',
 	contactsNote: 'Ular narxingiz yonida ko‘rinadi. Do‘kon nomi bu yerda o‘zgarmaydi: u arizada tekshirilgan.',
 	contactsSaved: 'Aloqa ma’lumotlari saqlandi',
@@ -267,6 +285,14 @@ const en: typeof ru = {
 		['Send an application', 'The name, phone and address of your shop. We check it and open your account.'],
 		['Set your prices', 'Find your products in the catalogue and enter the price. Not there? Send a name and a photo.'],
 		['Answer buyers', 'Your Telegram, phone and address appear next to your price.']
+	],
+	helpSub: 'Everything you need to know on one page.',
+	help: [
+		['Who can sell', 'Shops and market stalls. We check every application by hand.'],
+		['How to set a price', 'Find the product in the catalogue and enter the price per piece, bag or metre.'],
+		['What photos you need', 'One product on a light background, in good light, with no text on it.'],
+		['When a price is hidden', 'After a week without confirmation. One tap brings it back to the site.'],
+		['What you cannot sell', 'Fakes, goods without documents and anything the law forbids.']
 	],
 	name: 'Shop name',
 	namePh: 'For example: Alisher Building Supplies',
@@ -304,7 +330,7 @@ const en: typeof ru = {
 	same: 'Prices are the same',
 	sameDone: 'Prices confirmed',
 	find: 'Search my products',
-	view: 'What buyers see',
+	view: 'Shop page',
 	add: 'Add a product',
 	col: { product: 'Product', price: 'Your price', low: 'Others from', stock: 'In stock', views: 'Views', contacts: 'Contacts', updated: 'Updated' },
 	edit: 'Edit',
@@ -357,6 +383,7 @@ const en: typeof ru = {
 	statsText: 'How many times buyers opened your Telegram or pressed “Call”',
 	statsEmpty: 'No contacts in 30 days. Buyers write more often to sellers whose price is lower and recently confirmed.',
 	statsGoods: 'By product',
+	fromShop: 'From the shop page',
 	contactsTitle: 'Contacts for buyers',
 	contactsNote: 'They are shown next to your price. The shop name cannot be changed here: it was checked in your application.',
 	contactsSaved: 'Contacts saved',
@@ -382,11 +409,4 @@ const en: typeof ru = {
 export const sellerTexts = { ru, uz, en } satisfies Record<Lang, typeof ru>;
 export type SellerTexts = typeof ru;
 
-const fill = (text: string, vars: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (all, key) => String(vars[key] ?? all));
-export { fill };
-
-/* «50 кг», «5 м²» не разрываются на две строки */
-export const glue = (title: string): string => title.replace(/(\d) (?=\S{1,3}(?:,|\s|$))/g, '$1\u00a0');
-
-/* Форма слова для числа: «1 просмотр», «2 просмотра», «5 просмотров» */
-export const form = (forms: Forms, n: number, lang: Lang): string => fill(forms[new Intl.PluralRules(lang).select(n)] ?? forms.other, { n });
+export { fill, form, glue } from './words.ts';

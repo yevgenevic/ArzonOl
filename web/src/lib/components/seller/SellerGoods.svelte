@@ -4,6 +4,7 @@
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import { groupDigits } from '#lib/seller/input.ts';
+	import { shopPath } from '#lib/seller/shop.ts';
 	import { form, glue, type SellerTexts } from '#lib/seller/texts.ts';
 	import type { Cabinet, SellerItem } from '#lib/seller/types.ts';
 	import { ago, daysAgo } from '#lib/seller/when.ts';
@@ -30,7 +31,6 @@
 	// Через сколько дней скроется самая старая: 0 — сегодня, 1 — завтра
 	const soon = $derived(Math.min(2, Math.max(0, 7 - Math.max(0, ...due.map((o) => daysAgo(o.updated))))));
 	const waiting = $derived(data.suggestions.filter((g) => g.status !== 'approved'));
-	const visible = $derived(data.offers.find((o) => o.daysLeft && o.inStock));
 
 	const note = (o: SellerItem) =>
 		!o.daysLeft ? s.isHidden : o.low === null ? s.only : o.price < o.low ? s.lowestLong : o.price > o.low ? `${s.cheaper} ${groupDigits(o.low)}` : s.equal;
@@ -72,7 +72,7 @@
 			<svg aria-hidden="true"><use href="#i-search" /></svg>
 			<input type="search" placeholder={s.find} aria-label={s.find} bind:value={query} />
 		</label>
-		{#if visible}<a class="btn btn--ghost" href={productPath(visible, i18n.lang)}>{s.view}</a>{/if}
+		{#if data.seller}<a class="btn btn--ghost" href={shopPath(data.seller, i18n.lang)}>{s.view}</a>{/if}
 		<button class="btn btn--primary seller-tools__add" type="button" onclick={() => onEdit('new')}>
 			<svg class="seller-plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" /></svg>{s.add}
 		</button>

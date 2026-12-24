@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { productPath } from '#lib/catalog/address.ts';
 	import { tagView } from '#lib/catalog/card.ts';
 	import { shopIcon } from '#lib/catalog/logos.ts';
@@ -13,8 +14,9 @@
 	import Icon from './Icon.svelte';
 	import Stars from './Stars.svelte';
 
-	/* note — как изменилась цена: в «Моих ценах» это важнее разброса по магазинам */
-	let { product, note }: { product: Product; note?: { text: string; down: boolean } | null } = $props();
+	/* note — как изменилась цена: в «Моих ценах» это важнее разброса по магазинам.
+	   price — своя плашка вместо самой низкой цены: на странице магазина это цена магазина */
+	let { product, note, price }: { product: Product; note?: { text: string; down: boolean } | null; price?: Snippet } = $props();
 
 	const i18n = useI18n();
 	const { t, tr, fill } = i18n;
@@ -62,7 +64,9 @@
 			</div>
 			<div class="card__title">{title}</div>
 		</div>
-		{#if view.price === null || (catalog.unlocked && !member)}
+		{#if price}
+			{@render price()}
+		{:else if view.price === null || (catalog.unlocked && !member)}
 			<div class="tag tag--locked"><div class="tag__lock">{t('sheet.outOfStock')}</div></div>
 		{:else}
 			<!-- Гость видит самую низкую цену; у кого она — узнает после входа.

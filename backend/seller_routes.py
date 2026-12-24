@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from catalog_routes import localized
 from db import SELLER_PRICE_DAYS, get_db
 from dependencies import current_user, ensure_product, ensure_region, require_admin, require_user
-from schemas import (SellerApplyIn, SellerContactsIn, SellerDecisionIn, SellerOfferIn, SuggestIn,
+from schemas import (SellerApplyIn, SellerContactsIn, SellerDecisionIn, SellerOfferIn, ShopId, SuggestIn,
                      SuggestionDecisionIn)
 from security import seller_limiter, upload_limiter
 
@@ -127,9 +127,14 @@ def contacts_by_day(db, platform_id: str) -> list[dict]:
     return [{"date": d, "count": rows.get(d, 0)} for d in days]
 
 
+def shop_contacts(db, platform_id: str) -> int:
+    return db.execute(f"""SELECT COUNT(*) FROM outbound_clicks WHERE platform_id = ? AND product_id IS NULL
+                            AND created_at >= datetime('now', '-{STATS_DAYS} days')""", (platform_id,)).fetchone()[0]
+
+
 def cabinet(db, seller) -> dict:
     if not seller:
-        return {"seller": None, "offers": [], "suggestions": [], "days": [], "dueDays": 0}
+        return {"seller": None, "offers": [], "suggestions": [], "days": [], "shopContacts": 0, "dueDays": 0}
     platform = seller["platform_id"]
     suggestions = db.execute("SELECT * FROM seller_suggestions WHERE seller_id = ? ORDER BY id DESC LIMIT 30", (seller["id"],))
     return {
@@ -137,6 +142,8 @@ def cabinet(db, seller) -> dict:
         "offers": seller_offers(db, platform) if platform else [],
         "suggestions": [suggestion_dict(r) for r in suggestions],
         "days": contacts_by_day(db, platform) if platform else [],
+        # Со страницы магазина: к одному товару такие обращения не относятся
+        "shopContacts": shop_contacts(db, platform) if platform else 0,
         "dueDays": SELLER_PRICE_DAYS - DUE_DAYS,
     }
 
@@ -257,6 +264,29 @@ def suggest(body: SuggestIn, seller=Depends(approved_seller), user=Depends(requi
         db.execute("INSERT INTO seller_suggestions (seller_id, category_id, title, price, photo_id) VALUES (?,?,?,?,?)",
                    (seller["id"], body.category_id, body.title, body.price, photo_id))
     return cabinet(db, seller)
+
+
+# ---------- Страница магазина ----------
+
+@router.get("/api/shops/{seller_id}")
+def shop(seller_id: ShopId, user=Depends(current_user), db=Depends(get_db)):
+    """Все товары продавца. Гостю — название, город и что продаётся: цены магазина, адрес и
+    контакты открываются после входа, как и на странице товара. Порядок от цены не зависит."""
+    seller = db.execute("SELECT * FROM sellers WHERE id = ? AND status = 'approved'", (seller_id,)).fetchone()
+    if not seller:
+        raise HTTPException(404, "Магазин не найден")
+    unlocked = user is not None
+    rows = db.execute("SELECT * FROM live_offers WHERE platform_id = ? ORDER BY in_stock DESC, created_at, id", (seller["platform_id"],)).fetchall()
+    return {
+        "id": seller["id"], "name": seller["name"], "region": seller["region"],
+        "categories": [c for c in seller["categories"].split(",") if c],
+        "since": seller["created_at"], "unlocked": unlocked,
+        **({k: seller[k] for k in ("address", "phone", "telegram")} if unlocked else {}),
+        "offers": [{
+            "id": r["product_id"], "inStock": bool(r["in_stock"]), "delivery": bool(r["delivery"]),
+            **({"price": r["price"], "low": others_low(db, r["product_id"], seller["platform_id"])} if unlocked else {}),
+        } for r in rows],
+    }
 
 
 # ---------- Проверка в админке ----------

@@ -1,0 +1,12 @@
+/* Значки продавца: линии цветом текста */
+.seller-icon {
+	display: block;
+	flex: none;
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: currentcolor;
+	stroke-width: 1.7;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}

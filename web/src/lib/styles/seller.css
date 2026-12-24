@@ -392,6 +392,80 @@
 	line-height: 1.45;
 }
 
+/* ---------- Справка ---------- */
+
+.seller-more {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	min-height: 44px;
+	margin-top: 14px;
+	color: var(--color-shop-violet);
+	font-size: 15px;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.seller-more .seller-icon {
+	width: 16px;
+	height: 16px;
+	stroke-width: 2;
+}
+
+.seller-help,
+.seller__nav.is-help {
+	max-width: 760px;
+	margin-inline: auto;
+}
+
+.seller-help ul {
+	margin: 16px 0 24px;
+	border-top: 1px solid var(--color-faint-border);
+}
+
+.seller-help li {
+	display: grid;
+	grid-template-columns: 44px minmax(0, 1fr);
+	gap: 14px;
+	padding: 14px 0;
+	border-bottom: 1px solid var(--color-faint-border);
+}
+
+.seller-help__icon {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 14px;
+	background: var(--blue-tile);
+	color: var(--blue-tile-ink);
+}
+
+.seller-help h2 {
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.35;
+}
+
+.seller-help li p {
+	margin-top: 3px;
+	color: var(--color-muted-gray);
+	font-size: 14px;
+	line-height: 1.45;
+	text-wrap: pretty;
+}
+
+.seller-help .btn {
+	width: 100%;
+}
+
+@media (min-width: 700px) {
+	.seller-help .btn {
+		width: auto;
+		padding-inline: 32px;
+	}
+}
+
 /* ---------- Шапка кабинета ---------- */
 
 .seller-head {

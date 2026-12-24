@@ -4,10 +4,11 @@ import type { Lang } from '#lib/i18n/index.ts';
 import type { CatalogRefs, Offer, PricePoint, Product } from '#lib/types.ts';
 import ai from './ai.json';
 import closed from './offers.json';
-import { demoGet } from './index.ts';
+import { demoGet, demoShop } from './index.ts';
 import { upToNow } from './months.ts';
 import { DEFAULT_BUDGET, kindWords, kitTopic, mentions, pickKit, wordsOf, type KitItem } from './kits.ts';
-import { panelAnswer, sellerAnswer, stamp } from './panel.ts';
+import { panelAnswer, sellerAnswer } from './panel.ts';
+import { stamp } from './stamp.ts';
 
 /* Сервер для демо без бэкенда: те же ответы, что у FastAPI, но памяти у него нет.
    Всё, что накопил человек (вход, отслеживание, сравнение, просмотры), лежит в
@@ -302,6 +303,7 @@ export function demoAnswer({ method, path, query, body }: DemoRequest, cookies: 
 	if (route === 'GET /api/products') return { status: 200, data: { unlocked: Boolean(user), products: user ? member.map(dated) : guest } };
 	if (method === 'GET' && path.startsWith('/api/products/') && id)
 		return product ? { status: 200, data: { unlocked: Boolean(user), product: user ? dated(product) : guest.find((p) => p.id === product.id) } } : missing;
+	if (method === 'GET' && /^\/api\/shops\/[^/]+$/.test(path)) return demoShop(path.slice('/api/shops/'.length), user ? 'member' : 'guest');
 	if (route === 'POST /api/auth/login' || route === 'POST /api/auth/register') return writeUser(cookies, NAMES[langOf(data.lang)], data.region, data.lang);
 	if (route === 'GET /api/auth/me') return user ? { status: 200, data: { user } } : signIn;
 	if (route === 'POST /api/auth/logout') {

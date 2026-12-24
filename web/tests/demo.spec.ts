@@ -200,6 +200,69 @@ test('the seller cabinet of the sample shop is open to look at, not to change', 
 	expect(errors).toEqual([]);
 });
 
+test('a shop page lists its goods to a guest and opens prices after sign-in', async ({ page, request }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	// Короткий и старый адрес ведут на правильный, чужой — на 404
+	const moved = await request.get('/ru/shop/1', { maxRedirects: 0 });
+	expect([moved.status(), moved.headers().location]).toEqual([301, '/ru/shop/namuna-qurilish-1']);
+	for (const path of ['/ru/shop/999', '/ru/shop/namuna']) expect((await request.get(path)).status(), path).toBe(404);
+	// Цен магазина, адреса и телефона в странице для гостя нет
+	const html = (await (await request.get('/ru/shop/namuna-qurilish-1')).text()).replace(/[\s\u00a0\u202f]/g, '');
+	expect(html).toContain('NamunaQurilish');
+	for (const closed of ['64000', '205000', '+998', 'Строительныйрынок']) expect(html, closed).not.toContain(closed);
+
+	await page.goto('/ru/shop/namuna-qurilish-1');
+	await expect(page).toHaveTitle('Namuna Qurilish, Ташкент: товары и цены — ArzonOL');
+	await expect(page.locator('.shop-page__grid .card')).toHaveCount(6);
+	await expect(page.locator('.shop-page__note')).toContainText('Цены этого магазина откроются после входа');
+	await page.getByRole('button', { name: 'Показать цены и контакты' }).click();
+	await page.locator('#auth-submit').click();
+	await expect(page.locator('.shop-page__line p')).toHaveText('6 товаров, 3 по самой низкой цене на сайте');
+	await expect(page.locator('.shop-page__note')).toHaveCount(0);
+	await expect(page.locator('.shop-page__place:visible')).toHaveText('Ташкент, Строительный рынок, ряд 5, место 12');
+	const card = page.locator('.shop-page__grid .card[data-id="q05"]');
+	await expect(card.locator('.tag')).toContainText('У других от 62 000');
+	await expect(card.locator('.tag__num')).toHaveText('64 000');
+
+	await page.getByRole('button', { name: 'С доставкой' }).click();
+	await expect(page.locator('.shop-page__grid .card')).toHaveCount(2);
+	await page.getByRole('button', { name: 'Самые низкие цены' }).click();
+	await expect(page.locator('.shop-page__grid .card')).toHaveCount(3);
+	await page.getByRole('link', { name: 'Позвонить' }).click();
+	await expect(page.locator('#toast')).toHaveText('Это пример продавца: настоящих контактов у него нет');
+
+	// Товар открывается поверх магазина, «Назад» возвращает к нему
+	await page.locator('.shop-page__grid .card[data-id="q04"] .card__open').click();
+	await expect(page.locator('#overlay.is-open')).toBeVisible();
+	await page.goBack();
+	await expect(page).toHaveURL(/\/ru\/shop\/namuna-qurilish-1$/);
+	expect(errors).toEqual([]);
+});
+
+test('the share button copies the address of the shop', async ({ page, context, isMobile }) => {
+	test.skip(isMobile, 'на телефоне открывается окно самой системы');
+	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+	await page.goto('/uz/shop/1');
+	await page.locator('.is-share').click();
+	await expect(page.locator('#toast')).toHaveText('Do‘kon havolasi nusxalandi');
+	expect(new URL(await page.evaluate(() => navigator.clipboard.readText())).pathname).toBe('/uz/shop/namuna-qurilish-1');
+});
+
+test('seller help is one page open to everyone', async ({ page }) => {
+	await page.goto('/ru/cabinet?seller');
+	await page.locator('.seller-more').click();
+	await expect(page).toHaveTitle('Как продавать на ArzonOL');
+	await expect(page.locator('.seller-help li')).toHaveCount(5);
+	await page.locator('.seller-help .btn').click();
+	await expect(page.locator('.seller-intro h1')).toHaveText('Стать продавцом');
+	await page.goto('/ru');
+	await enter(page);
+	await page.goto('/ru/cabinet?seller');
+	await page.getByRole('link', { name: 'Страница магазина' }).click();
+	await expect(page.locator('.shop-page h1')).toHaveText('Namuna Qurilish');
+});
+
 test('a buyer sees how to reach the seller, and the sample one says it is a sample', async ({ page }) => {
 	await page.goto('/ru');
 	await enter(page);
@@ -207,9 +270,15 @@ test('a buyer sees how to reach the seller, and the sample one says it is a samp
 	const row = page.locator('.offer-row--seller');
 	await expect(row).toContainText('Namuna Qurilish');
 	await expect(row).toContainText('обновлено сегодня');
+	await expect(row).toContainText('Проверен');
 	await expect(row).toContainText('Ташкент, Строительный рынок');
 	await row.getByText('Позвонить').click();
 	await expect(page.locator('#toast')).toHaveText('Это пример продавца: настоящих контактов у него нет');
+	// Название ведёт в магазин, оттуда — обратно к товару
+	await row.getByRole('link', { name: 'Namuna Qurilish' }).click();
+	await expect(page.locator('.shop-page h1')).toHaveText('Namuna Qurilish');
+	await page.getByRole('link', { name: 'Назад к товару' }).click();
+	await expect(page).toHaveURL(/\/ru\/product\/.*q04$/);
 	// Продавец — не магазин: в фильтр по магазинам не попадает
 	await page.goto('/ru/category/qurilish');
 	await expect(page.locator('#platform-chips button').first()).toBeVisible();

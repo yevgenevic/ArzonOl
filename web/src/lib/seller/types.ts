@@ -51,5 +51,30 @@ export interface Cabinet {
 	offers: SellerItem[];
 	suggestions: Suggestion[];
 	days: { date: string; count: number }[];
+	/* Обращения со страницы магазина: к одному товару они не относятся */
+	shopContacts: number;
 	dueDays: number;
+}
+
+/* Ответ GET /api/shops/{id}: страница магазина. Гостю — без цен, адреса и контактов */
+export interface ShopItem {
+	id: string;
+	inStock: boolean;
+	delivery: boolean;
+	price?: number;
+	/* Самая низкая цена в наличии у остальных магазинов */
+	low?: number | null;
+}
+
+export interface Shop {
+	id: number;
+	name: string;
+	region: string;
+	categories: string[];
+	since: string;
+	unlocked: boolean;
+	address?: string;
+	phone?: string;
+	telegram?: string;
+	offers: ShopItem[];
 }

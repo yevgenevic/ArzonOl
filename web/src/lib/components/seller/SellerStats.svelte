@@ -38,6 +38,7 @@
 			<thead><tr><th scope="col">{s.col.product}</th><th scope="col" class="num">{s.col.views}</th><th scope="col" class="num">{s.col.contacts}</th></tr></thead>
 			<tbody>
 				{#each goods as o (o.id)}<tr><th scope="row">{glue(i18n.tr(o.title))}</th><td class="num">{o.views}</td><td class="num">{o.contacts}</td></tr>{/each}
+				{#if data.shopContacts}<tr><th scope="row">{s.fromShop}</th><td class="num">—</td><td class="num">{data.shopContacts}</td></tr>{/if}
 			</tbody>
 		</table>
 	</section>

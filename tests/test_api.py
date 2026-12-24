@@ -532,6 +532,69 @@ class APIRegressionTests(unittest.TestCase):
         self.assertEqual((body['offers'][0]['contacts'], body['offers'][0]['views']), (2, 1))
         self.assertEqual((len(body['days']), body['days'][-1]['count']), (30, 2))
 
+    def test_shop_page_shows_goods_to_a_guest_and_prices_only_after_sign_in(self):
+        platform = self.seller()
+        number = platform.split('-')[1]
+        path = f'/api/shops/{number}'
+        market = [o['price'] for o in self.request('/api/products/q01', cookie=self.buyer)[1]['product']['offers'] if o['inStock']]
+        self.request('/api/seller/offers/q01', {'price': max(market), 'delivery': True}, self.member, 'PUT')
+        self.request('/api/seller/offers/q02', {'price': 70000, 'in_stock': False}, self.member, 'PUT')
+        status, guest, _ = self.request(path)
+        self.assertEqual((status, guest['name'], guest['region'], guest['categories'], guest['unlocked']),
+                         (200, 'Склад у дома', 'tashkent', ['qurilish'], False))
+        self.assertEqual(guest['offers'], [{'id': 'q01', 'inStock': True, 'delivery': True}, {'id': 'q02', 'inStock': False, 'delivery': False}])
+        self.assertFalse({'phone', 'telegram', 'address'} & set(guest))
+        shown = self.request(path, cookie=self.buyer)[1]
+        self.assertEqual((shown['phone'], shown['telegram'], shown['address']), ('+998901234567', 'sklad_test', 'Строительный рынок, ряд 5'))
+        self.assertEqual((shown['offers'][0]['price'], shown['offers'][0]['low']), (max(market), min(market)))
+        self.assertEqual([self.request(f'/api/shops/{n}')[0] for n in ('999999', 'abc', '9' * 30)], [404, 422, 422])
+        # Неделю не подтверждал — цен нет, но магазин на месте; скрыл администратор — магазина нет
+        self.run_sql("UPDATE offers SET updated_at = datetime('now', '-8 days') WHERE platform_id = ?", platform)
+        self.assertEqual(self.request(path)[1]['offers'], [])
+        self.request(f'/api/admin/sellers/{number}', {'decision': 'paused', 'note': 'Жалоба'}, self.admin)
+        self.assertEqual([self.request(path, cookie=self.buyer)[0], self.go(f'{path}/chat', self.buyer)[0]], [404, 404])
+
+    def test_contacts_from_the_shop_page_are_counted_apart_from_products(self):
+        platform = self.seller()
+        path = f"/api/shops/{platform.split('-')[1]}"
+        self.request('/api/seller/offers/q01', {'price': 60000}, self.member, 'PUT')
+        status, headers = self.go(f'{path}/chat?lang=uz', self.buyer)
+        self.assertEqual(status, 302)
+        self.assertTrue(headers['Location'].startswith('https://t.me/sklad_test?text=Assalomu'), headers['Location'])
+        self.assertEqual(self.request(f'{path}/call', cookie=self.buyer, method='POST', headers={'User-Agent': 'Mozilla/5.0 Test'})[0], 204)
+        # Гостю контакты не открываются и по прямой ссылке: она ведёт на страницу
+        self.assertEqual(self.go(f'{path}/chat?lang=en')[1]['Location'], f"/en/shop/{platform.split('-')[1]}")
+        self.assertEqual(self.go(f'/api/go/q01/{platform}?lang=<b>')[1]['Location'], '/ru/product/q01')
+        mine = self.request('/api/seller', cookie=self.member)[1]
+        self.assertEqual((mine['shopContacts'], mine['offers'][0]['contacts'], mine['days'][-1]['count']), (2, 0, 2))
+        row = next(s for s in self.request('/api/admin/sellers', cookie=self.admin)[1]['sellers'] if f"seller-{s['id']}" == platform)
+        self.assertEqual(row['contacts'], 2)
+        self.assertEqual(self.request('/api/stats/full?days=30', cookie=self.admin)[0], 200)
+
+    def test_old_database_learns_contacts_without_a_product_and_keeps_every_click(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'backend'))
+        self.addCleanup(sys.path.pop, 0)
+        import db
+        with tempfile.TemporaryDirectory() as tmp:
+            conn = sqlite3.connect(Path(tmp) / 'old.db')
+            conn.row_factory = sqlite3.Row
+            self.addCleanup(conn.close)
+            conn.executescript(db.SCHEMA.replace('product_id  TEXT    REFERENCES products(id) ON DELETE CASCADE,\n    platform_id TEXT    NOT NULL REFERENCES platforms(id) ON DELETE CASCADE,\n    user_id     INTEGER REFERENCES users(id) ON DELETE SET NULL,\n    price',
+                                                 'product_id  TEXT    NOT NULL REFERENCES products(id) ON DELETE CASCADE,\n    platform_id TEXT    NOT NULL REFERENCES platforms(id) ON DELETE CASCADE,\n    user_id     INTEGER REFERENCES users(id) ON DELETE SET NULL,\n    price'))
+            conn.execute('PRAGMA foreign_keys = OFF')  # товаров и магазинов в этой базе нет
+            required = lambda: [r['notnull'] for r in conn.execute('PRAGMA table_info(outbound_clicks)') if r['name'] == 'product_id']
+            rows = lambda: [tuple(r) for r in conn.execute('SELECT id, product_id, platform_id, price, source, created_at FROM outbound_clicks ORDER BY id')]
+            self.assertEqual(required(), [1])
+            conn.executemany("INSERT INTO outbound_clicks (id, product_id, platform_id, price, source) VALUES (?, 't01', 'uzum', 100, 'buy')", [(3,), (41,)])
+            conn.commit()
+            before = rows()
+            for _ in range(2):  # второй запуск ничего не меняет
+                with conn:
+                    db.migrate(conn)
+                self.assertEqual((required(), rows()), ([0], before))
+            conn.execute("INSERT INTO outbound_clicks (platform_id) VALUES ('uzum')")
+            self.assertEqual(rows()[-1][0], 42)
+
     def test_suggested_product_appears_only_after_approval(self):
         platform = self.seller()
         idea = {'title': 'Плитка 30×30', 'category_id': 'qurilish', 'price': 95000, 'photo': self.PHOTO}

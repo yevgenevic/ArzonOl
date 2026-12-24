@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { api, ApiError } from '#lib/api.ts';
 	import { firstGrapheme } from '#lib/catalog/card.ts';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
@@ -6,6 +7,7 @@
 	import { groupDigits, priceRange } from '#lib/seller/input.ts';
 	import { fill, form, sellerTexts } from '#lib/seller/texts.ts';
 	import type { Cabinet, SellerItem } from '#lib/seller/types.ts';
+	import { helpTitle } from '#lib/seller/words.ts';
 	import { dialogs } from '#lib/state/dialogs.svelte.ts';
 	import { session } from '#lib/state/session.svelte.ts';
 	import { toast } from '#lib/state/toast.svelte.ts';
@@ -13,6 +15,8 @@
 	import SellerEditor from './SellerEditor.svelte';
 	import SellerForm from './SellerForm.svelte';
 	import SellerGoods from './SellerGoods.svelte';
+	import SellerHelp from './SellerHelp.svelte';
+	import SellerIcon from './SellerIcon.svelte';
 	import SellerStats from './SellerStats.svelte';
 	import '#lib/styles/seller.css';
 
@@ -24,6 +28,7 @@
 	const s = $derived(sellerTexts[i18n.lang]);
 	const home = $derived(`/${i18n.lang}`);
 	const demo = Boolean(catalog.refs.standalone);
+	const help = $derived(page.url.searchParams.get('seller') === 'help');
 
 	let data = $state.raw<Cabinet | null>(null);
 	let failed = $state('');
@@ -34,7 +39,8 @@
 
 	const seller = $derived(data?.seller ?? null);
 	const offers = $derived(data?.offers ?? []);
-	const sum = (key: 'views' | 'contacts') => offers.reduce((all, o) => all + o[key], 0);
+	const views = $derived(offers.reduce((all, o) => all + o.views, 0));
+	const contacts = $derived(offers.reduce((all, o) => all + o.contacts, data?.shopContacts ?? 0));
 	const city = $derived(catalog.refs.regions.find((r) => r.id === seller?.region));
 
 	$effect(() => {
@@ -93,6 +99,10 @@
 	</ol>
 {/snippet}
 
+{#snippet more()}
+	<a class="seller-more" href="{home}/cabinet?seller=help">{helpTitle[i18n.lang]}<SellerIcon name="next" /></a>
+{/snippet}
+
 {#snippet notice(icon: string, title: string, text: string, reason = '')}
 	<div class="seller-notice">
 		<span class="seller-notice__icon"><svg aria-hidden="true"><use href="#i-{icon}" /></svg></span>
@@ -105,13 +115,13 @@
 
 <div class="page">
 	<section class="seller" id="seller" aria-busy={Boolean(session.user) && !data && !failed}>
-		<div class="seller__nav">
-			<a class="seller__back" href={session.user ? `${home}/cabinet` : home}>
-				<svg aria-hidden="true"><use href="#i-arrow-left" /></svg><span>{session.user ? s.back : s.home}</span>
+		<div class={['seller__nav', help && 'is-help']}>
+			<a class="seller__back" href={help ? `${home}/cabinet?seller` : session.user ? `${home}/cabinet` : home}>
+				<svg aria-hidden="true"><use href="#i-arrow-left" /></svg><span>{help ? (seller ? i18n.t('cabinet.seller') : s.become) : session.user ? s.back : s.home}</span>
 			</a>
 		</div>
 
-		{#if demo && data}
+		{#if demo && data && !help}
 			<div class="seller-demo">
 				<p>{s.demo}</p>
 				<div class="seller-demo__switch" role="group">
@@ -121,7 +131,9 @@
 			</div>
 		{/if}
 
-		{#if !session.ready}
+		{#if help}
+			<SellerHelp {s} next={{ href: `${home}/cabinet?seller`, text: seller ? i18n.t('cabinet.seller') : s.send }} />
+		{:else if !session.ready}
 			<!-- Кто это, ещё не известно -->
 		{:else if !session.user}
 			<div class="seller-intro">
@@ -132,6 +144,7 @@
 						{#if !demo}<button class="btn btn--primary" type="button" onclick={(e) => dialogs.openAuth('register', e)}>{s.register}</button>{/if}
 						<button class={['btn', demo ? 'btn--primary' : 'btn--ghost']} type="button" onclick={(e) => dialogs.openAuth('login', e)}>{demo ? i18n.t('auth.demoEnter') : s.login}</button>
 					</div>
+					{@render more()}
 				</div>
 				{@render how()}
 			</div>
@@ -148,6 +161,7 @@
 				<aside class="seller-apply__side">
 					<h2>{s.howTitle}</h2>
 					{@render how()}
+					{@render more()}
 				</aside>
 			</div>
 		{:else if seller?.status === 'pending'}
@@ -164,8 +178,8 @@
 				</div>
 				<dl class="seller-head__nums">
 					<div><dt>{form(s.count, offers.length, i18n.lang)}</dt><dd>{offers.length}</dd></div>
-					<div><dt>{form(s.views, sum('views'), i18n.lang)} <span>{s.month}</span></dt><dd>{sum('views')}</dd></div>
-					<div><dt>{form(s.contacts, sum('contacts'), i18n.lang)} <span>{s.month}</span></dt><dd>{sum('contacts')}</dd></div>
+					<div><dt>{form(s.views, views, i18n.lang)} <span>{s.month}</span></dt><dd>{views}</dd></div>
+					<div><dt>{form(s.contacts, contacts, i18n.lang)} <span>{s.month}</span></dt><dd>{contacts}</dd></div>
 				</dl>
 				<p class="seller-head__month">{s.monthNote}</p>
 			</header>
@@ -185,6 +199,7 @@
 					<SellerContacts {seller} {s} {send} />
 				{/if}
 			</div>
+			{@render more()}
 		{/if}
 	</section>
 </div>

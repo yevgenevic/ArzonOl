@@ -4,6 +4,10 @@ from typing import Annotated, Literal
 from urllib.parse import urlsplit
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
+# Номер магазина в адресе: больше в SQLite не помещается
+ShopId = Annotated[int, Field(ge=1, le=2**31)]
+
+
 class RegisterIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=6, max_length=128)

@@ -1,13 +1,10 @@
 import { demandReports } from './demand.ts';
 import panel from './panel.json';
 import cabinet from './seller.json';
+import { stamp } from './stamp.ts';
 
 /* Ответы админки в демо: только просмотр, данные тестовые (снимок пишет backend/demo_snapshot.py).
    Поэтому и открыта всем: секретов в ней нет */
-
-// Время в снимке постоянное. Сдвигаем так, чтобы «2 часа назад» оставалось двумя часами
-export const stamp = (value: string, now: number) =>
-	new Date(now - (Date.parse(`${panel.now.replace(' ', 'T')}Z`) - Date.parse(`${value.replace(' ', 'T')}Z`))).toISOString().slice(0, 19).replace('T', ' ');
 
 /* Кабинет продавца в демо — кабинет магазина-примера, тоже только просмотр */
 export function sellerAnswer(method: string, now = Date.now()): { status: number; data: unknown } {

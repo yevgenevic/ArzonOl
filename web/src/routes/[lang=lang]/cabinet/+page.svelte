@@ -18,6 +18,7 @@
 	import { session, type Tracked, type User } from '#lib/state/session.svelte.ts';
 	import { toast } from '#lib/state/toast.svelte.ts';
 	import type { Product } from '#lib/types.ts';
+	import { helpTitle } from '#lib/seller/words.ts';
 	import '#lib/styles/cabinet.css';
 
 	/* Личный кабинет — showCabinet, renderTracked, вкладки, профиль, пароль и
@@ -39,7 +40,7 @@
 	let leaving = $state(new Set<string>());
 
 	const user = $derived(session.user);
-	/* /cabinet?seller — страница продавца. Своего маршрута у неё нет: он сделал бы тяжелее страницу товара */
+	/* /cabinet?seller — страница продавца, /cabinet?seller=help — справка для него. Своего маршрута у неё нет: он сделал бы тяжелее страницу товара */
 	const selling = $derived(page.url.searchParams.has('seller'));
 
 	/* Гостю кабинет не положен: окно входа поверх главной */
@@ -214,7 +215,7 @@
 	}
 </script>
 
-<Seo title={t(selling ? 'cabinet.seller' : 'cabinet.title')} noindex />
+<Seo title={page.url.searchParams.get('seller') === 'help' ? helpTitle[i18n.lang] : t(selling ? 'cabinet.seller' : 'cabinet.title')} noindex />
 
 {#if selling}
 	<div class="cabinet-page--pending"><Lazy load={() => import('#lib/components/seller/SellerPage.svelte')} when /></div>

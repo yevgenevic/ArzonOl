@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { API_ORIGIN } from '$app/env/private';
+import type { Shop } from '../seller/types.ts';
 import type { CatalogRefs, Product, ProductDetails, Showcase } from '../types.ts';
 import { cached } from './cache.ts';
 import { demoGet } from './demo/index.ts';
@@ -71,6 +72,15 @@ export async function getShowcase(fetchFn: typeof fetch = fetch): Promise<Showca
 	} catch {
 		return null;
 	}
+}
+
+/* Страница магазина: ответ гостевой, цены и контакты браузер берёт сам после входа */
+export function getShop(id: number, fetchFn: typeof fetch = fetch): Promise<Shop> {
+	return cached(`shop:${id}`, CATALOG_TTL_MS, async () => {
+		const shop = await apiGet<Shop>(`/api/shops/${id}`, fetchFn);
+		if (!Array.isArray(shop?.offers)) error(503, 'catalog-unavailable');
+		return shop;
+	});
 }
 
 /* Описание и характеристики. Без них страница товара всё равно нужна, поэтому

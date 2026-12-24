@@ -27,13 +27,65 @@
 	line-height: 1.3;
 }
 
-.seller-offer__who b {
+/* Название — ссылка на страницу магазина; нажать легко: высота строки с запасом сверху и снизу */
+.seller-offer__name {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	margin-block: -8px;
+	padding-block: 8px;
+	color: inherit;
 	font-size: 14px;
 	font-weight: 600;
 	overflow-wrap: anywhere;
+	text-decoration: none;
 }
 
-.seller-offer__who span:last-child {
+.seller-offer__name .seller-icon {
+	width: 14px;
+	height: 14px;
+	stroke-width: 2;
+	color: var(--color-muted-gray);
+}
+
+.seller-offer__name:focus-visible {
+	outline: 2px solid var(--color-shop-violet);
+	outline-offset: -4px;
+	border-radius: 12px;
+}
+
+/* На телефоне название на своей строке, обе отметки — рядом под ним */
+@media (max-width: 768px) {
+	.seller-offer__name {
+		flex-basis: 100%;
+	}
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.seller-offer__name:hover {
+		color: var(--color-shop-violet);
+	}
+}
+
+.seller-offer__checked {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 3px 8px;
+	border-radius: 7px;
+	background: var(--blue-tile);
+	color: var(--blue-tile-ink);
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.25;
+}
+
+.seller-offer__checked svg {
+	width: 12px;
+	height: 12px;
+}
+
+.seller-offer__note {
 	width: 100%;
 	color: var(--color-muted-gray);
 	font-size: 13px;
@@ -46,7 +98,7 @@
 	margin: 0;
 	font-size: 14px;
 	line-height: 1.4;
-	text-wrap: pretty;
+	text-wrap: balance;
 }
 
 .seller-offer__place svg {
@@ -75,15 +127,8 @@
 }
 
 :root .seller-offer__actions .offer-row__btn svg {
-	display: block;
-	flex: none;
 	width: 18px;
 	height: 18px;
-	fill: none;
-	stroke: currentcolor;
-	stroke-width: 1.7;
-	stroke-linecap: round;
-	stroke-linejoin: round;
 }
 
 :root .seller-offer__actions .offer-row__btn.is-second {

@@ -88,6 +88,8 @@ def sample_sellers(conn, ids: list[int]) -> None:
         for _ in range(contacts):
             conn.execute("INSERT INTO outbound_clicks (product_id, platform_id, user_id, price, source, created_at) VALUES (?,'seller-1',?,?,?,?)",
                          (pid, random.choice(ids[1:6]), price, random.choice(["page", "sheet", "call"]), ago(random.uniform(0.2, 29))))
+    for n, days in enumerate((1.3, 4.4, 9.2)):  # написали со страницы магазина, а не товара
+        conn.execute("INSERT INTO outbound_clicks (platform_id, user_id, source, created_at) VALUES ('seller-1',?,'shop',?)", (ids[1 + n], ago(days)))
     photo = (ROOT / "frontend/assets/img/products/construction/q05.jpg").read_bytes()
     conn.execute("INSERT INTO photos (id, user_id, mime, data) VALUES ('sample', ?, 'image/jpeg', ?)", (ids[0], photo))
     conn.execute(

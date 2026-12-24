@@ -80,7 +80,10 @@ def panel(db) -> dict[str, object]:
     import seller_routes
 
     today = (DEMAND_NOW + timedelta(hours=5)).date()
+    shops = [r["id"] for r in db.execute("SELECT id FROM sellers WHERE status = 'approved'")]
     return {
+        # Страница магазина для гостя и для вошедшего
+        "shops": {str(n): {"guest": seller_routes.shop(n, None, db), "member": seller_routes.shop(n, True, db)} for n in shops},
         "seller": seller_routes.cabinet(db, db.execute("SELECT * FROM sellers WHERE status = 'approved'").fetchone()),
         "demand": {str(days): admin_routes.demand_report(db, days, today) for days in admin_routes.PERIODS},
         "panel": {"now": DEMAND_NOW.strftime("%Y-%m-%d %H:%M:%S"),

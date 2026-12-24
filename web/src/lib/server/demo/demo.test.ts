@@ -138,6 +138,17 @@ test('a shop link leads to the shop with our mark', () => {
 	expect(ask('GET', '/api/go/f10/nowhere').status).toBe(404);
 });
 
+test('the sample shop opens its prices and contacts only after sign-in', () => {
+	const guest = visitor().ask('GET', '/api/shops/1');
+	expect(guest.status).toBe(200);
+	expect(guest.data.offers).toHaveLength(6);
+	expect(JSON.stringify(guest.data)).not.toMatch(/price|low|phone|address|\+998/);
+	const { data } = signedIn().ask('GET', '/api/shops/1');
+	expect(data.offers.every((o: { price: number }) => o.price > 0)).toBe(true);
+	expect(data.phone).toMatch(/^\+99800/); // такого номера быть не может
+	expect(visitor().ask('GET', '/api/shops/2').status).toBe(404);
+});
+
 test('the assistant builds a kit, leaves the rest to the page', () => {
 	const { ask } = visitor();
 	const say = (message: string, more = {}) => ask('POST', '/api/ai/chat', { message, lang: 'ru', ...more }).data.reply as string;
