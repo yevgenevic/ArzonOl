@@ -108,6 +108,9 @@ export default {
 	"cabinet.seller": "Seller account",
 	"footer.seller": "Become a seller",
 	"calculator.title": "Renovation calculator",
+	"nav.assistant": "Assistant",
+	"filter.shops": "Shops",
+	"filter.allShops": "All shops",
 	"share.button": "Share",
 	"share.copied": "Link copied",
 	"aiChat.fastest": "{shop} delivers fastest: {n} days on average across {count} products in stock."

@@ -4,6 +4,7 @@
 	import '@fontsource-variable/geologica';
 	import '../app.css';
 	import '#lib/styles/theme.css';
+	import '#lib/styles/phone.css';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';

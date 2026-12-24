@@ -108,6 +108,9 @@ export default {
 	"cabinet.seller": "Кабинет продавца",
 	"footer.seller": "Стать продавцом",
 	"calculator.title": "Калькулятор ремонта",
+	"nav.assistant": "Помощник",
+	"filter.shops": "Магазины",
+	"filter.allShops": "Все магазины",
 	"share.button": "Поделиться",
 	"share.copied": "Ссылка скопирована",
 	"aiChat.fastest": "Быстрее всех доставляет {shop}: в среднем за {n} дн. по товарам в наличии ({count} шт.)."

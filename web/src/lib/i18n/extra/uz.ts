@@ -108,6 +108,9 @@ export default {
 	"cabinet.seller": "Sotuvchi kabineti",
 	"footer.seller": "Sotuvchi bo‘lish",
 	"calculator.title": "Ta’mirlash kalkulyatori",
+	"nav.assistant": "Yordamchi",
+	"filter.shops": "Do'konlar",
+	"filter.allShops": "Barcha do'konlar",
 	"share.button": "Ulashish",
 	"share.copied": "Havola nusxalandi",
 	"aiChat.fastest": "Eng tez yetkazadigan do'kon: {shop}, mavjud tovarlar bo'yicha o'rtacha {n} kun ({count} ta tovar)."

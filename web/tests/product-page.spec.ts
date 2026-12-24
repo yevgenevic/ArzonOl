@@ -41,12 +41,12 @@ for (const [width, height] of [[360, 640], [390, 664], [412, 780]])
 		for (const path of [F01.ru, '/uz/product/t01']) {
 			await page.goto(path);
 			await page.evaluate(() => document.fonts.ready);
-			const [price, bar, photo, thumbs] = await Promise.all(['.sheet__price', '.sheet__actions', '.sheet__photo', '.sheet__thumbs']
+			const [price, bar, photo, thumbs] = await Promise.all(['.sheet__price', '.sheet__actions', '.sheet__strip', '.sheet__thumbs']
 				.map(async (s) => (await page.locator(`.product-page ${s}`).boundingBox())!));
 			expect(price.y + price.height, path).toBeLessThanOrEqual(bar.y);
-			// миниатюры — столбик рядом с фото, а не ряд под ним
-			expect(thumbs.x, path).toBeGreaterThanOrEqual(photo.x + photo.width);
-			expect(Math.abs(thumbs.height - photo.height), path).toBeLessThanOrEqual(1);
+			// вместо миниатюр точки поверх фото: своего места они не занимают
+			expect(thumbs.y, path).toBeGreaterThan(photo.y);
+			expect(thumbs.y + thumbs.height, path).toBeLessThanOrEqual(photo.y + photo.height);
 		}
 	});
 
@@ -118,10 +118,11 @@ test('thumbnails swap the photo', async ({ page }) => {
 	await expect(thumbs.nth(0)).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('phone: the assistant button does not cover the buttons of the product bar', async ({ page }) => {
+test('phone: the menu with the assistant does not cover the buttons of the product bar', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/ru/product/uglovoy-divan-milan-f01');
-	const fab = (await page.locator('#ai-assistant-toggle').boundingBox())!;
+	await expect(page.locator('#ai-assistant-toggle')).toBeHidden();
+	const assistant = (await page.locator('#rail-assistant > svg').boundingBox())!;
 	const heart = (await page.locator('#sheet-fav').boundingBox())!;
-	expect(fab.y + fab.height).toBeLessThanOrEqual(heart.y);
+	expect(heart.y + heart.height).toBeLessThanOrEqual(assistant.y);
 });

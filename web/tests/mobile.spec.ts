@@ -10,12 +10,15 @@ async function signIn(page: Page) {
 	await expect(page.locator('#auth-modal')).not.toHaveClass(/is-open/);
 }
 
+/* До 768px помощник стоит в середине нижнего меню, шире — плавающей кнопкой */
+const assistantButton = (page: Page) => page.locator('#rail-assistant, #ai-assistant-toggle').filter({ visible: true });
+
 /* 360×440 — тот же телефон с открытой клавиатурой: Android уменьшает саму страницу */
 for (const [width, height] of [[360, 640], [360, 440], [667, 375], [844, 390]]) {
 	test(`the assistant's question field is on screen at ${width}x${height}`, async ({ page }) => {
 		await page.setViewportSize({ width, height });
 		await page.goto('/ru/category/mebel');
-		await page.locator('#ai-assistant-toggle').click();
+		await assistantButton(page).click();
 		await expect(page.locator('#ai-assistant')).toHaveClass(/is-open/);
 		// Поле обрезала сама панель, поэтому проверяем не размеры, а что под пальцем именно оно
 		const reachable = (selector: string) =>
@@ -226,4 +229,80 @@ test('phone cards pair the brand with the rating and the shops with the stock', 
 	await signIn(page);
 	await expect(page.locator('.tag--member').first()).toBeAttached();
 	expect(await broken(), 'signed in').toEqual([]);
+});
+
+/* Расположение на телефоне: цены видны без прокрутки, ничего не висит поверх товаров */
+test('phone home shows three categories and the shop prices on the first screen', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	for (const lang of ['ru', 'uz', 'en']) {
+		await page.goto(`/${lang}`);
+		await page.evaluate(() => document.fonts.ready);
+		const menu = (await page.locator('#rail').boundingBox())!;
+		for (const pill of await page.locator('#categories .pill').all()) await expect(pill, lang).toBeInViewport({ ratio: 1 });
+		const button = (await page.locator('.gap__foot .btn').boundingBox())!;
+		expect(button.y + button.height, lang).toBeLessThanOrEqual(menu.y);
+	}
+});
+
+test('phone catalogue keeps sorting and filters in one row, shops are one list', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/ru/category/mebel');
+	await expect(page.locator('html[data-hydrated]')).toBeAttached();
+	const tops = await page.locator('.controls-bar__sort, #filter-stock, .controls-bar__shops').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+	expect(tops).toHaveLength(3);
+	expect(new Set(tops).size).toBe(1);
+	expect((await page.locator('.card').first().boundingBox())!.y).toBeLessThan(844 * 0.36);
+
+	const all = await page.locator('#results-grid .card').count();
+	await page.locator('#shop-select').selectOption({ label: 'Idea' });
+	await expect(page.locator('.controls-bar__shops .select-now')).toHaveText('Idea');
+	await expect(page.locator('.controls-bar__shops')).toBeInViewport({ ratio: 1 });
+	const some = await page.locator('#results-grid .card').count();
+	expect(some).toBeGreaterThan(0);
+	expect(some).toBeLessThan(all);
+	await page.locator('#shop-select').selectOption('');
+	await expect(page.locator('#results-grid .card')).toHaveCount(all);
+});
+
+test('phone product window: shops with prices come before the chart, photos are swiped', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await signIn(page);
+	await page.goto('/ru/category/mebel');
+	await page.locator('.card[data-id=f01] .card__open').click();
+	await expect(page.locator('#overlay')).toHaveClass(/is-open/);
+	const sheet = page.locator('#sheet');
+	await expect(sheet.locator('.chart__line')).toBeAttached();
+	const place = await sheet.evaluate((el) => {
+		const box = (s: string) => el.querySelector(s)!.getBoundingClientRect();
+		const rows = [...el.querySelectorAll('.offer-row')].map((row) => row.getBoundingClientRect());
+		return { shops: rows.filter((row) => row.bottom <= box('.sheet__actions').top).length, last: rows.at(-1)!.bottom, chart: box('.sheet__chart-box').top };
+	});
+	expect(place.shops).toBeGreaterThanOrEqual(3);
+	expect(place.chart).toBeGreaterThanOrEqual(place.last);
+
+	// Точки под фото — те же кнопки, что миниатюры на компьютере
+	const photo = sheet.locator('.sheet__strip');
+	const dots = sheet.locator('.sheet__thumb');
+	await photo.evaluate((el) => el.scrollTo({ left: el.clientWidth * 2, behavior: 'instant' }));
+	await expect(dots.nth(2)).toHaveAttribute('aria-pressed', 'true');
+	await dots.nth(1).click();
+	await expect.poll(() => photo.evaluate((el) => Math.round(el.scrollLeft / el.clientWidth))).toBe(1);
+	await expect(dots.nth(1)).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('phone menu holds the assistant, the header holds the comparison counter', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await signIn(page);
+	await expect(page.locator('#ai-assistant-toggle')).toBeHidden();
+	await page.locator('#rail-assistant').click();
+	await expect(page.locator('#ai-assistant')).toHaveClass(/is-open/);
+	await expect(page.locator('#rail-assistant')).toHaveAttribute('aria-expanded', 'true');
+	await page.locator('#rail-assistant').click();
+	await expect(page.locator('#ai-assistant')).not.toHaveClass(/is-open/);
+
+	await page.goto('/ru/product/uglovoy-divan-milan-f01');
+	await page.locator('#sheet-compare').click();
+	await expect(page.locator('#badge-compare')).toHaveText('1');
+	await page.locator('.topnav [data-open-compare]').click();
+	await expect(page.locator('#drawer')).toHaveClass(/is-open/);
 });

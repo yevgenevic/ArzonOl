@@ -21,7 +21,7 @@
 	let { product, heading, onClose }: { product: Product; heading: 'h1' | 'h2'; onClose?: () => void } = $props();
 
 	const i18n = useI18n();
-	const { t, tr, plural, fill, money, formatPriceFrom, formatSavings, formatDelivery } = i18n;
+	const { t, tr, plural, fill, money, formatPriceFrom, formatDelivery } = i18n;
 	const catalog = useCatalog();
 
 	const title = $derived(tr(product.title));
@@ -123,7 +123,7 @@
 
 	<div class="sheet__price-panel">
 		<div class="sheet__price" id="sheet-price">{price}</div>
-		<div class="sheet__savings-badge" id="sheet-savings" hidden={!catalog.unlocked || sav.amount <= 0}>{catalog.unlocked && sav.amount > 0 ? formatSavings(sav.amount, sav.percent) : ''}</div>
+		<div class="sheet__savings-badge" id="sheet-savings" hidden={!catalog.unlocked || sav.amount <= 0}>{#if catalog.unlocked && sav.amount > 0}{t('sheet.savingsPrefix')} <span>{money(sav.amount)}</span><span class="sheet__savings-pct"> ({sav.percent}%)</span>{/if}</div>
 	</div>
 
 	<div class="sheet__offers-section">

@@ -36,6 +36,10 @@ export const assistant = {
 		byTouch = touch;
 		open = next;
 	},
+	/* Кнопка помощника. Касанием — фокус в поле не ставим: клавиатура телефона закрыла бы подсказки */
+	toggle(e: MouseEvent) {
+		assistant.setOpen(!open, e.detail > 0 && matchMedia('(pointer: coarse)').matches);
+	},
 	setProduct(id: string | null) {
 		productId = id;
 	},

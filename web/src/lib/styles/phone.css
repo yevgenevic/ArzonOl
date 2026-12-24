@@ -1,0 +1,693 @@
+/* Расположение на телефоне (выбрано 2026-12-25): цены видны на первом экране.
+   Только до 768px: на компьютер и планшет этот файл не влияет.
+   Лежит поверх theme.css, поэтому подключается сразу после него */
+
+:root :is(.select-now, .controls-bar__shops, .filter-pill__short) {
+	display: none;
+}
+
+/* На компьютере фото одно, и лента вокруг него ничего не меняет */
+.sheet__strip {
+	display: contents;
+}
+
+@media (max-width: 768px) {
+	/* ---------- Шапка: сравнение переехало сюда из нижнего меню ---------- */
+
+	:root .topnav__actions > .topnav__btn[data-open-compare] {
+		display: grid;
+		border-left: 1px solid var(--color-faint-border);
+	}
+
+	:root .topnav__actions .topnav__badge {
+		top: 3px;
+		right: 3px;
+	}
+
+	/* ---------- Нижнее меню: помощник в центре ---------- */
+
+	:root .ai-fab {
+		display: none;
+	}
+
+	:root .rail__link--ai {
+		color: var(--color-shop-violet);
+	}
+
+	/* Кружок выше меню на 7px, а подпись — на одной линии с соседними */
+	:root .rail__link--ai > svg {
+		width: 46px;
+		height: 46px;
+		margin-top: -14px;
+		padding: 12px;
+		border-radius: 50%;
+		background: var(--site-fill);
+		color: var(--color-pure-white);
+		box-shadow: 0 0 0 4px var(--dock-bg);
+	}
+
+	:root .ai-assistant:not(.is-kb, .is-tight) {
+		bottom: calc(var(--dock-h) + var(--dock-gap) * 2 + env(safe-area-inset-bottom, 0px));
+	}
+
+	/* ---------- Сортировка и фильтры: одна строка, листается вбок ---------- */
+
+	:root .controls-bar {
+		display: flex;
+		flex-flow: row nowrap;
+		align-items: center;
+		justify-content: flex-start;
+		gap: 6px;
+		margin: 0 calc(-1 * var(--spacing-24)) 4px;
+		padding: 10px var(--spacing-24);
+		border: 0;
+		overflow-x: auto;
+		scroll-padding-inline: var(--spacing-24);
+		scrollbar-width: none;
+	}
+
+	:root .controls-bar::-webkit-scrollbar {
+		display: none;
+	}
+
+	:root .controls-bar__sort {
+		flex: none;
+		width: auto;
+	}
+
+	:root .controls-bar .select-wrap {
+		position: relative;
+		display: flex;
+		flex: none;
+		align-items: center;
+		width: auto;
+		min-height: 40px;
+		padding: 0 30px 0 13px;
+		border: 1px solid var(--color-faint-border);
+		border-radius: 999px;
+		color: var(--color-muted-gray);
+		font-size: 13px;
+		font-weight: 500;
+		white-space: nowrap;
+	}
+
+	:root .controls-bar__sort .select-wrap,
+	:root .controls-bar .select-wrap.is-active {
+		border-color: transparent;
+		background: var(--site-price);
+		color: var(--color-ink-black);
+		font-weight: 600;
+	}
+
+	:root .controls-bar .select-wrap:has(.select:focus-visible) {
+		outline: 2px solid var(--color-shop-violet);
+		outline-offset: 2px;
+	}
+
+	:root .select-now {
+		display: block;
+	}
+
+	:root .controls-bar .select {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		opacity: 0;
+		font-size: 16px;
+	}
+
+	:root .controls-bar .select-arrow {
+		right: 11px;
+	}
+
+	:root .controls-bar .filter-pill {
+		flex: none;
+		gap: 6px;
+		padding-inline: 11px 13px;
+		font-size: 13px;
+	}
+
+	:root .filter-pill__short {
+		display: inline;
+	}
+
+	:root :is(.filter-pill__full, .controls-bar .platform-chips) {
+		display: none;
+	}
+
+	/* ---------- Главная: разделы целиком и сразу под ними цены ---------- */
+
+	:root .hero--home .hero__tagline {
+		display: none;
+	}
+
+	:root .hero.hero--home .categories {
+		display: grid;
+		/* Средняя шире, если длинное слово («Стройматериалы») в треть не входит */
+		grid-template-columns: minmax(0, 1fr) minmax(min-content, 1fr) minmax(0, 1fr);
+		gap: 8px;
+		overflow: visible;
+	}
+
+	:root .hero--home .categories .pill {
+		flex-direction: column;
+		justify-content: center;
+		gap: 5px;
+		grid-column: auto;
+		min-height: 68px;
+		padding: 8px 4px;
+		border-radius: 18px;
+		font-size: clamp(11px, 3.05vw, 13px);
+		letter-spacing: -0.02em;
+	}
+
+	:root .hero--home .categories .pill__icon {
+		width: 22px;
+		height: 22px;
+	}
+
+	/* Место под ёлки: ниже кнопок остаются сугробы */
+	:root .hero.hero--snow {
+		padding-block: 20px 84px;
+	}
+
+	:root .hero--snow .snow__grove {
+		bottom: 20px;
+		height: 74px;
+		background-position:
+			left 8px bottom,
+			left 48px bottom,
+			right 8px bottom,
+			right 48px bottom;
+		background-size:
+			auto 74px,
+			auto 52px,
+			auto 74px,
+			auto 52px;
+	}
+
+	:root .gap {
+		margin-top: 4px;
+	}
+
+	:root .gap .section__title {
+		font-size: clamp(20px, 6.1vw, 26px);
+		line-height: 1.2;
+	}
+
+	/* Что значит красный цвет, говорит строка «Переплата до …» под полосками */
+	:root .gap .home-sub {
+		display: none;
+	}
+
+	:root .gap .gap__grid {
+		margin-top: 12px;
+	}
+
+	/* Фото — маленькая картинка рядом с названием, полоски под ними во всю ширину */
+	:root .gap__main {
+		grid-template-columns: 76px minmax(0, 1fr);
+		gap: 0 14px;
+		padding: 14px;
+	}
+
+	:root .gap__body {
+		display: contents;
+	}
+
+	:root .gap__photo {
+		grid-area: 1 / 1 / 3 / 2;
+		width: 76px;
+		height: 76px;
+		border-radius: 18px;
+	}
+
+	:root .gap__brand {
+		align-self: end;
+		font-size: 13px;
+	}
+
+	:root .gap__name {
+		grid-column: 2;
+		align-self: start;
+		margin: 0;
+		font-size: 18px;
+		line-height: 1.2;
+	}
+
+	:root :is(.gap .gap__bars, .gap__foot) {
+		grid-column: 1 / -1;
+	}
+
+	:root .gap .gap__bars {
+		gap: 8px;
+		margin: 14px 0;
+	}
+
+	/* Итог и кнопка в одну строку. На 320px кнопка уходит вниз во всю ширину */
+	:root .gap__foot {
+		gap: 10px 12px;
+	}
+
+	:root .gap__sum {
+		flex: 99 1 0;
+		min-width: min-content;
+	}
+
+	:root .gap__sum b {
+		font-size: clamp(16px, 4.7vw, 20px);
+	}
+
+	:root .gap__sum span {
+		display: none;
+	}
+
+	:root .gap__foot .btn {
+		flex: 1 0 auto;
+		width: auto;
+		padding-inline: 18px;
+	}
+
+	/* ---------- Каталог: товары начинаются выше ---------- */
+
+	:root .hero.hero--compact {
+		padding-bottom: 0;
+	}
+
+	:root .hero--compact .hero__grid {
+		padding-block: 10px 0;
+	}
+
+	:root .hero--compact .hero__tagline {
+		display: none;
+	}
+
+	:root .hero--compact .search {
+		max-width: none;
+		margin: 0;
+	}
+
+	:root .hero--compact .search__field {
+		min-height: 52px;
+	}
+
+	:root .hero--compact .search__submit {
+		width: 40px;
+		height: 40px;
+	}
+
+	/* Не поместились — листаются до самого края экрана */
+	:root .hero--compact .categories {
+		margin: 10px calc(-1 * var(--spacing-24)) 0;
+		padding-inline: var(--spacing-24);
+	}
+
+	:root .hero--compact .categories .pill {
+		gap: 5px;
+		padding: 8px;
+		font-size: clamp(12px, 3.3vw, 13px);
+		letter-spacing: -0.02em;
+	}
+
+	:root .hero--compact .categories .pill__icon {
+		width: 16px;
+		height: 16px;
+	}
+
+	:root .content:has(.hero--compact) .section__head {
+		margin-bottom: 10px;
+	}
+
+	:root .content:has(.hero--compact) .results .section__title {
+		font-size: 24px;
+	}
+
+	/* В категории «Сбросить» вело на главную и спорило с заголовком: из категории
+	   выходят повторным нажатием на неё, фильтры снимаются там же, где ставились */
+	:root .content:has(.categories .is-active) .section__reset {
+		display: none;
+	}
+
+	:root .grid {
+		gap: 12px;
+	}
+
+	/* ---------- Окно и страница товара: магазины на первом экране ---------- */
+
+	/* Высота фото — то, что остаётся после названия, цены, трёх магазинов и кнопки */
+	:root .sheet {
+		--photo: clamp(150px, 94svh - 566px, 240px);
+		--photo-radius: 24px;
+	}
+
+	:root .product-page .sheet {
+		--photo: clamp(150px, 100svh - 640px, 240px);
+	}
+
+	/* Страница товара той же ширины, что окно: в узкой колонке названия магазинов рвались */
+	:root .product-page {
+		padding-inline: 0;
+	}
+
+	:root .product-page__crumbs {
+		padding-inline: var(--spacing-16);
+	}
+
+	/* Панель покупки ниже, чем просвет до меню: одной тени на него не хватает */
+	:root .product-page .sheet__actions {
+		box-shadow:
+			0 calc(var(--dock-h) / 2 + var(--dock-gap)) 0 var(--surface-surface),
+			0 calc(var(--dock-h) + var(--dock-gap) * 2) 0 var(--surface-surface);
+	}
+
+	:root .sheet__grabber {
+		height: 48px;
+	}
+
+	:root .sheet__close {
+		top: 4px;
+		width: 40px;
+		height: 40px;
+		margin: -44px 20px 4px auto;
+	}
+
+	/* Полоса с ручкой ложится на верх фото и становится непрозрачной, когда окно
+	   прокрутили: иначе крестик наезжал бы на текст. Где так нельзя, она стоит над фото */
+	@supports (animation-timeline: scroll()) {
+		:root .sheet__grabber {
+			margin-bottom: -24px;
+			animation: sheet-strip linear both;
+			animation-timeline: scroll();
+			animation-range: 0 24px;
+		}
+
+		/* Крестик лежит в углу фото, а при прокрутке прилипает к верху окна */
+		:root .sheet__close {
+			margin-block: 6px -46px;
+		}
+	}
+
+	/* Лента фото: по одному на экран, листается пальцем. Подложка у каждого своя:
+	   с общей Safari не смешивает фото, и у снимков на белом фоне виден белый квадрат */
+	:root .sheet__strip {
+		display: flex;
+		order: 1;
+		flex: none;
+		gap: 8px;
+		margin-inline: var(--spacing-12);
+		border-radius: var(--photo-radius);
+		overflow: auto hidden;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+	}
+
+	:root .sheet__strip::-webkit-scrollbar {
+		display: none;
+	}
+
+	:root .sheet__strip .sheet__photo {
+		flex: 0 0 100%;
+		width: 100%;
+		height: var(--photo);
+		margin: 0;
+		border-radius: var(--photo-radius);
+		aspect-ratio: auto;
+		scroll-snap-align: start;
+		scroll-snap-stop: always;
+		/* Свой слой: без него Safari не рисовал второе и следующие фото, кадр был пустым */
+		will-change: transform;
+	}
+
+	/* Миниатюры — точки поверх нижнего края фото. Нажать можно на 28px вокруг точки */
+	:root .sheet__thumbs {
+		position: relative;
+		z-index: 1;
+		flex: none;
+		align-self: center;
+		gap: 0;
+		width: auto;
+		height: 28px;
+		margin: -32px 0 4px;
+		padding: 0 4px;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--site-page) 76%, transparent);
+	}
+
+	:root .sheet__thumb,
+	:root .sheet__thumb[aria-pressed='true'] {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 28px;
+		height: 28px;
+		min-height: 0;
+		aspect-ratio: auto;
+		padding: 0;
+		border: 0;
+		border-radius: 999px;
+		background: none;
+		box-shadow: none;
+	}
+
+	:root .sheet__thumb img {
+		display: none;
+	}
+
+	:root .sheet__thumb::before {
+		content: '';
+		width: 8px;
+		height: 8px;
+		border-radius: 4px;
+		background: var(--color-warm-fog);
+		transition: width 160ms var(--ease-out);
+	}
+
+	:root .sheet__thumb[aria-pressed='true']::before {
+		width: 20px;
+		background: var(--site-fill);
+	}
+
+	:root .sheet__header {
+		padding-top: 8px;
+	}
+
+	:root #overlay .sheet__title,
+	:root .product-page .sheet__title {
+		font-size: 22px;
+		line-height: 1.18;
+	}
+
+	:root .sheet__rating > span {
+		white-space: nowrap;
+	}
+
+	/* Цена и выгода в одной строке: у выгоды подпись мелко сверху, сумма под ней */
+	:root .sheet .sheet__price-panel {
+		display: flex;
+		flex: none;
+		flex-flow: row wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 4px 8px;
+		margin-top: 8px;
+		padding: 10px 14px;
+		border-radius: 18px;
+	}
+
+	:root .sheet .sheet__price {
+		width: auto;
+		font-size: clamp(20px, 5.7vw, 24px);
+		line-height: 1.3;
+	}
+
+	:root .sheet .sheet__savings-badge:not([hidden]) {
+		display: grid;
+		margin: -3px -4px -3px 0;
+		padding: 4px 11px;
+		border-radius: 12px;
+		font-size: 11px;
+		font-weight: 500;
+		line-height: 1.25;
+		white-space: nowrap;
+	}
+
+	:root .sheet__savings-badge > span {
+		font-size: 13px;
+		font-weight: 600;
+	}
+
+	:root .sheet__savings-pct {
+		display: none;
+	}
+
+	:root .sheet .sheet__offers-section {
+		padding-top: 8px;
+	}
+
+	/* Заголовок и так понятен по значкам магазинов, но программа чтения его произносит */
+	:root .sheet__offers-heading,
+	:root .offer-row:not(.offer-row--seller) :is(.offer-row__best-badge, .offer-row__stock:not(.is-out)) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	:root .sheet__offers-table {
+		gap: 6px;
+	}
+
+	/* Магазин в одну строку: значок с названием и доставкой, цена, кнопка */
+	:root .offer-row:not(.offer-row--seller) {
+		position: relative;
+		grid-template-columns: minmax(0, 1fr) auto auto;
+		align-items: center;
+		gap: 0 8px;
+		min-height: 58px;
+		padding: 7px 8px 7px 12px;
+		border-radius: 18px;
+	}
+
+	:root .offer-row:not(.offer-row--seller) .offer-row__platform {
+		grid-area: 1 / 1;
+		align-self: end;
+	}
+
+	:root .offer-row:not(.offer-row--seller) .offer-row__name {
+		font-size: clamp(13px, 3.6vw, 14px);
+		letter-spacing: -0.01em;
+	}
+
+	:root .offer-row:not(.offer-row--seller) .offer-row__meta {
+		grid-area: 2 / 1;
+		align-self: start;
+		font-size: 12px;
+		line-height: 1.4;
+	}
+
+	:root .offer-row__stock.is-out + .offer-row__delivery {
+		display: none;
+	}
+
+	:root .offer-row:not(.offer-row--seller) .offer-row__price {
+		grid-area: 1 / 2 / 3 / 3;
+		font-size: clamp(14.5px, 4.1vw, 16px);
+		white-space: nowrap;
+	}
+
+	:root .offer-row:not(.offer-row--seller) .offer-row__action {
+		grid-area: 1 / 3 / 3 / 4;
+		width: auto;
+	}
+
+	:root .offer-row:not(.offer-row--seller) .offer-row__btn {
+		width: auto;
+		min-height: 44px;
+		padding: 0 clamp(9px, 10vw - 28px, 13px);
+		font-size: 13px;
+	}
+
+	/* Длинная подпись сжимала бы название магазина. Нет в наличии — нажимать нечего */
+	:root .offer-row__btn-full,
+	:root .offer-row--out:not(.offer-row--seller) .offer-row__action {
+		display: none;
+	}
+
+	:root .offer-row__btn-short {
+		display: inline;
+	}
+
+	/* Стрелка «в другой вкладке» отнимала место у названия магазина и цены */
+	:root :is(.offer-row:not(.offer-row--seller) .offer-row__btn, .sheet__buy) > svg {
+		display: none;
+	}
+
+	/* График — после магазинов: сначала где купить, потом как менялась цена */
+	:root .sheet__chart-box {
+		order: 8;
+	}
+
+	/* Покупка и три действия в один ряд */
+	:root .sheet__actions {
+		flex-wrap: nowrap;
+		gap: 8px;
+		padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px));
+	}
+
+	:root .sheet__actions .sheet__buy {
+		flex: 1 1 0;
+		width: auto;
+		min-width: 0;
+	}
+
+	/* Во всю ширину кнопки: иначе Safari ставил многоточие названию, которое помещалось */
+	:root .sheet__buy-text {
+		flex: 1;
+	}
+
+	:root .sheet__buy-price {
+		font-size: clamp(14px, 4.1vw, 16px);
+	}
+
+	:root .sheet__actions.has-buy .btn--ghost {
+		flex: none;
+		width: 48px;
+		height: 48px;
+	}
+}
+
+@keyframes sheet-strip {
+	from {
+		background-color: transparent;
+	}
+}
+
+/* Узкий телефон: у кнопки магазина остаётся значок, подпись произносит программа чтения */
+@media (max-width: 374px) {
+	:root .offer-row:not(.offer-row--seller) a.offer-row__btn {
+		width: 44px;
+		padding: 0;
+		gap: 0;
+		justify-content: center;
+		font-size: 0;
+	}
+
+	:root .offer-row:not(.offer-row--seller) a.offer-row__btn > svg {
+		display: block;
+	}
+
+	:root .sheet__actions.has-buy {
+		gap: 6px;
+	}
+
+	:root .sheet__actions.has-buy .btn--ghost {
+		width: 44px;
+	}
+
+	:root .sheet__actions .sheet__buy {
+		padding-inline: 14px 8px;
+	}
+}
+
+/* Телефон набок: меню низкое, подписи рядом со значками */
+@media (min-width: 480px) and (max-width: 768px) and (max-height: 480px) {
+	:root .rail__link--ai > svg {
+		width: 32px;
+		height: 32px;
+		margin: 0;
+		padding: 7px;
+		box-shadow: none;
+	}
+
+	/* Цена видна над кнопкой покупки */
+	:root .sheet,
+	:root .product-page .sheet {
+		--photo: 96px;
+	}
+}

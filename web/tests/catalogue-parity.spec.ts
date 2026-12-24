@@ -40,8 +40,12 @@ for (const lang of ['ru', 'uz', 'en'])
 			expect(await cardIds(newPage, '#results-grid')).toEqual(await cardIds(oldPage, '#results-grid'));
 			expect(await newPage.locator('#results-title').textContent()).toBe(await oldPage.locator('#results-title').textContent());
 			expect(await newPage.locator('#results-count').textContent()).toBe(await oldPage.locator('#results-count').textContent());
-			for (const selector of ['#results-title', '#results-count', '#results .section__reset'])
+			for (const selector of ['#results-title', '#results-count'])
 				for (const p of [oldPage, newPage]) await expect(p.locator(selector), selector).toBeVisible();
+			await expect(oldPage.locator('#results .section__reset')).toBeVisible();
+			// На телефоне из категории выходят повторным нажатием на неё: «Сбросить» спорило с заголовком
+			await expect(newPage.locator('#results .section__reset')).toBeVisible({ visible: width > 768 });
+			await expect(newPage.locator('#categories .pill.is-active')).toHaveAttribute('href', `/${lang}`);
 
 			// поиск: старая витрина ищет внутри выбранной категории, поэтому сначала возвращаемся на главную
 			await oldPage.locator('#results [data-reset]').click();

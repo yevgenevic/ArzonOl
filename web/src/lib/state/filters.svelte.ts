@@ -42,6 +42,9 @@ export const filters = {
 	togglePlatform(id: string): void {
 		platform = platform === id ? null : id;
 	},
+	setPlatform(id: string | null): void {
+		platform = id;
+	},
 	reset(): void {
 		inStockOnly = false;
 		platform = null;

@@ -6,16 +6,16 @@
 	import { readStored, writeStored } from '#lib/storage.ts';
 	import Lazy from './Lazy.svelte';
 
-	/* Кнопка помощника. Само окно (AiPanel) грузится при первом открытии:
-	   гостю, который им не пользуется, его код не нужен */
+	/* Кнопка помощника на компьютере и планшете: на телефоне она в нижнем меню (Rail).
+	   Само окно (AiPanel) грузится при первом открытии: гостю, который им не пользуется,
+	   его код не нужен */
 	const i18n = useI18n();
 	const { t } = i18n;
 	let hinting = $state(false);
 
 	function toggle(e: MouseEvent) {
 		hinting = false;
-		// Касанием — фокус в поле не ставим: клавиатура телефона закрыла бы подсказки
-		assistant.setOpen(!assistant.open, e.detail > 0 && matchMedia('(pointer: coarse)').matches);
+		assistant.toggle(e);
 	}
 
 	/* Подсказка у кнопки — один раз за браузер: иначе она превращается в баннер */
