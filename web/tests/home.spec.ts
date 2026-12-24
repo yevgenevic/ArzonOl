@@ -1,5 +1,6 @@
 import { isWinter } from '../src/lib/season.ts';
 import { expect, test, type Page } from './fixtures.ts';
+import { signUp as signUpAs } from './mail.ts';
 
 const API = 'http://127.0.0.1:8100';
 const digits = (text: string | null) => (text ?? '').replace(/\D/g, '');
@@ -70,12 +71,7 @@ test('scroller arrows move the rail', async ({ page }) => {
 type P = { id: string; cat: string; minPrice: number; offers: { platform: string; price: number; inStock: boolean }[] };
 const showcase = async (page: Page) => (await page.request.get(`${API}/api/showcase`)).json();
 
-async function signUp(page: Page) {
-	const response = await page.request.post('/api/auth/register', {
-		data: { email: `home-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`, password: 'test12345', name: 'Тест', lang: 'ru', region: 'tashkent' }
-	});
-	expect(response.status()).toBe(200);
-}
+const signUp = (page: Page) => signUpAs(page.request, 'home');
 
 test('home blocks stand in order, the filters are next to the rails', async ({ page }) => {
 	await page.goto('/ru');

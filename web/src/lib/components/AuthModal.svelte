@@ -4,12 +4,12 @@
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import { createOverlay } from '#lib/overlay.svelte.ts';
-	import { recoveryTexts } from '#lib/recovery/texts.ts';
+	import { mailTexts } from '#lib/mail-code/texts.ts';
 	import { dialogs, type AuthMode } from '#lib/state/dialogs.svelte.ts';
 	import { region } from '#lib/state/region.svelte.ts';
 	import { session } from '#lib/state/session.svelte.ts';
 	import { toast } from '#lib/state/toast.svelte.ts';
-	import PasswordRecovery from './PasswordRecovery.svelte';
+	import MailCode from './MailCode.svelte';
 
 	/* Окно входа и регистрации — #auth-modal и setAuthMode/submitAuth старой витрины */
 	const i18n = useI18n();
@@ -17,7 +17,7 @@
 	/* Демо без сервера: регистрироваться негде, поэтому вместо формы одна кнопка */
 	const { standalone, passwordReset } = useCatalog().refs;
 	const demo = Boolean(standalone);
-	const recovery = $derived(recoveryTexts[i18n.lang]);
+	const mail = $derived(mailTexts[i18n.lang]);
 	const overlay = createOverlay({ lockScroll: true, onEscape: () => dialogs.closeAuth() });
 
 	let node = $state<HTMLElement>();
@@ -28,8 +28,9 @@
 	let showPassword = $state(false);
 	let busy = $state(false);
 	let error = $state('');
-	/* Шаг «Забыли пароль?»; null — обычный вход */
-	let forgot = $state<'email' | 'code' | null>(null);
+	/* Шаг с письмом: confirm — код при регистрации, email и code — «Забыли пароль?»;
+	   null — обычные вход и регистрация */
+	let step = $state<'confirm' | 'email' | 'code' | null>(null);
 
 	$effect(() => {
 		if (!node) return;
@@ -42,7 +43,7 @@
 				// Каждое открытие — с чистой формой
 				name = email = password = error = '';
 				showPassword = false;
-				forgot = null;
+				step = null;
 				const { trigger, byPointer } = dialogs.takeOpener();
 				overlay.show(trigger, byPointer);
 			}
@@ -64,12 +65,14 @@
 		}
 	}
 
-	async function recover(on: boolean) {
-		forgot = on ? 'email' : null;
+	async function go(to: typeof step) {
+		step = to;
 		error = '';
 		await tick();
-		document.getElementById(on ? 'recovery-email' : 'auth-email')?.focus();
+		document.getElementById(to === 'confirm' ? 'mail-code' : to ? 'mail-email' : 'auth-email')?.focus();
 	}
+
+	const signup = () => ({ email: email.trim(), password, lang: i18n.lang, region: region.id, name: name.trim() });
 
 	function tabKeys(e: KeyboardEvent) {
 		const to = ({ ArrowRight: 1, ArrowLeft: -1, Home: 0, End: 1 } as Record<string, number>)[e.key];
@@ -85,14 +88,16 @@
 		if (busy) return;
 		error = '';
 		busy = true;
-		const payload: Record<string, string> = { email: email.trim(), password, lang: i18n.lang, region: region.id };
-		if (isReg) payload.name = name.trim();
 		try {
-			await session.auth(demo ? 'login' : mode, demo ? { lang: i18n.lang, region: region.id } : payload);
+			const done = demo
+				? await session.auth('login', { lang: i18n.lang, region: region.id })
+				: await session.auth(mode, isReg ? signup() : { email: email.trim(), password });
+			if (!done) return void go('confirm');
 			dialogs.closeAuth();
 			toast(t(isReg && !demo ? 'auth.registered' : 'auth.loggedIn'));
 		} catch (ex) {
-			error = t(ex instanceof ApiError ? ex.key : 'error.generic');
+			const status = ex instanceof ApiError ? ex.status : 0;
+			error = isReg && status === 502 ? mail.notSent : t(ex instanceof ApiError ? ex.key : 'error.generic');
 		} finally {
 			busy = false;
 		}
@@ -111,8 +116,8 @@
 				<img src="/logo-turquoise.webp" alt="ArzonOL" class="auth-card__logo-img" />
 				<span class="auth-card__brand-name">Arzon<span class="brand-green">OL</span></span>
 			</div>
-			<h2 class="auth-card__title" id="auth-title">{forgot ? recovery.title : t(demo ? 'auth.demoTitle' : isReg ? 'auth.registerTitle' : 'auth.loginTitle')}</h2>
-			<p class="auth-card__subtitle" id="auth-subtitle">{forgot === 'email' ? recovery.emailSub : forgot ? recovery.codeSub.replace('{email}', () => email.trim()) : t(demo ? 'auth.demoSub' : isReg ? 'auth.registerSub' : 'auth.loginSub')}</p>
+			<h2 class="auth-card__title" id="auth-title">{step ? (step === 'confirm' ? mail.confirmTitle : mail.title) : t(demo ? 'auth.demoTitle' : isReg ? 'auth.registerTitle' : 'auth.loginTitle')}</h2>
+			<p class="auth-card__subtitle" id="auth-subtitle">{step === 'email' ? mail.emailSub : step ? (step === 'confirm' ? mail.confirmSub : mail.codeSub).replace('{email}', () => email.trim()) : t(demo ? 'auth.demoSub' : isReg ? 'auth.registerSub' : 'auth.loginSub')}</p>
 		</div>
 
 		{#if demo}
@@ -129,8 +134,8 @@
 					<span>{t('auth.demoNote')}</span>
 				</div>
 			</form>
-		{:else if forgot}
-			<PasswordRecovery bind:step={forgot} bind:email onback={() => recover(false)} />
+		{:else if step}
+			<MailCode bind:step bind:email {signup} onback={() => go(null)} />
 		{:else}
 		<!-- Плашка активной вкладки (.auth-tabs::before) едет к выбранной -->
 		<div class="auth-tabs" role="tablist" data-mode={mode} aria-label={t('auth.modeAria')} tabindex="-1" onkeydown={tabKeys}>
@@ -172,7 +177,7 @@
 			</div>
 
 			{#if passwordReset && !isReg}
-				<button type="button" class="link-btn auth-forgot" id="auth-forgot" onclick={() => recover(true)}>{recovery.link}</button>
+				<button type="button" class="link-btn auth-forgot" id="auth-forgot" onclick={() => go('email')}>{mail.link}</button>
 			{/if}
 
 			<div class="auth-card__error" id="auth-error" hidden={!error} role="alert">{error}</div>

@@ -31,8 +31,11 @@ class RateLimiter:
 
 
 auth_limiter = RateLimiter(20, 600)
-# Письма с кодом на один адрес: чужой ящик через нас не завалить
+# Письма с кодом: на один адрес, с одного устройства или сети и всего за сутки.
+# Чужой ящик через нас не завалить, а Gmail не закроет отправку: у него предел около 500 в день
 code_limiter = RateLimiter(5, 3600)
+sender_limiter = RateLimiter(15, 3600)
+letters_limiter = RateLimiter(400, 86400)
 analytics_limiter = RateLimiter(120, 60)
 # Сломанная страница может слать ошибку в цикле: с одного адреса — не чаще 20 в минуту
 errors_limiter = RateLimiter(20, 60)

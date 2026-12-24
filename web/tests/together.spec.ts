@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures.ts';
+import { signUp } from './mail.ts';
 
 /* «Мои цены»: общий итог отмеченных товаров. Демо без сервера, кроме последнего теста */
 const DEMO = 'http://localhost:4175';
@@ -131,23 +132,14 @@ test.describe('demo', () => {
 });
 
 test('amounts belong to one person: another account on the same computer starts from one', async ({ page }) => {
-	const signUp = async (tag: string) =>
-		expect(
-			(
-				await page.request.post('/api/auth/register', {
-					headers: { 'x-forwarded-for': `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 254) + 1).join('.')}` },
-					data: { email: `${tag}-${Date.now()}@example.com`, password: 'test12345', name: 'Тест', lang: 'ru', region: 'tashkent' }
-				})
-			).status()
-		).toBe(200);
-	await signUp('amount-a');
+	await signUp(page.request, 'amount-a');
 	await track(page, ['f01', 'f05']);
 	await page.goto('/ru/favorites');
 	const input = page.locator('#together [data-product=f05] input');
 	await input.fill('6');
 	await page.reload();
 	await expect(input).toHaveValue('6');
-	await signUp('amount-b');
+	await signUp(page.request, 'amount-b');
 	await track(page, ['f01', 'f05']);
 	await page.reload();
 	await expect(input).toHaveValue('1');

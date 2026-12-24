@@ -43,6 +43,15 @@ CREATE TABLE IF NOT EXISTS password_resets (
     expires_at TEXT    NOT NULL
 );
 
+-- Код из письма для регистрации. Имени и пароля здесь нет: они приходят вместе с кодом,
+-- и чужая заявка на ту же почту не подменит пароль хозяина
+CREATE TABLE IF NOT EXISTS signup_codes (
+    email      TEXT    PRIMARY KEY,
+    code_hash  TEXT    NOT NULL,
+    attempts   INTEGER NOT NULL DEFAULT 0,
+    expires_at TEXT    NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS categories (
     id       TEXT PRIMARY KEY,
     icon     TEXT NOT NULL,

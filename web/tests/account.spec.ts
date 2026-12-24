@@ -1,5 +1,6 @@
 import type { Route } from '@playwright/test';
 import { expect, test, type Page } from './fixtures.ts';
+import { codeFor, signUp as signUpAs } from './mail.ts';
 
 /* Сквозные сценарии вошедшего покупателя. База стенда свежая на каждый прогон;
    вход ограничен 20 попытками за 10 минут с адреса — регистраций здесь немного */
@@ -7,16 +8,13 @@ const PASSWORD = 'test12345';
 const email = (tag: string) => `${tag}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`;
 
 /* Вход без формы: cookie сессии ложится в контекст страницы */
-/* Каждый человек — со своего адреса: с одного сервер пускает 20 раз за десять минут,
-   а тестов с регистрацией уже больше */
-const address = () => `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 254) + 1).join('.')}`;
+const signUp = (page: Page, tag: string) => signUpAs(page.request, tag, { password: PASSWORD });
 
-async function signUp(page: Page, tag: string) {
-	const response = await page.request.post('/api/auth/register', {
-		headers: { 'x-forwarded-for': address() },
-		data: { email: email(tag), password: PASSWORD, name: 'Тест', lang: 'ru', region: 'tashkent' }
-	});
-	expect(response.status()).toBe(200);
+/* Второй шаг регистрации в окне: код из письма */
+async function confirmMail(page: Page, mail: string) {
+	await expect(page.locator('#mail-code')).toBeFocused();
+	await page.fill('#mail-code', codeFor(mail));
+	await page.locator('#mail-submit').click();
 }
 
 const card = (page: Page, id: string) => page.locator(`.card[data-id=${id}]`).first();
@@ -28,9 +26,11 @@ test('signing up in the window unlocks prices once and the gate is gone', async 
 	await expect(page.locator('#auth-modal')).toHaveClass(/is-open/);
 	await expect(page.locator('#auth-title')).toHaveText('Регистрация');
 	await page.fill('#auth-name', 'Алишер');
-	await page.fill('#auth-email', email('form'));
+	const mail = email('form');
+	await page.fill('#auth-email', mail);
 	await page.fill('#auth-password', PASSWORD);
 	await page.locator('#auth-submit').click();
+	await confirmMail(page, mail);
 	await expect(page.locator('#auth-modal')).toBeHidden();
 	await expect(page.locator('.offers-gate')).toHaveCount(0);
 	const best = page.locator('#sheet-offers .offer-row--best');
@@ -408,9 +408,11 @@ test('signing up on a slow line keeps the prices open and the guest picks', asyn
 	await page.reload();
 	await page.locator('.offers-gate [data-auth=register]').click();
 	await page.fill('#auth-name', 'Гость');
-	await page.fill('#auth-email', email('slow-line'));
+	const mail = email('slow-line');
+	await page.fill('#auth-email', mail);
 	await page.fill('#auth-password', PASSWORD);
 	await page.locator('#auth-submit').click();
+	await confirmMail(page, mail);
 	await expect(page.locator('#auth-modal')).toBeHidden();
 	await expect(page.locator('#sheet-chart-box')).toBeVisible();
 	const late = page.waitForResponse('**/api/products');

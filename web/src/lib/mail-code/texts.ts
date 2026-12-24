@@ -1,6 +1,6 @@
 import type { Lang } from '#lib/i18n/index.ts';
 
-/* Тексты «Забыли пароль?» грузятся вместе с окном входа, а не с каждой страницей */
+/* Тексты регистрации с кодом и «Забыли пароль?» грузятся вместе с окном входа, а не с каждой страницей */
 const ru = {
 	link: 'Забыли пароль?',
 	title: 'Новый пароль',
@@ -17,6 +17,11 @@ const ru = {
 	againIn: 'Отправить ещё раз через {n} с',
 	back: 'Вернуться ко входу',
 	done: 'Пароль изменён, вы вошли',
+	confirmTitle: 'Подтвердите почту',
+	confirmSub: 'Мы отправили код на {email}. Он действует 15 минут. Письма нет — загляните в «Спам».',
+	confirm: 'Подтвердить',
+	confirming: 'Проверяем…',
+	change: 'Изменить почту',
 	wrongCode: 'Код не подошёл или устарел. Проверьте цифры или запросите новый',
 	notSent: 'Письмо не отправилось. Попробуйте чуть позже'
 };
@@ -37,6 +42,11 @@ const uz: typeof ru = {
 	againIn: '{n} soniyadan keyin yana yuborish',
 	back: 'Kirishga qaytish',
 	done: 'Parol o‘zgardi, tizimga kirdingiz',
+	confirmTitle: 'Emailni tasdiqlang',
+	confirmSub: '{email} manziliga kod yubordik. U 15 daqiqa amal qiladi. Xat kelmasa, «Spam»ni tekshiring.',
+	confirm: 'Tasdiqlash',
+	confirming: 'Tekshirilmoqda…',
+	change: 'Emailni o‘zgartirish',
 	wrongCode: 'Kod mos kelmadi yoki eskirgan. Raqamlarni tekshiring yoki yangi kod so‘rang',
 	notSent: 'Xat yuborilmadi. Birozdan keyin urinib ko‘ring'
 };
@@ -57,8 +67,13 @@ const en: typeof ru = {
 	againIn: 'Send again in {n} s',
 	back: 'Back to log in',
 	done: 'Password changed, you’re logged in',
+	confirmTitle: 'Confirm your email',
+	confirmSub: 'We sent a code to {email}. It works for 15 minutes. No email? Check your spam folder.',
+	confirm: 'Confirm',
+	confirming: 'Checking…',
+	change: 'Change email',
 	wrongCode: 'The code is wrong or has expired. Check the digits or ask for a new one',
 	notSent: 'The email wasn’t sent. Try again a little later'
 };
 
-export const recoveryTexts = { ru, uz, en } satisfies Record<Lang, typeof ru>;
+export const mailTexts = { ru, uz, en } satisfies Record<Lang, typeof ru>;

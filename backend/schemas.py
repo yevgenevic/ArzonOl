@@ -8,9 +8,13 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 ShopId = Annotated[int, Field(ge=1, le=2**31)]
 
 
+MailCode = Annotated[str, Field(pattern=r"^[0-9]{6}$")]
+
+
 class RegisterIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=6, max_length=128)
+    code: MailCode | None = None  # из письма; без него сервер это письмо и шлёт
     name: str = Field(default="", max_length=80)
     region: str = Field(default="tashkent", min_length=1, max_length=40)
     lang: Literal["ru", "uz", "en"] = "ru"
@@ -28,7 +32,7 @@ class ForgotIn(BaseModel):
 
 class ResetIn(BaseModel):
     email: EmailStr
-    code: str = Field(pattern=r"^[0-9]{6}$")
+    code: MailCode
     password: str = Field(min_length=6, max_length=128)
 
 

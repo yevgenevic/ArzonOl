@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures.ts';
+import { signUp } from './mail.ts';
 
 /* Калькулятор ремонта (/calculator) */
 const API = 'http://127.0.0.1:8100';
@@ -8,7 +9,7 @@ type P = { id: string; minPrice: number; offers: { price: number; inStock: boole
 
 test('the list is ready on the server, with the lowest prices and no closed ones', async ({ playwright, request }) => {
 	const member = await playwright.request.newContext({ baseURL: API });
-	await member.post('/api/auth/register', { headers: { origin: API }, data: { email: `calc-${Date.now()}@example.com`, password: 'TestPassword123', name: 'Calc test' } });
+	await signUp(member, 'calc', { headers: { origin: API } });
 	const products: P[] = (await (await member.get('/api/products')).json()).products;
 	await member.dispose();
 	const open = new Set(products.map((p) => p.minPrice));
@@ -70,7 +71,7 @@ test('a guest sees who has everything; after sign-in, what each shop costs', asy
 	await page.locator('.calc [data-auth=register]').click();
 	await expect(page.locator('#auth-modal')).toHaveClass(/is-open/);
 
-	await page.request.post('/api/auth/register', { headers: { origin: 'http://localhost:4173' }, data: { email: `calc-m-${Date.now()}@example.com`, password: 'TestPassword123', name: 'Calc member' } });
+	await signUp(page.request, 'calc-m', { headers: { origin: 'http://localhost:4173' } });
 	await page.goto('/ru/calculator');
 	await expect(page.locator('.totals__bar')).toHaveCount(3);
 	await expect(page.locator('.calc__where')).toHaveCount(3);

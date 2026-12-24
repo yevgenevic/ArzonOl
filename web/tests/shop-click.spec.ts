@@ -1,14 +1,10 @@
 import { expect, test, type Page } from './fixtures.ts';
+import { signUp as signUpAs } from './mail.ts';
 
 /* Переход в магазин — заработок сайта: ссылки идут через /api/go, главная
    кнопка окна товара ведёт в самый дешёвый магазин. Демо-каталог ссылок не
    имеет, поэтому ответ API подменяется настоящими адресами */
-async function signUp(page: Page) {
-	const r = await page.request.post('/api/auth/register', {
-		data: { email: `go-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`, password: 'test12345', name: 'Тест', lang: 'ru', region: 'tashkent' }
-	});
-	expect(r.status()).toBe(200);
-}
+const signUp = (page: Page) => signUpAs(page.request, 'go');
 
 async function realLinks(page: Page) {
 	await page.route('**/api/products', async (route) => {

@@ -1,16 +1,12 @@
 import { expect, test, type Page } from './fixtures.ts';
+import { signUp as signUpAs } from './mail.ts';
 
 /* AI-функции. На стенде ключа AI нет: без подмены чат отвечает по каталогу,
    с подменой ответов API проверяется вывод */
 const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
 const HOSTILE = '<img src=x onerror="window.__pwned=1"><b>жирный</b>';
 
-async function signUp(page: Page) {
-	const response = await page.request.post('/api/auth/register', {
-		data: { email: `ai-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`, password: 'test12345', name: 'Тест', lang: 'ru', region: 'tashkent' }
-	});
-	expect(response.status()).toBe(200);
-}
+const signUp = (page: Page) => signUpAs(page.request, 'ai');
 
 test('assistant without an AI key answers from the catalog and says so', async ({ page }) => {
 	await page.goto('/uz');

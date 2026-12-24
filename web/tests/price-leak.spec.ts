@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures.ts';
+import { signUp } from './mail.ts';
 import { productPath } from '../src/lib/catalog/address.ts';
 
 const API = 'http://127.0.0.1:8100';
@@ -6,11 +7,7 @@ type P = { id: string; cat: string; brand: string; title: { ru: string; uz: stri
 
 test('guest pages carry the lowest price and no other price of any product', async ({ playwright, request }) => {
 	const member = await playwright.request.newContext({ baseURL: API });
-	const signup = await member.post('/api/auth/register', {
-		headers: { origin: API },
-		data: { email: `leak-${Date.now()}@example.com`, password: 'TestPassword123', name: 'Leak test' }
-	});
-	expect(signup.status()).toBe(200);
+	await signUp(member, 'leak', { headers: { origin: API } });
 	const products: P[] = (await (await member.get('/api/products')).json()).products;
 	expect(products.some((p) => p.offers.length > 1)).toBe(true);
 

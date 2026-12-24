@@ -169,7 +169,7 @@ python3 backend/demo_snapshot.py
 | `ARZONOL_DEMO=0` | Каталог настоящий: API перестаёт сообщать `demo: true`. По умолчанию включено |
 | `OPENROUTER_API_KEY` | Необязательный ключ для AI-чата и текстовых обзоров |
 | `OPENROUTER_MODEL` | Модель OpenRouter, по умолчанию `openrouter/free` |
-| `ARZONOL_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM` | Почта, с которой уходят коды для нового пароля. Порт по умолчанию 587. Без них ссылки «Забыли пароль?» на сайте нет |
+| `ARZONOL_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM` | Почта, с которой уходят коды для регистрации и нового пароля. Порт по умолчанию 587. Без них регистрация идёт без кода, а ссылки «Забыли пароль?» на сайте нет |
 | `PYTHON` | Интерпретатор для npm launcher |
 | `PORT` | Порт npm launcher, по умолчанию 8000 |
 

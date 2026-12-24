@@ -345,9 +345,11 @@ export const session = {
 		}, 60000);
 	},
 
-	/* Ошибку бросает вызывающему: она показывается у формы */
-	async auth(mode: 'login' | 'register' | 'reset', payload: Record<string, string>): Promise<void> {
-		const { user: me } = await api<{ user: User }>(`/api/auth/${mode}`, { method: 'POST', body: payload });
+	/* Ошибку бросает вызывающему: она показывается у формы. false — вход ещё не состоялся:
+	   сервер отправил код на почту и ждёт регистрацию вместе с ним */
+	async auth(mode: 'login' | 'register' | 'reset', payload: Record<string, string>): Promise<boolean> {
+		const { user: me } = await api<{ user?: User }>(`/api/auth/${mode}`, { method: 'POST', body: payload });
+		if (!me) return false;
 		turn++;
 		user = me;
 		setMember(true);
@@ -360,6 +362,7 @@ export const session = {
 		await pullUserData();
 		if (!wasUnlocked && products) playUnlock();
 		void checkNotifications();
+		return true;
 	},
 
 	async logout(): Promise<void> {

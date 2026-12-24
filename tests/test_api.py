@@ -75,8 +75,8 @@ class MailBox(socketserver.ThreadingTCPServer):
         threading.Thread(target=self.serve_forever, daemon=True).start()
 
 
-class PasswordResetTests(unittest.TestCase):
-    """Забытый пароль: код из письма, новый пароль, вход."""
+class MailCodeTests(unittest.TestCase):
+    """Коды из писем: регистрация и забытый пароль."""
 
     @classmethod
     def setUpClass(cls):
@@ -107,9 +107,19 @@ class PasswordResetTests(unittest.TestCase):
 
     def person(self, name, password='OldPassword1'):
         address = f'{name}@example.com'
-        status, _, headers = self.ask('/api/auth/register', {'email': address, 'password': password})
+        status, _, headers = self.sign_up(address, self.signup_code(address), password)
         self.assertEqual(status, 200)
         return address, headers['Set-Cookie'].split(';')[0]
+
+    def sign_up(self, address, code=None, password='OldPassword1', **extra):
+        return self.ask('/api/auth/register', {'email': address, 'password': password, 'code': code, **extra})
+
+    def signup_code(self, address, **extra):
+        status, body, headers = self.sign_up(address, **extra)
+        self.assertEqual((status, body, headers['Set-Cookie']), (200, {'confirm': True}, None))
+        to, letter = self.box.letters[-1]
+        self.assertEqual(to, address)
+        return re.search(r'\b\d{6}\b', letter.get_content()).group()
 
     def code_for(self, address, lang='ru'):
         self.assertEqual(self.ask('/api/auth/forgot', {'email': address, 'lang': lang})[:2], (200, {'ok': True}))
@@ -119,6 +129,72 @@ class PasswordResetTests(unittest.TestCase):
 
     def reset(self, address, code, password='NewPassword1'):
         return self.ask('/api/auth/reset', {'email': address, 'code': code, 'password': password})
+
+    def rows(self, sql, *args):
+        with closing(sqlite3.connect(self.db)) as conn:
+            return conn.execute(sql, args).fetchall()
+
+    def test_account_appears_only_with_the_code_from_the_letter(self):
+        address = 'signup@example.com'
+        code = self.signup_code(address, name='Алишер')
+        self.assertEqual(self.rows('SELECT 1 FROM users WHERE email = ?', address), [])
+        self.assertEqual(self.ask('/api/auth/login', {'email': address, 'password': 'OldPassword1'})[0], 401)
+        self.assertEqual(self.sign_up(address, f'{(int(code) + 1) % 10**6:06d}')[0], 400)
+        status, body, headers = self.sign_up(address, code, name='Алишер')
+        self.assertEqual((status, body['user']['email'], body['user']['name']), (200, address, 'Алишер'))
+        self.assertEqual(self.ask('/api/auth/me', cookie=headers['Set-Cookie'].split(';')[0])[0], 200)
+        # Код погашен, а почта занята
+        self.assertEqual(self.rows('SELECT 1 FROM signup_codes WHERE email = ?', address), [])
+        self.assertEqual(self.sign_up(address)[0], 409)
+        self.assertEqual(len(self.box.letters), 1)
+
+    def test_a_stranger_cannot_slip_in_their_password(self):
+        address = 'victim@example.com'
+        self.signup_code(address, password='VictimPass1')
+        # Посторонний начал регистрацию на ту же почту: хозяин вводит код из последнего письма
+        code = self.signup_code(address, password='Stranger1')
+        self.assertEqual(self.sign_up(address, code, 'VictimPass1')[0], 200)
+        self.assertEqual(self.ask('/api/auth/login', {'email': address, 'password': 'Stranger1'})[0], 401)
+        self.assertEqual(self.ask('/api/auth/login', {'email': address, 'password': 'VictimPass1'})[0], 200)
+
+    def test_signup_code_dies_after_five_tries_or_fifteen_minutes(self):
+        address = 'tries@example.com'
+        code = self.signup_code(address)
+        for _ in range(5):
+            self.assertEqual(self.sign_up(address, f'{(int(code) + 1) % 10**6:06d}')[0], 400)
+        self.assertEqual(self.sign_up(address, code)[0], 400)
+        code = self.signup_code(address)
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            self.assertAlmostEqual(conn.execute("SELECT (julianday(expires_at) - julianday('now')) * 1440 FROM signup_codes WHERE email = ?", (address,)).fetchone()[0], 15, delta=0.5)
+            conn.execute("UPDATE signup_codes SET expires_at = datetime('now', '-1 second')")
+        self.assertEqual(self.sign_up(address, code)[0], 400)
+        # Просроченные коды с адресами не копятся
+        self.signup_code('next@example.com')
+        self.assertEqual(self.rows('SELECT email FROM signup_codes'), [('next@example.com',)])
+
+    def test_parallel_confirmations_make_one_account(self):
+        address = 'double@example.com'
+        code = self.signup_code(address)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+            statuses = list(pool.map(lambda _: self.sign_up(address, code)[0], range(5)))
+        self.assertEqual(statuses.count(200), 1, statuses)
+        self.assertTrue(set(statuses) <= {200, 400, 409}, statuses)
+        self.assertEqual(self.rows('SELECT count(*) FROM users WHERE email = ?', address), [(1,)])
+
+    def test_signup_letter_is_about_signing_up(self):
+        for lang, words in (('ru', 'закончить регистрацию'), ('uz', 'Ro‘yxatdan o‘tishni'), ('en', 'finish signing up')):
+            code = self.signup_code(f'letter-{lang}@example.com', lang=lang)
+            self.assertIn(words, self.box.letters[-1][1].get_content())
+            self.assertIn(code, self.box.letters[-1][1]['Subject'])
+
+    def test_failed_signup_letter_is_reported(self):
+        self.box.broken = True
+        self.assertEqual(self.sign_up('nomail@example.com')[0], 502)
+
+    def test_one_network_cannot_burn_the_daily_letters(self):
+        ip = {'X-Forwarded-For': '10.77.77.77'}
+        statuses = [APIRegressionTests.request.__func__(self, '/api/auth/register', {'email': f'many{i}@example.com', 'password': 'OldPassword1'}, headers=ip)[0] for i in range(16)]
+        self.assertEqual(statuses, [200] * 15 + [429])
 
     def test_code_from_the_letter_sets_a_new_password_and_closes_old_sessions(self):
         address, old = self.person('forgot')
@@ -184,7 +260,8 @@ class PasswordResetTests(unittest.TestCase):
     def test_one_address_gets_at_most_five_letters_an_hour(self):
         address, _ = self.person('flood')
         statuses = [self.ask('/api/auth/forgot', {'email': address})[0] for _ in range(6)]
-        self.assertEqual(statuses, [200] * 5 + [429])
+        # Одно письмо из пяти уже ушло при регистрации
+        self.assertEqual(statuses, [200] * 4 + [429] * 2)
         self.assertEqual(len(self.box.letters), 5)
 
     def test_mail_failure_is_reported_without_the_address_in_the_log(self):
@@ -211,6 +288,10 @@ class PasswordResetTests(unittest.TestCase):
             urllib.request.urlopen(request, timeout=10)
         self.assertEqual(refused.exception.code, 503)
         refused.exception.close()
+        # Без почты регистрация идёт как раньше, сразу
+        request = urllib.request.Request(base + '/api/auth/register', b'{"email":"plain@example.com","password":"OldPassword1"}', {'Content-Type': 'application/json'})
+        with urllib.request.urlopen(request, timeout=10) as response:
+            self.assertEqual(json.loads(response.read())['user']['email'], 'plain@example.com')
 
 
 class MailSetupTests(unittest.TestCase):
