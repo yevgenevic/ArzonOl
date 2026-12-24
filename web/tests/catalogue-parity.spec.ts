@@ -5,7 +5,7 @@ const OLD = 'http://127.0.0.1:8100/';
    размеры со старой не сверяются. Сверяется состав: что видно и что скрыто */
 // В старой разметке первым идёт скрытый блок результатов, поэтому заголовки лент ищем внутри #sections
 const BLOCKS = ['#search-form', '.card >> nth=0 >> .fav', '#sections .section__title >> nth=0', '#sections .section__count >> nth=0',
-	'.brand-chip >> nth=0', '.partners__title'];
+	'#partners-groups li >> nth=0', '.partners__title'];
 
 const cardIds = (page: Page, scope: string) =>
 	page.locator(`${scope} .card`).evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.id));

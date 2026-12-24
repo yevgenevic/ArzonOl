@@ -2,69 +2,67 @@
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { PARTNERS, partnerCount, type Partner } from '#lib/catalog/home.ts';
 	import { shopIcon, wordmark } from '#lib/catalog/logos.ts';
+	import { MORE_BRANDS } from '#lib/home/partners.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
+	import { filters } from '#lib/state/filters.svelte.ts';
 
-	const { t, plural } = useI18n();
+	const i18n = useI18n();
+	const { t, plural } = i18n;
 	const catalog = useCatalog();
-	const groups = [
-		{ label: 'partners.markets', items: PARTNERS.filter((p) => p.kind === 'market') },
-		{ label: 'partners.brands', items: PARTNERS.filter((p) => p.kind === 'brand') }
-	];
+	const home = $derived(`/${i18n.lang}`);
 
-	/* Картинки за краем ленты браузер считает далёкими и начал бы грузить уже на
-	   виду. Поэтому, как только блок близко, грузим все сразу */
-	let near = $state(false);
-	function approach(node: HTMLElement) {
-		const seen = new IntersectionObserver(([entry]) => {
-			if (!entry.isIntersecting) return;
-			near = true;
-			seen.disconnect();
-		}, { rootMargin: '600px' });
-		seen.observe(node);
-		return () => seen.disconnect();
-	}
+	/* Компания, чьих товаров сейчас нет, не показывается: нажатие привело бы в пустой список */
+	const known = $derived(PARTNERS.map((p) => ({ ...p, count: partnerCount(catalog.products, p) })).filter((p) => p.count > 0));
+	// Где выбор больше, тот и раньше: полоски идут лесенкой
+	const shops = $derived(known.filter((p) => p.kind === 'market').sort((a, b) => b.count - a.count));
+	const brands = $derived(known.filter((p) => p.kind === 'brand'));
+	const allBrands = $derived(new Set(catalog.products.map((p) => p.brand)).size);
 </script>
 
-{#snippet signs(items: Partner[], copy = false)}
-	<ul class="partners__chips" aria-hidden={copy || undefined}>
-		{#each items as p (p.id)}
-			{@const count = partnerCount(catalog.products, p)}
-			<li class={['brand-chip', count > 0 && 'has-count']}>
-				<span class="brand-chip__sign">
-					{#if p.sign === 'word'}
-						<img class="brand-chip__word" src={wordmark(p.id)} alt={p.name} width="122" height="42" loading={near ? 'eager' : 'lazy'} />
-					{:else}
-						{#if p.sign === 'icon'}<img class="brand-chip__icon" src={shopIcon(p.id)} alt="" width="30" height="30" loading={near ? 'eager' : 'lazy'} />{/if}
-						<span class="brand-chip__name">{p.name}</span>
-					{/if}
-				</span>
-				{#if count > 0}<span class="brand-chip__count"><b>{count}</b> {plural('count', count)}</span>{/if}
-			</li>
-		{/each}
-	</ul>
+{#snippet sign(p: Partner)}
+	<span class="where-sign">
+		{#if p.sign === 'word'}
+			<img class="where-sign__word" src={wordmark(p.id)} alt={p.name} width="122" height="42" loading="lazy" />
+		{:else}
+			{#if p.sign === 'icon'}<img class="where-sign__icon" src={shopIcon(p.id)} alt="" width="30" height="30" loading="lazy" />{/if}
+			<span class="where-sign__name">{p.name}</span>
+		{/if}
+	</span>
 {/snippet}
 
-<!-- Маркетплейсы и бренды: две бегущие ленты вывесок. Под курсором лента стоит, а
-     вывеска сменяется числом товаров компании в каталоге -->
-<section class="partners" id="partners" aria-labelledby="partners-title" {@attach approach}>
+<!-- Магазины и бренды. Плитка магазина включает тот же фильтр, что и панель над лентами,
+     плитка бренда ведёт в поиск -->
+<section class="partners" id="partners" aria-labelledby="partners-title">
 	<div class="page">
 		<div class="partners__head">
 			<h2 class="partners__title" id="partners-title">{t('partners.title')}</h2>
 			<p class="partners__sub">{t('partners.sub')}</p>
 		</div>
-		<div class="partners__groups" id="partners-groups">
-			{#each groups as group (group.label)}
-				<div class="partners__group">
-					<h3 class="partners__group-title">{t(group.label)}<span class="partners__group-count">{group.items.length}</span></h3>
-					<div class="partners__strip">
-						<!-- Второй такой же список замыкает ленту в кольцо -->
-						<div class="partners__track" style="--n:{group.items.length}">
-							{@render signs(group.items)}
-							{@render signs(group.items, true)}
-						</div>
-					</div>
-				</div>
-			{/each}
+		<div class="where" id="partners-groups">
+			<div class="where__panel where__panel--shops">
+				<h3 class="where__name">{t('partners.markets')} <span>{shops.length}</span></h3>
+				<ul class="where__grid">
+					{#each shops as p (p.id)}
+						<li>
+							<a class="where-tile" href="{home}#controls-bar" data-shop={p.id} onclick={() => filters.setPlatform(p.id)}>
+								{@render sign(p)}
+								<span class="where-tile__count"><b>{p.count}</b> {plural('count', p.count)}</span>
+								<!-- Какую часть каталога продаёт магазин -->
+								<span class="where-tile__bar" style="--share:{(p.count / catalog.products.length) * 100}%"></span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</div>
+			<div class="where__panel where__panel--brands">
+				<h3 class="where__name">{t('partners.brands')} <span>{allBrands}</span></h3>
+				<ul class="where__grid">
+					{#each brands as p (p.id)}
+						<li><a class="where-tile" href="{home}/search?q={encodeURIComponent(p.name)}">{@render sign(p)}</a></li>
+					{/each}
+				</ul>
+				{#if allBrands > brands.length}<p class="where__more">{MORE_BRANDS[i18n.lang].replace('{n}', String(allBrands - brands.length))}</p>{/if}
+			</div>
 		</div>
 	</div>
 </section>

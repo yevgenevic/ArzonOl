@@ -297,11 +297,6 @@
 	font-weight: 700;
 }
 
-:root .partners__group-count {
-	font-size: 14px;
-	font-weight: 700;
-}
-
 :root .auth-card__title {
 	font-family: var(--font-display);
 	font-weight: 700;
@@ -360,54 +355,6 @@
 :root .partners {
 	border-top-width: 1px;
 	border-color: var(--color-faint-border);
-}
-
-/* Вывески компаний */
-:root .partners__groups {
-	border: 0;
-	border-radius: 32px;
-	background: var(--site-price);
-}
-
-:root .brand-chip {
-	justify-content: center;
-	height: 76px;
-	padding: 0 14px;
-	border: 1px solid transparent;
-	border-radius: 20px;
-	background: #ffffff;
-}
-
-:root .brand-chip__count {
-	font-size: 13px;
-	line-height: 1.2;
-	color: #4d6569;
-}
-
-:root .brand-chip__count b {
-	font-size: 28px;
-	font-weight: 700;
-	line-height: 1.1;
-	letter-spacing: var(--site-tracking);
-	color: #00717a;
-}
-
-:root .brand-chip__word {
-	width: 122px;
-	min-width: 0;
-	height: 42px;
-	object-fit: contain;
-}
-
-:root .brand-chip__icon {
-	flex: none;
-	border-radius: 8px;
-}
-
-:root .brand-chip__name {
-	font-size: 17px;
-	font-weight: 700;
-	color: #0b2a2e;
 }
 
 /* ------------------------------------------------------------------
@@ -1203,37 +1150,42 @@
 
 /* Вывески: тёмная табличка и белый логотип, как компании сами ставят его на тёмное.
    Artel и Elmakon — белая надпись на цветной табличке, у них файл без таблички */
-:root[data-theme='dark'] .brand-chip {
+:root[data-theme='dark'] .where-tile {
 	background: var(--surface-canvas);
-	border-color: transparent;
+	color: var(--color-ink-black);
 }
 
-:root[data-theme='dark'] .brand-chip__word {
+:root[data-theme='dark'] .where-sign__word {
 	filter: brightness(0) invert(0.95);
 }
 
-:root[data-theme='dark'] .brand-chip__word[src*='/artel-'] {
+:root[data-theme='dark'] .where-sign__word[src*='/artel-'] {
 	content: url('/logos/artel-word-dark.webp');
 }
 
-:root[data-theme='dark'] .brand-chip__word[src*='/elmakon-'] {
+:root[data-theme='dark'] .where-sign__word[src*='/elmakon-'] {
 	content: url('/logos/elmakon-word-dark.webp');
 }
 
-:root[data-theme='dark'] .brand-chip__icon {
+:root[data-theme='dark'] .where-sign__icon {
 	filter: grayscale(1) invert(1) brightness(1.22);
 }
 
-:root[data-theme='dark'] .brand-chip__name {
-	color: #f2f2f2;
-}
-
-:root[data-theme='dark'] .brand-chip__count {
+:root[data-theme='dark'] .where-tile__count {
 	color: var(--color-muted-gray);
 }
 
-:root[data-theme='dark'] .brand-chip__count b {
-	color: var(--color-shop-violet);
+:root[data-theme='dark'] .where-tile__count b {
+	color: var(--color-ink-black);
+}
+
+:root[data-theme='dark'] .where-tile__bar {
+	background-color: #3a3e49;
+	background-image: linear-gradient(#5ad1d2 0 0);
+}
+
+:root[data-theme='dark'] .where-tile:focus-visible {
+	outline-color: #ffffff;
 }
 
 /* ------------------------------------------------------------------

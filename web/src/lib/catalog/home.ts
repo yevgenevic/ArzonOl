@@ -1,6 +1,6 @@
 import type { Localized } from '../i18n/index.ts';
 import type { Category, Product } from '../types.ts';
-import { sortAndFilter, type ViewFilters } from './view.ts';
+import { DEFAULT_FILTERS, sortAndFilter, type ViewFilters } from './view.ts';
 
 /* Состав главной — перенос из frontend/assets/js/data.js */
 export const SECTIONS: readonly string[] = ['mebel', 'qurilish', 'texnika'];
@@ -47,11 +47,11 @@ export const PARTNERS: readonly Partner[] = [
 	{ id: 'bosch', kind: 'brand', name: 'Bosch', sign: 'word' }
 ];
 
-/* Сколько товаров каталога продаёт площадка или выпускает бренд */
+/* Сколько товаров каталога есть у площадки или у бренда. Площадку считает тот же
+   фильтр, что включает её плитка: сколько написано, столько и откроется */
 export function partnerCount(products: Product[], { id, kind, name }: Partner): number {
-	// у вошедшего вместо availability приходят сами предложения
-	const shops = (p: Product) => (p.availability?.length ? p.availability : (p.offers ?? []));
-	return products.filter((p) => (kind === 'brand' ? p.brand === name : shops(p).some((s) => s.platform === id))).length;
+	if (kind === 'brand') return products.filter((p) => p.brand === name).length;
+	return sortAndFilter(products, { ...DEFAULT_FILTERS, platform: id }).length;
 }
 
 export interface HomeSection {

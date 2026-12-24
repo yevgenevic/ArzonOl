@@ -33,11 +33,12 @@ test('constellation skips missing products', () => {
 	expect(constellation([])).toEqual([]);
 });
 
-test('a company sign shows how many products it has, for guests and members', () => {
+test('a company tile counts what its filter will show, for guests and members', () => {
 	const [uzum, artel] = ['uzum', 'artel'].map((id) => PARTNERS.find((p) => p.id === id)!);
-	const guest = { ...product('a', 'mebel', 1), brand: 'Artel', availability: [{ platform: 'uzum', inStock: false }] };
-	const member = { ...product('b', 'mebel', 1), offers: [{ platform: 'uzum' }] } as Product;
-	expect(partnerCount([guest, member], uzum)).toBe(2);
+	const guest = { ...product('a', 'mebel', 1), brand: 'Artel', availability: [{ platform: 'uzum', inStock: true }] };
+	const soldOut = { ...product('c', 'mebel', 1), availability: [{ platform: 'uzum', inStock: false }] };
+	const member = { ...product('b', 'mebel', 1), offers: [{ platform: 'uzum', price: 1, inStock: true }] } as Product;
+	expect(partnerCount([guest, member, soldOut], uzum)).toBe(2);
 	expect(partnerCount([guest, member], artel)).toBe(1);
 	expect(partnerCount([], uzum)).toBe(0);
 });
