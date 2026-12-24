@@ -41,12 +41,14 @@
 	$effect(() => {
 		if (!session.ready) return;
 		if (!session.user) {
+			if (signingOut) return; // вышел сам — войти снова не предлагаем, на главную ведёт logout()
 			void goto(home, { replaceState: true }).then(() => dialogs.openAuth('login'));
 			return;
 		}
 		void load();
 	});
 
+	let signingOut = false;
 	let loadedFor = 0;
 	async function load() {
 		if (!user || loadedFor === user.id) return;
@@ -64,6 +66,8 @@
 		try {
 			({ tracked } = await api<{ tracked: Tracked[] }>('/api/tracked'));
 		} catch (err) {
+			// Человек выходит или уже вышел: отказ на старый запрос не должен перекрыть «Вы вышли»
+			if (signingOut || !session.user) return;
 			toast(t(err instanceof ApiError ? err.key : 'error.generic'), { error: true });
 		}
 	}
@@ -183,9 +187,12 @@
 	}
 
 	async function logout() {
+		if (signingOut) return;
+		signingOut = true;
 		try {
 			await session.logout();
 		} catch (err) {
+			signingOut = false;
 			toast(t(err instanceof ApiError ? err.key : 'error.generic'), { error: true });
 			return;
 		}

@@ -113,3 +113,55 @@ test('own kit and the assistant answer without a server', async ({ page }) => {
 	expect(await chips.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
 	expect(failed).toEqual([]);
 });
+
+/* Выход из кабинета. Здесь, а не в account.spec.ts: у демо нет предела в 20 входов за 10 минут */
+test('a session that really ended still says so in the cabinet', async ({ page }) => {
+	await page.goto('/ru');
+	await enter(page);
+	let asked = 0;
+	await page.route('**/api/tracked', async (route) => {
+		if (route.request().method() === 'GET' && ++asked === 2) await page.context().clearCookies();
+		await route.continue({ headers: { ...route.request().headers(), ...(asked === 2 ? { cookie: '' } : {}) } });
+	});
+	await page.goto('/ru/cabinet');
+	await expect(page.locator('#toast')).toContainText('Сессия закончилась');
+});
+
+/* Кабинет ещё ждёт список, а человек уже вышел: ответ 401 на старый запрос не новость */
+for (const [when, title] of [['after', 'after the goodbye'], ['before', 'just before it']] as const)
+	test(`signing out says only goodbye when an old answer comes ${title}`, async ({ page }) => {
+		await page.goto('/ru');
+		await enter(page);
+		let release = () => {};
+		const gate = new Promise<void>((open) => (release = open));
+		let asked = 0;
+		await page.route('**/api/tracked', async (route) => {
+			// Первый запрос — загрузка сессии, второй — список в кабинете
+			if (route.request().method() === 'GET' && ++asked === 2) await gate;
+			await route.continue();
+		});
+		const late = page.waitForResponse((r) => r.url().endsWith('/api/tracked') && r.status() === 401);
+		if (when === 'before')
+			await page.route('**/api/auth/logout', async (route) => {
+				const response = await route.fetch();
+				release();
+				await late;
+				await route.fulfill({ response });
+			});
+		await page.goto('/ru/cabinet');
+		await expect.poll(() => asked).toBe(2);
+		await page.evaluate(() => {
+			const seen: string[] = ((window as unknown as { seen: string[] }).seen = []);
+			const box = document.getElementById('toast')!;
+			new MutationObserver(() => box.textContent && seen.at(-1) !== box.textContent && seen.push(box.textContent)).observe(box, { childList: true, characterData: true, subtree: true });
+		});
+		await page.locator('#cab-logout-btn').click();
+		await expect(page).toHaveURL(/\/ru$/);
+		await expect(page.locator('#toast')).toContainText('Вы вышли');
+		release();
+		await late;
+		await page.waitForTimeout(300);
+		expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(['Вы вышли из аккаунта']);
+		// Вышел сам — окно входа не навязываем
+		await expect(page.locator('#auth-modal.is-open')).toHaveCount(0);
+	});
