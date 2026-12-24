@@ -322,9 +322,9 @@ export const session = {
 		return syncFav(id, before);
 	},
 
-	/* Подписка с целью: запись на сервере — сразу, ошибка — у формы */
-	async track(id: string, target: number | null, contact: string): Promise<void> {
-		await api('/api/tracked', { method: 'POST', body: { product_id: id, target_price: target, contact } });
+	/* Своя цена: запись на сервере — сразу, ошибка — у формы */
+	async track(id: string, target: number | null): Promise<void> {
+		await api('/api/tracked', { method: 'POST', body: { product_id: id, target_price: target } });
 		setFav(id, true);
 		void checkNotifications();
 	},

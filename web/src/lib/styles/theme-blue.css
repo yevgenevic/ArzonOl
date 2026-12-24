@@ -1160,3 +1160,11 @@
 		padding-bottom: calc(var(--dock-h) + var(--dock-gap) * 2 + 16px + env(safe-area-inset-bottom, 0px));
 	}
 }
+
+/* Окно отслеживания: подсказка с нынешней ценой под полем */
+:root .alert-box__now {
+	margin: 8px 0 0;
+	color: var(--color-muted-gray);
+	font-size: 14px;
+	line-height: 1.4;
+}

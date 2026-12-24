@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { ALERT } from '#lib/alert.ts';
 	import { ApiError } from '#lib/api.ts';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { bestOffer } from '#lib/catalog/prices.ts';
@@ -8,17 +10,21 @@
 	import { session } from '#lib/state/session.svelte.ts';
 	import { toast } from '#lib/state/toast.svelte.ts';
 
-	/* Подписка на снижение цены — #alert-modal старой витрины. Открывается поверх товара */
-	const { t } = useI18n();
+	/* Своя цена на товар — #alert-modal старой витрины. Открывается поверх товара.
+	   Контакт не спрашиваем: ни в Telegram, ни на почту сайт пока не пишет */
+	const i18n = useI18n();
+	const { t, money } = i18n;
+	const text = $derived(ALERT[i18n.lang]);
 	const catalog = useCatalog();
 	const overlay = createOverlay({ onEscape: () => dialogs.closeAlert() });
 
 	let node = $state<HTMLElement>();
 	let target = $state<number | null>(null);
-	let contact = $state('');
 	let busy = $state(false);
 	let error = $state('');
-	let productId = '';
+	let productId = $state('');
+	// Нет в наличии — самой низкой цены нет
+	const best = $derived(bestOffer(catalog.products.find((p) => p.id === productId)));
 
 	$effect(() => {
 		if (!node) return;
@@ -26,11 +32,11 @@
 		const id = dialogs.alertFor;
 		if (id) {
 			// Пока окно уходит, оно уже не active: повторное открытие разворачивает его обратно
-			if (overlay.active && productId === id) return;
+			if (overlay.active && untrack(() => productId) === id) return;
 			productId = id;
 			// Нет в наличии — подсказать цель не от чего, человек назовёт её сам
-			const best = bestOffer(catalog.products.find((p) => p.id === id));
-			target = dialogs.takeAlertTarget() ?? (best ? Math.round(best.price * 0.9) : null);
+			const cheapest = bestOffer(catalog.products.find((p) => p.id === id));
+			target = dialogs.takeAlertTarget() ?? (cheapest ? Math.round(cheapest.price * 0.9) : null);
 			error = '';
 			const { trigger } = dialogs.takeOpener();
 			overlay.show(trigger, false);
@@ -45,9 +51,10 @@
 		error = '';
 		busy = true;
 		try {
-			await session.track(productId, Number.isFinite(target) ? Math.trunc(target as number) : null, contact.trim());
+			const goal = Number.isFinite(target) ? Math.trunc(target as number) : null;
+			await session.track(productId, goal);
 			dialogs.closeAlert();
-			toast(t('alert.success'));
+			toast(best && goal !== null && goal >= best.price ? text.reached : text.saved);
 		} catch (ex) {
 			// Ошибка остаётся у формы, а не исчезает тостом через две секунды
 			error = t(ex instanceof ApiError ? ex.key : 'error.generic');
@@ -63,20 +70,17 @@
 		<button class="alert-box__close" type="button" data-close-alert aria-label={t('sheet.close')} onclick={() => dialogs.closeAlert()}><svg aria-hidden="true"><use href="#i-close" /></svg></button>
 		<div class="alert-box__head">
 			<div class="alert-box__icon"><svg aria-hidden="true"><use href="#i-bell" /></svg></div>
-			<h2 class="alert-box__title" id="alert-modal-title">{t('alert.title')}</h2>
-			<p class="alert-box__subtitle">{t('alert.subtitle')}</p>
+			<h2 class="alert-box__title" id="alert-modal-title">{text.title}</h2>
+			<p class="alert-box__subtitle">{text.sub}</p>
 		</div>
 		<form class="alert-box__form" id="alert-form" aria-busy={busy} onsubmit={submit}>
 			<div class="form-group">
 				<label class="form-label" for="alert-target-price">{t('alert.targetLabel')}</label>
-				<input class="form-input" id="alert-target-price" type="number" min="1" step="1" inputmode="numeric" enterkeyhint="next" required bind:value={target} />
-			</div>
-			<div class="form-group">
-				<label class="form-label" for="alert-contact">{t('alert.contactLabel')}</label>
-				<input class="form-input" id="alert-contact" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder={t('alert.contactPlaceholder')} required bind:value={contact} />
+				<input class="form-input" id="alert-target-price" type="number" min="1" step="1" inputmode="numeric" enterkeyhint="done" required aria-describedby={best ? 'alert-now' : undefined} bind:value={target} />
+				{#if best}<p class="alert-box__now" id="alert-now">{text.now.replace('{sum}', money(best.price))}</p>{/if}
 			</div>
 			<p class="form-error" id="alert-error" role="alert" hidden={!error}>{error}</p>
-			<button class={['btn btn--primary alert-box__submit', busy && 'is-busy']} type="submit" disabled={busy}>{t(busy ? 'alert.busy' : 'alert.submit')}</button>
+			<button class={['btn btn--primary alert-box__submit', busy && 'is-busy']} type="submit" disabled={busy}>{t(busy ? 'alert.busy' : 'sheet.trackPrice')}</button>
 		</form>
 	</div>
 </div>

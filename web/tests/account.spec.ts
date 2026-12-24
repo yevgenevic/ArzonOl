@@ -130,16 +130,30 @@ test('price alert over the product window adds a tracked row in the cabinet', as
 	await card(page, 'f01').locator('.card__open').click();
 	await page.locator('#sheet-alert-btn').click();
 	await expect(page.locator('#alert-modal')).toHaveClass(/is-open/);
-	expect(Number(await page.locator('#alert-target-price').inputValue())).toBeGreaterThan(0);
-	await page.fill('#alert-contact', '@tester');
+	const target = Number(await page.locator('#alert-target-price').inputValue());
+	expect(target).toBeGreaterThan(0);
+	// Сайт никуда не пишет, поэтому контакт не спрашивает и отправку не обещает
+	await expect(page.locator('#alert-form input')).toHaveCount(1);
+	await expect(page.locator('#alert-modal')).not.toContainText(/telegram|email|пришл/i);
+	const now = Number((await page.locator('#alert-now').textContent())!.replace(/\D/g, ''));
+	expect(now).toBeGreaterThan(target);
 	await page.locator('#alert-form button[type=submit]').click();
 	await expect(page.locator('#alert-modal')).toBeHidden();
+	await expect(page.locator('#toast')).toContainText('Цена сохранена');
+	// Цена не ниже нынешней — цель достигнута сразу, ждать нечего
+	await page.locator('#sheet-alert-btn').click();
+	await page.fill('#alert-target-price', String(now));
+	await page.locator('#alert-form button[type=submit]').click();
+	await expect(page.locator('#toast')).toContainText('уже стоит столько');
 	// Окно товара под подпиской осталось открытым; Esc закрывает его, а не два окна сразу
 	await expect(page.locator('#overlay')).toHaveClass(/is-open/);
 	await page.keyboard.press('Escape');
 	await expect(page.locator('#overlay')).toBeHidden();
+	// Обещанное окном: сработавшая цена видна на главной и в кабинете
+	await expect(page.locator('#notifications .notif__item')).toHaveCount(1);
 	await page.goto('/ru/cabinet');
 	await expect(page.locator('.cab-row')).toHaveCount(1);
+	await expect(page.locator('.cab-row')).toContainText('цель достигнута');
 	await expect(page.locator('#cabinet-count')).toHaveText('1');
 	await page.locator('.cab-row__del').click();
 	await expect(page.locator('.cab-row')).toHaveCount(0);
