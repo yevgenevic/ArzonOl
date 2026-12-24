@@ -107,5 +107,6 @@ export default {
 	"cabinet.demoTitle": "Demo kirish",
 	"cabinet.seller": "Sotuvchi kabineti",
 	"footer.seller": "Sotuvchi bo‘lish",
+	"calculator.title": "Ta’mirlash kalkulyatori",
 	"aiChat.fastest": "Eng tez yetkazadigan do'kon: {shop}, mavjud tovarlar bo'yicha o'rtacha {n} kun ({count} ta tovar)."
 } satisfies Dict;

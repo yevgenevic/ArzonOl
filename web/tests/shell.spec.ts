@@ -33,7 +33,7 @@ test('header marks home as active and links the logo to the language root', asyn
 test('every footer link leads to an existing page or block', async ({ page, request }) => {
 	await page.goto('/ru');
 	const links = await page.locator('footer.footer .footer__col a[href^="/"]').evaluateAll((all) => all.map((a) => a.getAttribute('href')!));
-	expect(links).toHaveLength(7);
+	expect(links).toHaveLength(8);
 	for (const link of links) {
 		const [path, id] = link.split('#');
 		const answer = await request.get(path);

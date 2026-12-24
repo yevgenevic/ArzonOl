@@ -8,8 +8,8 @@
 	import Card from './Card.svelte';
 	import Scroller from './Scroller.svelte';
 
-	/* between — блок после первой ленты, чтобы три ленты не шли подряд */
-	let { filters = DEFAULT_FILTERS, between }: { filters?: ViewFilters; between?: Snippet } = $props();
+	/* between — блок после первой ленты, repair — после стройматериалов, чтобы ленты не шли подряд */
+	let { filters = DEFAULT_FILTERS, between, repair }: { filters?: ViewFilters; between?: Snippet; repair?: Snippet } = $props();
 
 	const { t, tr, plural } = useI18n();
 	const catalog = useCatalog();
@@ -37,5 +37,6 @@
 	{#each sections as { category, items }, i (category.id)}
 		{@render rail(tr(category.label), `${items.length} ${plural('count', items.length)}`, items)}
 		{#if i === 0}{@render between?.()}{/if}
+		{#if category.id === 'qurilish'}{@render repair?.()}{/if}
 	{/each}
 </div>

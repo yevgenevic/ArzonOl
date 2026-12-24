@@ -80,7 +80,7 @@ async function signUp(page: Page) {
 test('home blocks stand in order, the filters are next to the rails', async ({ page }) => {
 	await page.goto('/ru');
 	const order = await page.locator('#price-gap, #cats, #controls-bar, #sections > *, #how, #partners').evaluateAll((els) => els.map((el) => el.id || 'section'));
-	expect(order).toEqual(['price-gap', 'cats', 'controls-bar', 'section', 'kit', 'section', 'section', 'how', 'partners']);
+	expect(order).toEqual(['price-gap', 'cats', 'controls-bar', 'section', 'kit', 'section', 'repair', 'section', 'how', 'partners']);
 	await page.goto('/ru/category/mebel');
 	await expect(page.locator('#controls-bar')).toHaveCount(1);
 	await expect(page.locator('#price-gap, #kit, #how')).toHaveCount(0);

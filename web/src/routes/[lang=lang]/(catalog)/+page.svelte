@@ -6,6 +6,7 @@
 	import HowItWorks from '#lib/components/HowItWorks.svelte';
 	import KitBuilder from '#lib/components/KitBuilder.svelte';
 	import PriceGap from '#lib/components/PriceGap.svelte';
+	import RepairPromo from '#lib/components/repair/RepairPromo.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import { filters } from '#lib/state/filters.svelte.ts';
@@ -27,6 +28,7 @@
 <CatsGrid />
 <!-- Сортировка и магазины относятся к лентам, поэтому стоят прямо над ними -->
 <ControlsBar />
-<HomeSections filters={filters.value} between={kit} />
+{#snippet repair()}<RepairPromo />{/snippet}
+<HomeSections filters={filters.value} between={kit} {repair} />
 <HowItWorks />
 <Faq />

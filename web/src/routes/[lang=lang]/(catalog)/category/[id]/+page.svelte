@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
+	import RepairPromo from '#lib/components/repair/RepairPromo.svelte';
 	import Results from '#lib/components/Results.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
@@ -18,3 +19,4 @@
 <Seo title={fill('meta.category.title', { name: title })} description={fill('meta.category.description', { name: title })} />
 
 <Results {title} {found} />
+{#if data.categoryId === 'qurilish'}<RepairPromo />{/if}

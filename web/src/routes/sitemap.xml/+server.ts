@@ -7,7 +7,7 @@ import { shopId, shopPath } from '#lib/seller/shop.ts';
 import { getCatalogRefs, getProducts } from '#lib/server/api.ts';
 import type { RequestHandler } from './$types';
 
-/* Главная, категории, товары и магазины продавцов на трёх языках. Пока индексация выключена, карты сайта нет */
+/* Главная, калькулятор, категории, товары и магазины продавцов на трёх языках. Пока индексация выключена, карты сайта нет */
 export const GET: RequestHandler = async ({ url }) => {
 	const refs = await getCatalogRefs();
 	if (!indexingAllowed(ALLOW_INDEXING, refs.demo)) error(404, 'not-found');
@@ -16,6 +16,7 @@ export const GET: RequestHandler = async ({ url }) => {
 	const shops = refs.platforms.filter((s) => s.kind === 'seller' && products.some((p) => p.availability.some((a) => a.platform === s.id)));
 	const paths = LANGS.flatMap(({ id: lang }) => [
 		`/${lang}`,
+		`/${lang}/calculator`,
 		...refs.categories.map((c) => `/${lang}/category/${c.id}`),
 		...products.map((p) => productPath(p, lang)),
 		...shops.map((s) => shopPath({ id: shopId(s.id), name: s.name }, lang))

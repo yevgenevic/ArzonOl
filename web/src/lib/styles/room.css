@@ -1,0 +1,177 @@
+/* Рисунок комнаты и блок-ссылка на калькулятор ремонта. Материалы — в своих цветах, одинаковых в обеих темах */
+.room {
+	--room-wall: #ffffff;
+	--room-shade: 0.93;
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+:root[data-theme='dark'] .room {
+	--room-wall: #d9dfe2;
+	filter: brightness(0.88);
+}
+
+.room :is(rect, path) {
+	vector-effect: non-scaling-stroke;
+	transition: fill 160ms ease;
+}
+
+.room__wall {
+	fill: var(--room-wall);
+	stroke: rgb(11 42 46 / 0.28);
+	stroke-width: 1;
+}
+
+.room__wall.is-wallpaper {
+	fill: #ffd9c9;
+}
+
+.room__wall.is-paint {
+	fill: #9fe0de;
+}
+
+.room__wall.is-tile {
+	fill: #f5fbfb;
+}
+
+/* Левая стена в тени: иначе угол комнаты не читается */
+.room__wall.is-left {
+	filter: brightness(var(--room-shade));
+}
+
+.room__floor {
+	fill: #d9e2e2;
+	stroke: rgb(11 42 46 / 0.28);
+	stroke-width: 1;
+}
+
+.room__floor.is-laminate {
+	fill: #e3b877;
+}
+
+.room__floor.is-tile {
+	fill: #eef1f1;
+}
+
+.room__line,
+.room__soft {
+	fill: none;
+	stroke: rgb(11 42 46 / 0.24);
+	stroke-width: 0.018;
+}
+
+.room__soft {
+	stroke: rgb(184 55 15 / 0.16);
+}
+
+.room__pattern.is-laminate {
+	opacity: 0.9;
+}
+
+/* Внутри узора толщина задана в метрах, чтобы линии не слипались в большой комнате */
+.room pattern path {
+	vector-effect: none;
+}
+
+.room__window {
+	fill: #c9f0f1;
+	stroke: #ffffff;
+	stroke-width: 4;
+}
+
+.room__frame {
+	stroke: #ffffff;
+	stroke-width: 3;
+}
+
+.room__door {
+	fill: #00717a;
+	stroke: #ffffff;
+	stroke-width: 2;
+}
+
+.room__knob {
+	fill: #ffffff;
+}
+
+.room__size {
+	fill: var(--color-ink-black);
+	font-size: 14px;
+	font-weight: 600;
+}
+
+:root[data-theme='dark'] .room__size {
+	fill: #ffffff;
+}
+
+/* ---------- Блок-ссылка на калькулятор ---------- */
+
+.repair {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+	align-items: center;
+	gap: 40px;
+	margin: 0 0 80px;
+	padding: 28px 44px 28px 36px;
+	border-radius: 32px;
+	background: var(--site-mint);
+	color: var(--color-ink-black);
+}
+
+.repair h2 {
+	margin: 0;
+	font-size: 32px;
+	font-weight: 700;
+	line-height: 1.1;
+	letter-spacing: -0.03em;
+	text-wrap: balance;
+}
+
+.repair p {
+	max-width: 520px;
+	margin: 10px 0 22px;
+	font-size: 17px;
+	line-height: 1.45;
+}
+
+:root .repair .btn {
+	font-size: 16px;
+	font-weight: 600;
+	box-shadow: none;
+}
+
+.repair .btn:focus-visible {
+	outline: 2px solid var(--color-shop-violet);
+	outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+	.repair {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 10px;
+		margin-bottom: 44px;
+		padding: 22px 18px 18px;
+		border-radius: 26px;
+	}
+
+	.repair h2 {
+		font-size: 25px;
+	}
+
+	.repair p {
+		margin: 8px 0 16px;
+		font-size: 16px;
+	}
+
+	.repair .btn {
+		width: 100%;
+	}
+
+	/* Рисунок над текстом: кнопка остаётся последней, под большим пальцем */
+	.repair__room {
+		order: -1;
+		width: min(250px, 80%);
+		margin-inline: auto;
+	}
+}
