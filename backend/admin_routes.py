@@ -1,5 +1,5 @@
 """admin routes for the demo application."""
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from config import DEMO
@@ -42,7 +42,11 @@ def stats_full(days: int = 30, user=Depends(require_admin), db=Depends(get_db)):
     """Вкладка «Спрос»: события за период, прошлый такой же период и сводки."""
     if days not in PERIODS:
         raise HTTPException(422, "Период: 30, 90 или 364 дня")
-    today = datetime.now(timezone(timedelta(hours=5))).date()
+    return demand_report(db, days, datetime.now(timezone(timedelta(hours=5))).date())
+
+
+def demand_report(db, days: int, today: date) -> dict:
+    """Отчёт за `days` дней, кончая `today`. Отдельно от адреса: из него же снимок для демо (demo_snapshot.py)."""
     start = today - timedelta(days=days - 1)
     since = start.isoformat()
     before = (start - timedelta(days=days)).isoformat()

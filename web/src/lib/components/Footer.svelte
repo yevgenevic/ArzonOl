@@ -57,6 +57,7 @@
 	<div class="footer__base">
 		<span>© 2026 ArzonOL. <span>{t('footer.tagline')}</span></span>
 		{#if compact}<a href="{home}#faq">{t('footer.faq')}</a>{/if}
+		{#if catalog.refs.standalone}<a href="{home}/analytics" data-sveltekit-reload>{t('footer.analytics')}</a>{/if}
 		<span>{t('footer.demo')}</span>
 	</div>
 </footer>

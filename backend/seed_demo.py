@@ -8,6 +8,7 @@
 
 import random
 from datetime import datetime, timedelta, timezone
+from itertools import accumulate
 
 import auth
 from db import connect, init_db
@@ -47,10 +48,15 @@ QUERIES = [
 POPULAR = ["t01", "t03", "t02", "t04", "f01", "f10", "q01", "t09", "f03", "q02", "t11", "f04"]
 
 
+def now() -> datetime:
+    """Сейчас, UTC. Снимок для демо (demo_snapshot.py) подставляет сюда постоянный день."""
+    return datetime.now(timezone.utc)
+
+
 def rand_past(days_max: int) -> str:
-    d = datetime.now() - timedelta(days=random.randint(0, days_max),
-                                   hours=random.randint(0, 23),
-                                   minutes=random.randint(0, 59))
+    d = now() - timedelta(days=random.randint(0, days_max),
+                          hours=random.randint(0, 23),
+                          minutes=random.randint(0, 59))
     return d.strftime("%Y-%m-%d %H:%M:%S")
 
 
@@ -58,17 +64,22 @@ def rand_past(days_max: int) -> str:
 HOURS = [1, 1, 0, 0, 0, 0, 1, 2, 4, 6, 8, 9, 9, 8, 7, 7, 8, 9, 11, 14, 16, 15, 10, 4]
 
 
-def rand_visit(ago: int = 0) -> str:
-    """Время посещения в UTC за 30 дней, кончая `ago` дней назад: с каждым днём чуть чаще, в выходные больше."""
-    now = datetime.now(timezone.utc)
+# Год посещений: каждый месяц примерно на четверть больше прошлого
+YEAR = 360
+GROWTH = list(accumulate(0.9925 ** day for day in range(YEAR)))
+
+
+def rand_visit() -> str:
+    """Время посещения в UTC за последний год: чем ближе к сегодня, тем чаще, в выходные больше."""
+    moment_now = now()
     while True:
-        day = random.choices(range(ago, ago + 30), [100 - d for d in range(ago, ago + 30)])[0]
-        local = (now + timedelta(hours=5) - timedelta(days=day)).replace(
+        day = random.choices(range(YEAR), cum_weights=GROWTH)[0]
+        local = (moment_now + timedelta(hours=5) - timedelta(days=day)).replace(
             hour=random.choices(range(24), HOURS)[0], minute=random.randint(0, 59), second=random.randint(0, 59))
         if local.weekday() < 5 and random.random() < 0.25:
             continue
         moment = local - timedelta(hours=5)
-        if moment <= now:
+        if moment <= moment_now:
             return moment.strftime("%Y-%m-%d %H:%M:%S")
 
 
@@ -117,7 +128,7 @@ def seed_demo() -> None:
 
         # Отслеживания: показательный аккаунт получает больше всех
         for uid in ids[:9]:  # не все доходят до отслеживания
-            n = 6 if uid == ids[0] else random.randint(2, 5)
+            n = 8 if uid == ids[0] else random.randint(4, 8)
             for pid in random.sample(POPULAR + random.sample(products, 6), n):
                 bp = best_price(conn, pid)
                 if bp is None:
@@ -130,7 +141,7 @@ def seed_demo() -> None:
                     """INSERT OR IGNORE INTO tracked_products
                        (user_id, product_id, target_price, contact, created_at)
                        VALUES (?,?,?,?,?)""",
-                    (uid, pid, target, "", rand_past(45)),
+                    (uid, pid, target, "", rand_visit()),
                 )
 
         for uid in random.sample(ids, 6):
@@ -143,7 +154,7 @@ def seed_demo() -> None:
         # Часть запросов от гостей (user_id = NULL) — так и в жизни
         for query, times in QUERIES:
             found = found_products(conn, query)
-            for _ in range(times):
+            for _ in range(round(times * 4.6)):
                 uid = random.choice(ids) if random.random() < 0.45 else None
                 lang = "uz" if any(c in query for c in "qxo'") and " " not in query else "ru"
                 conn.execute(
@@ -151,7 +162,8 @@ def seed_demo() -> None:
                     (uid, query, found, lang, rand_visit()),
                 )
 
-        for _ in range(420):
+        # За год; на последний месяц приходится примерно пятая часть
+        for _ in range(1950):
             uid = random.choice(ids) if random.random() < 0.4 else None
             pid = random.choice(POPULAR if random.random() < 0.6 else products)
             conn.execute(
@@ -159,23 +171,9 @@ def seed_demo() -> None:
                 (uid, pid, rand_visit()),
             )
 
-        # Прошлый месяц, потише: есть с чем сравнить нынешний
-        for _ in range(270):
-            conn.execute(
-                "INSERT INTO product_views (user_id, product_id, created_at) VALUES (NULL,?,?)",
-                (random.choice(POPULAR if random.random() < 0.6 else products), rand_visit(ago=30)),
-            )
-        for query, times in QUERIES:
-            for _ in range(round(times * 0.65)):
-                conn.execute(
-                    "INSERT INTO search_queries (user_id, query, results, lang, created_at) VALUES (NULL,?,?,?,?)",
-                    (query, found_products(conn, query), random.choice(["uz", "ru"]), rand_visit(ago=30)),
-                )
-
         # Переходы в магазины: чаще туда, где дешевле
-        for n in range(105):
-            ago = 0 if n < 64 else 30
-            uid = random.choice(ids[:5]) if not ago and random.random() < 0.4 else None
+        for _ in range(300):
+            uid = random.choice(ids[:5]) if random.random() < 0.4 else None
             pid = random.choice(POPULAR)
             offers = conn.execute(
                 "SELECT platform_id, price FROM offers WHERE product_id = ? AND in_stock = 1 ORDER BY price", (pid,)).fetchall()
@@ -184,7 +182,7 @@ def seed_demo() -> None:
             offer = offers[0] if random.random() < 0.6 else random.choice(offers)
             conn.execute(
                 "INSERT INTO outbound_clicks (product_id, platform_id, user_id, price, source, created_at) VALUES (?,?,?,?,?,?)",
-                (pid, offer["platform_id"], uid, offer["price"], random.choice(["sheet", "page", "buy", "compare"]), rand_visit(ago=ago)),
+                (pid, offer["platform_id"], uid, offer["price"], random.choice(["sheet", "page", "buy", "compare"]), rand_visit()),
             )
 
     counts = {t: conn.execute(f"SELECT COUNT(*) c FROM {t}").fetchone()["c"]

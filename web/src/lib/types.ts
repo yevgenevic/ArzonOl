@@ -31,6 +31,15 @@ export interface CatalogRefs {
 	regions: Region[];
 }
 
+/* Отчёт о спросе — ответ GET /api/stats/full (backend/admin_routes.py). Описано то,
+   что читает TypeScript; остальное разбирает admin-demand.js */
+export interface DemandReport {
+	days: number;
+	daily: { date: string; views: number; searches: number; tracked: number; clicks: number }[];
+	totals: { views: number; searches: number; tracked: number; clicks: number };
+	[more: string]: unknown;
+}
+
 /* Товар — элемент ответа GET /api/products. Гостю offers и history приходят
    пустыми, из цен есть только minPrice; availability у гостя — по названию магазина */
 export interface Availability {

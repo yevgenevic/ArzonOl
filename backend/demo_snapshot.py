@@ -7,6 +7,9 @@ web/src/lib/server/demo/. Закрытые цены лежат отдельно 
 страница их не читает. Рабочая база не затрагивается. Свежесть снимка проверяет
 tests/test_api.py.
 """
+import contextlib
+from datetime import datetime, timedelta, timezone
+import io
 import json
 import os
 from pathlib import Path
@@ -18,6 +21,7 @@ TARGET = ROOT / "web/src/lib/server/demo"
 # Ответы подбора комплекта: по ним сверяется его копия в web/src/lib/server/demo/kits.ts
 KIT_CASES = ROOT / "tests/fixtures/kits.json"
 LANGS = ("ru", "uz", "en")
+DEMAND_NOW = datetime(2026, 12, 20, 18, 59, tzinfo=timezone.utc)  # 23:59 в Ташкенте: день полный
 
 KIT_QUERIES = [
     ("Техника для кухни", 15_000_000), ("Мебель для спальни", 15_000_000), ("Гостиная", 16_000_000),
@@ -43,10 +47,14 @@ def build(db) -> dict[str, object]:
     import catalog_routes as catalog
     import kits
 
+    def no_model(*args, **kwargs):
+        raise RuntimeError("Снимок пишется без модели")
+
+    ai.ask = no_model  # иначе разбор каждого товара ждал бы отказа из сети
     closed = catalog.load_products(db, unlocked=True)
     ids = [p["id"] for p in closed]
     items = kits.load_items(db)
-    return {
+    files = {
         "catalog": {**catalog.catalog(db), "demo": True},
         "products": {"unlocked": False, "products": catalog.load_products(db, unlocked=False)},
         "details": {pid: catalog.product_details(pid, db) for pid in ids},
@@ -59,6 +67,21 @@ def build(db) -> dict[str, object]:
         },
         "kits": [{"query": q, "budget": b, "ids": [it["id"] for it in kits.pick_kit(items, q, b)]} for q, b in KIT_QUERIES],
     }
+    # Отчёт о спросе — последним: для него в базу добавляются демо-покупатели
+    files["demand"] = demand(db)
+    return files
+
+
+def demand(db) -> dict[str, object]:
+    """Отчёт о спросе для страницы /{язык}/analytics. День постоянный, к сегодняшнему даты двигает demand.ts."""
+    import admin_routes
+    import seed_demo
+
+    seed_demo.now = lambda: DEMAND_NOW
+    with contextlib.redirect_stdout(io.StringIO()):
+        seed_demo.seed_demo()
+    today = (DEMAND_NOW + timedelta(hours=5)).date()
+    return {str(days): admin_routes.demand_report(db, days, today) for days in admin_routes.PERIODS}
 
 
 def path_of(name: str) -> Path:

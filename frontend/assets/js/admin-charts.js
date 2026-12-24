@@ -26,7 +26,7 @@
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE. */
 
-const Charts = (() => {
+export const Charts = (() => {
   const safe = value => String(value ?? '').replace(/[&<>'"]/g, c =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[c]);
   const num = n => Number(n || 0).toLocaleString('ru-RU');
@@ -111,7 +111,8 @@ const Charts = (() => {
   }
 
   const hideTip = () => tipBox?.classList.remove('is-on');
-  addEventListener('scroll', hideTip, { passive: true });
+  // Страницу витрины сначала собирает сервер, там окна нет
+  globalThis.addEventListener?.('scroll', hideTip, { passive: true });
 
   /* Подсказка у отметки: мышь, палец и клавиатура */
   function bindTip(el, content, onChange = () => {}) {

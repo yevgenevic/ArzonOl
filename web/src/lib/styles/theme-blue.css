@@ -1126,6 +1126,18 @@
 	padding-inline: 0;
 }
 
+/* Крайние подписи одной ширины: ссылки между ними стоят ровно по центру.
+   Уже 769px подписи идут столбиком */
+@media (min-width: 769px) {
+	:root .footer__base > span {
+		flex: 1;
+	}
+
+	:root .footer__base > span:last-child {
+		text-align: right;
+	}
+}
+
 :root .footer__base a {
 	color: var(--color-footer-link);
 }

@@ -1,0 +1,26 @@
+/* Отличия страницы /{язык}/analytics от админки: оговорка заметнее (сюда приходят
+   по ссылке, не зная, что это), а кнопки шапки — ссылки */
+.demand-note {
+  margin: 0 0 20px;
+  padding: 14px 20px;
+  border-radius: var(--ad-panel);
+  background: var(--ad-tile);
+  color: var(--ad-ink);
+  font-size: var(--ad-t-md);
+}
+
+a.admin-lang-btn {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+
+a.admin-btn-back {
+  text-decoration: none;
+}
+
+/* Шрифт со своего сайта: называется иначе, чем у Google в админке */
+html:root {
+  --font-gt-standard: 'Rubik Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: var(--font-gt-standard);
+}
