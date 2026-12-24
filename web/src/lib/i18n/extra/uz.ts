@@ -63,6 +63,7 @@ export default {
 	"scroller.next": "Oldinga aylantirish",
 	// Подвал: вместо «Политика · Условия · Демо-версия» — этих документов ещё нет
 	"footer.demo": "Demo-versiya",
+	"cookie.short": "ArzonOL cookies ishlatadi. Ruxsat bersangiz, qidiruv so'rovlaringizni ham eslab qolamiz.",
 	"footer.faq": "Savol va javoblar",
 	"footer.contacts": "Aloqa",
 	// Главная: разброс цен, плитки категорий, комплект под бюджет, как это работает

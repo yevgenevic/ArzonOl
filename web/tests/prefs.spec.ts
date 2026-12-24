@@ -49,6 +49,9 @@ test('cookie banner appears once and remembers the answer', async ({ page }) => 
 	await page.goto('/ru', { waitUntil: 'domcontentloaded' });
 	await expect(page.locator('#cookie')).toBeHidden();
 	await expect(page.locator('#cookie')).toBeVisible({ timeout: 3000 });
+	// Невысокая полоса без ссылок в никуда
+	expect((await page.locator('#cookie').boundingBox())!.height).toBeLessThanOrEqual(130);
+	await expect(page.locator('#cookie a')).toHaveCount(0);
 	await page.click('[data-cookie="reject"]');
 	await expect(page.locator('#cookie')).toBeHidden();
 	expect(await page.evaluate(() => localStorage.getItem('arzonol:cookies'))).toBe('"reject"');

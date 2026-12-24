@@ -44,3 +44,23 @@ test('product page: noindex while closed, no structured data, alternates use eac
 	const hrefs = await page.locator('link[rel="alternate"][hreflang]').evaluateAll((els) => els.map((el) => new URL(el.getAttribute('href')!).pathname));
 	expect(hrefs).toEqual(['/ru/product/uglovoy-divan-milan-f01', '/uz/product/burchak-divan-milan-f01', '/en/product/corner-sofa-milan-f01', '/ru/product/uglovoy-divan-milan-f01']);
 });
+
+test('a shared link has a card: own picture for a product, common one elsewhere', async ({ request }) => {
+	const tag = (html: string, name: string) => html.match(new RegExp(`<meta property="og:${name}" content="([^"]*)"`))?.[1] ?? '';
+	const image = async (html: string) => {
+		const src = tag(html, 'image');
+		expect(src).toMatch(/^http/);
+		const answer = await request.get(src);
+		expect(answer.status(), src).toBe(200);
+		expect(answer.headers()['content-type']).toContain('image/jpeg');
+		return new URL(src).pathname;
+	};
+	const home = await (await request.get('/uz')).text();
+	expect(await image(home)).toBe('/og/uz.jpg');
+	expect(tag(home, 'title')).toContain('ArzonOL');
+	expect(tag(home, 'url')).toBe('http://localhost:4173/uz');
+	const product = await (await request.get('/ru/product/uglovoy-divan-milan-f01')).text();
+	expect(await image(product)).toBe('/assets/img/products/furniture/f01.jpg');
+	expect(tag(product, 'title')).toContain('Милан');
+	expect(tag(product, 'description').replace(/\s/g, '')).toContain('8900000');
+});

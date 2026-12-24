@@ -38,6 +38,7 @@
 <Seo
 	title={fill('meta.product.title', { name })}
 	{description}
+	image={product.image}
 	alternatesFor={(l) => productPath(product, l)}
 	jsonLd={productJsonLd(product, { lang: i18n.lang, name, url: page.url.origin + page.url.pathname, origin: page.url.origin, description: data.details ? tr(data.details.description) : '' })}
 />

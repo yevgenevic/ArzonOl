@@ -87,3 +87,11 @@ test('thumbnails swap the photo', async ({ page }) => {
 	await expect(thumbs.nth(1)).toHaveAttribute('aria-pressed', 'true');
 	await expect(thumbs.nth(0)).toHaveAttribute('aria-pressed', 'false');
 });
+
+test('phone: the assistant button does not cover the buttons of the product bar', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/ru/product/uglovoy-divan-milan-f01');
+	const fab = (await page.locator('#ai-assistant-toggle').boundingBox())!;
+	const heart = (await page.locator('#sheet-fav').boundingBox())!;
+	expect(fab.y + fab.height).toBeLessThanOrEqual(heart.y);
+});

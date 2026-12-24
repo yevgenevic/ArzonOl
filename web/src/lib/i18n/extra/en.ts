@@ -63,6 +63,7 @@ export default {
 	"scroller.next": "Scroll forward",
 	// Подвал: вместо «Политика · Условия · Демо-версия» — этих документов ещё нет
 	"footer.demo": "Demo version",
+	"cookie.short": "ArzonOL uses cookies. If you allow it, we will also remember your searches.",
 	"footer.faq": "Questions and answers",
 	"footer.contacts": "Contacts",
 	// Главная: разброс цен, плитки категорий, комплект под бюджет, как это работает

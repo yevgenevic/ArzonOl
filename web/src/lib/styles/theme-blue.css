@@ -460,7 +460,7 @@
 
 /* Тёмно-синий знак на тёмном фоне не читается: ставим его на белый круг */
 :root .footer__logo-img,
-:root[data-theme='dark'] :is(.wordmark__emblem-o, .topnav__logo-img, .auth-card__logo-img) {
+:root[data-theme='dark'] :is(.wordmark__emblem-o, .topnav__logo-img, .auth-card__logo-img, .error-logo img) {
 	padding: 2px;
 	border-radius: 50%;
 	background: #ffffff;
@@ -1167,4 +1167,116 @@
 	color: var(--color-muted-gray);
 	font-size: 14px;
 	line-height: 1.4;
+}
+
+/* Окно о cookies: одна невысокая полоса, а не плашка поверх сравнения цен */
+:root .cookie {
+	gap: 12px 20px;
+	padding: 12px 12px 12px 20px;
+	border-radius: 20px;
+}
+
+:root .cookie__text {
+	flex: 1 1 0;
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.4;
+}
+
+:root .cookie__actions {
+	flex: none;
+}
+
+@media (min-width: 769px) {
+	:root .cookie {
+		width: min(680px, calc(100% - 48px));
+	}
+}
+
+@media (max-width: 768px) {
+	:root .cookie {
+		gap: 10px;
+		padding: 12px;
+	}
+
+	:root .cookie__text {
+		flex: 1 1 100%;
+		padding-inline: 4px;
+	}
+
+	:root .cookie__actions {
+		width: 100%;
+	}
+
+	:root .cookie__btn {
+		flex: 1;
+		padding-inline: 8px;
+	}
+
+	/* Страница товара: кнопка помощника стоит над панелью покупки и не закрывает
+	   сердечко. У вошедшего панель в два ряда, у гостя — в один */
+	body:has(.product-page) .ai-fab {
+		bottom: calc(var(--dock-h) + var(--dock-gap) * 2 + 80px + env(safe-area-inset-bottom, 0px));
+	}
+
+	body:has(.product-page .sheet__buy) .ai-fab {
+		bottom: calc(var(--dock-h) + var(--dock-gap) * 2 + 128px + env(safe-area-inset-bottom, 0px));
+	}
+}
+
+/* Короткий подвал: последняя надпись не уходит под кнопку помощника в углу.
+   Шире 1400 px кнопка стоит уже за краем подвала */
+@media (min-width: 769px) and (max-width: 1400px) {
+	:root .footer.is-compact .footer__base {
+		padding-right: 72px;
+	}
+}
+
+/* Страница ошибки */
+:root .boot-error {
+	max-width: min(640px, calc(100% - 32px));
+	box-sizing: border-box;
+	margin-block: clamp(32px, 10vh, 96px);
+	padding: 40px 24px;
+	border-radius: 24px;
+	background: var(--blue-price);
+	border-color: transparent;
+}
+
+/* Страница короткая: подвал прижат к низу экрана, под ним не остаётся пустоты */
+:root .content:has(> .boot-error) {
+	display: flex;
+	flex-direction: column;
+}
+
+/* Высота экрана без шапки: она занимает своё место над .shell */
+:root :is(.shell:has(.boot-error), .content:has(> .boot-error)) {
+	min-height: calc(100dvh - var(--error-top, 57px));
+}
+
+:root .content > .boot-error {
+	width: 100%;
+}
+
+:root .content > .boot-error ~ .footer {
+	margin-top: auto;
+}
+
+@media (max-width: 768px) {
+	:root .shell:has(.boot-error) {
+		--error-top: 61px;
+	}
+}
+
+.error-logo {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	margin-top: 40px;
+	color: var(--color-ink-black);
+	font-size: 26px;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	text-decoration: none;
 }
