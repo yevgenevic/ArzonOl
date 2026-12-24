@@ -34,6 +34,23 @@
 	outline-offset: 2px;
 }
 
+@media (max-width: 768px) {
+	/* Строка поиска лежит поверх первых 46 пикселей страницы: без отступа ссылки на раздел под ней не видно */
+	.product-page__crumbs {
+		margin-top: 50px;
+		margin-bottom: 6px;
+		/* Вровень с названием и ценой */
+		padding-inline: var(--spacing-32);
+	}
+
+	/* Высота под палец: 44 пикселя */
+	.product-page__crumbs a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+	}
+}
+
 /* Без рамки окна: товар стоит прямо на странице, фото и цены в две колонки */
 .product-page .sheet {
 	width: 100%;

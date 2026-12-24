@@ -34,6 +34,20 @@ test('page shows guest blocks', async ({ page, request }) => {
 	await expect(page.locator('.sheet__price')).not.toHaveClass(/is-hidden-price/);
 });
 
+test('on a phone the link to the category is not covered by the search row', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto(F01.ru);
+	const link = page.locator('.product-page__crumbs a');
+	const search = page.locator('.search__field--top');
+	await expect(search).toBeVisible();
+	// toBeVisible перекрытия не замечает, поэтому сравниваем места на экране
+	const [under, over] = [(await link.boundingBox())!, (await search.boundingBox())!];
+	expect(under.y).toBeGreaterThanOrEqual(over.y + over.height);
+	expect(under.height).toBeGreaterThanOrEqual(44);
+	await link.click();
+	await expect(page).toHaveURL(/\/ru\/category\/mebel$/);
+});
+
 test('description, specifications and similar products are on the page from the server', async ({ request, page }) => {
 	const html = await (await request.get(F01.ru)).text();
 	expect(html).toContain('Угловой диван с независимым пружинным блоком');
