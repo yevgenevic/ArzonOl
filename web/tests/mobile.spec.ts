@@ -197,3 +197,33 @@ test('phone cards show the whole product name and equal price tags', async ({ pa
 		}
 	}
 });
+
+/* Низ карточки собран парами: у каждой подписи была своя строка, а справа — пусто */
+test('phone cards pair the brand with the rating and the shops with the stock', async ({ page }) => {
+	const rows = () =>
+		page.locator(':is(.grid, .scroller__track) > .card').evaluateAll(async (all) => {
+			await document.fonts.ready;
+			return all.map((card) => {
+				const box = (selector: string) => card.querySelector(selector)!.getBoundingClientRect();
+				const beside = (left: DOMRect, right: DOMRect) => right.left >= left.right && right.top < left.bottom && right.bottom > left.top;
+				const last = [...card.querySelectorAll('.tag__shop')].at(-1)!.getBoundingClientRect();
+				const price = [...card.querySelector('.tag__price')!.children].map((el) => el.getBoundingClientRect());
+				return {
+					name: card.querySelector('.card__title')!.textContent,
+					rating: beside(box('.card__brand'), box('.card__score')),
+					stock: beside(last, box('.tag__legend > :last-child')),
+					oneLine: price.every((part) => part.top < price[0].bottom && part.right < box('.tag__price').right)
+				};
+			});
+		});
+	const broken = async () => (await rows()).filter((card) => !card.rating || !card.stock || !card.oneLine);
+	for (const [width, path] of [[360, '/ru'], [402, '/ru'], [402, '/uz'], [402, '/en'], [390, '/ru/category/qurilish']] as const) {
+		await page.setViewportSize({ width, height: 760 });
+		await page.goto(path);
+		expect((await rows()).length).toBeGreaterThan(5);
+		expect(await broken(), `${path} ${width}`).toEqual([]);
+	}
+	await signIn(page);
+	await expect(page.locator('.tag--member').first()).toBeAttached();
+	expect(await broken(), 'signed in').toEqual([]);
+});

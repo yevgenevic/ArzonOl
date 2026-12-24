@@ -25,6 +25,8 @@
 
 	const view = $derived(tagView(product, catalog.refs.platforms));
 	const title = $derived(tr(product.title));
+	// «5 полок» и «160 см» не рвутся между строками
+	const label = $derived(title.replace(/(\d) (?=\p{L}{1,5}(?!\p{L}))/gu, '$1\u00a0'));
 	// Разряды — неразрывным пробелом; --len ужимает шрифт под длинную сумму
 	const digits = $derived(view.price === null ? '' : view.price.toLocaleString('ru-RU').replace(/\s/g, ' '));
 
@@ -33,6 +35,8 @@
 		const best = catalog.unlocked ? bestOffer(product) : null;
 		return best && { shop: catalog.refs.platforms.find((p) => p.id === best.platform)?.name ?? best.platform, gap: savings(product).percent };
 	});
+	// Английское «up to 13% apart» склеено целиком, а в узкой карточке ему нужны две строки
+	const gap = $derived(member && fill('tag.gap', { n: member.gap }).replace('\u00a0apart', ' apart'));
 	const on = $derived(session.favorites.has(product.id));
 
 	/* Отслеживание цены без аккаунта бессмысленно — некуда слать уведомление */
@@ -61,9 +65,9 @@
 			<div class="card__meta">
 				<span class="card__brand" title={product.brand}>{product.brand}</span>
 				<!-- Без отзывов — словами, как на странице товара: пять пустых звёзд и «0» читались как плохая оценка -->
-				<span class="card__rating">{#if product.reviews}<Stars rating={product.rating} /><span>{product.reviews.toLocaleString('ru-RU')}</span>{:else}{t('card.noReviews')}{/if}</span>
+				<span class="card__rating">{#if product.reviews}<Stars rating={product.rating} /><b class="card__score">{product.rating}</b><span class="card__count">{product.reviews.toLocaleString('ru-RU')}</span>{:else}{t('card.noReviews')}{/if}</span>
 			</div>
-			<div class="card__title">{title}</div>
+			<div class={['card__title', label.length > 26 && 'is-long']}>{label}</div>
 		</div>
 		{#if price}
 			{@render price()}
@@ -74,11 +78,11 @@
 			     В узбекском «от» стоит после суммы -->
 			<div class={['tag', member ? 'tag--member' : 'tag--guest']}>
 				<div class="tag__price">{#if i18n.lang !== 'uz'}<span class="tag__unit">{t('price.from')}</span>{/if}<span class="tag__num" style="--len:{digits.length}">{digits}</span><span class="tag__unit">{t('currency')}</span>{#if i18n.lang === 'uz'}<span class="tag__unit">{t('price.from')}</span>{/if}</div>
-				<div class="tag__avail" aria-hidden="true">{#each view.shops as shop (shop.id)}{@const icon = shopIcon(shop.id)}<span class={['tag__shop', icon && 'has-logo', shop.out && 'is-out']} style="--shop:{shop.color}" title={shop.name}>{#if icon}<img src={icon} alt="" width="32" height="32" loading="lazy" />{:else}{shop.letter}{/if}</span>{/each}</div>
+				<div class="tag__avail" style="--n:{view.shops.length}" aria-hidden="true">{#each view.shops as shop (shop.id)}{@const icon = shopIcon(shop.id)}<span class={['tag__shop', icon && 'has-logo', shop.out && 'is-out']} style="--shop:{shop.color}" title={shop.name}>{#if icon}<img src={icon} alt="" width="32" height="32" loading="lazy" />{:else}{shop.letter}{/if}</span>{/each}</div>
 				<div class="tag__legend">
 					{#if member}
 						<span>{t('tag.cheapestAt')} <b>{member.shop}</b></span>
-						{#if note}<span class={['tag__gap', !note.down && 'is-flat']}>{note.text}</span>{:else if member.gap > 0}<span class="tag__gap">{fill('tag.gap', { n: member.gap })}</span>{/if}
+						{#if note}<span class={['tag__gap is-note', !note.down && 'is-flat']}>{note.text}</span>{:else if member.gap > 0}<span class="tag__gap">{gap}</span>{/if}
 					{:else}
 						<span>{fill('tag.inStock', { n: view.inStock, m: view.total })}</span>
 					{/if}

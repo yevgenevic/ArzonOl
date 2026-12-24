@@ -774,6 +774,13 @@
 	flex-direction: column;
 }
 
+/* Оценка числом нужна только на телефоне, где звезда одна */
+:root .card__score {
+	display: none;
+	color: var(--color-ink-black);
+	font-weight: 600;
+}
+
 :root .card .tag {
 	flex: 1 0 auto;
 }
@@ -1648,19 +1655,177 @@
 		-webkit-line-clamp: 3;
 		line-clamp: 3;
 		overflow-wrap: anywhere;
-		text-wrap: balance;
 	}
 
 	/* Бирка во всю ширину фото: у соседних карточек она была то короче, то длиннее */
 	:root .card .tag__price {
 		width: calc(100% + 8px);
 	}
+
+	/* Марка слева, оценка справа — одна строка вместо двух. Пять звёзд рядом с маркой
+	   не помещаются, поэтому одна звезда и число. Число отзывов уступает длинной марке:
+	   не хватило места — переносится за нижний край и не видно */
+	:root .card__meta {
+		flex-wrap: nowrap;
+		gap: 4px;
+	}
+
+	:root .card__brand {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 13px;
+		letter-spacing: -0.01em;
+	}
+
+	:root .card__rating:has(.stars) {
+		flex: 1 1 0;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 0 3px;
+		min-width: 36px;
+		height: 18px;
+		line-height: 18px;
+		overflow: hidden;
+	}
+
+	:root .card__rating:not(:has(.stars)) {
+		flex: none;
+	}
+
+	:root .card__rating .stars svg {
+		width: 12px;
+		height: 12px;
+	}
+
+	:root .card__rating .stars svg + svg {
+		display: none;
+	}
+
+	:root .card__score {
+		display: inline;
+	}
+
+	:root .card__count::before {
+		content: '(';
+	}
+
+	:root .card__count::after {
+		content: ')';
+	}
 }
 
-/* На полке слова целые. Уже 360px «водоотталкивающая» не входит в строку
-   и распирала карточку, там переносы остаются */
+/* Низ карточки: цена крупно и в одну строку, как на странице товара, а значки магазинов
+   и наличие стоят рядом, а не друг под другом. Узкой карточке (каталог на 360px, полка
+   на 320px) места на это нет — там всё по строкам, как раньше */
+@media (max-width: 480px) {
+	:root .card :is(.tag--guest, .tag--member) {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-content: start;
+		align-items: center;
+		gap: 10px 8px;
+		margin-bottom: 0;
+	}
+
+	:root :is(.tag--guest, .tag--member) > * {
+		grid-column: 1 / -1;
+		margin-block: 0;
+	}
+
+	:root .card .tag__legend {
+		font-size: 12px;
+		line-height: 1.25;
+	}
+
+	@container (min-width: 140px) {
+		:root :is(.tag--guest, .tag--member) .tag__price {
+			flex-wrap: nowrap;
+			gap: 0 4px;
+			padding: 7px 8px 8px;
+		}
+
+		:root :is(.tag--guest, .tag--member) .tag__unit {
+			flex: none;
+			font-size: 12px;
+		}
+
+		:root:lang(ru) :is(.tag--guest, .tag--member) .tag__num,
+		:root:lang(uz) :is(.tag--guest, .tag--member) .tag__num,
+		:root:lang(en) :is(.tag--guest, .tag--member) .tag__num {
+			--num-max: 22px;
+			--num-rest: 60px;
+			flex-basis: auto;
+		}
+
+		:root:lang(uz) :is(.tag--guest, .tag--member) .tag__num {
+			--num-rest: 65px;
+		}
+
+		:root:lang(en) :is(.tag--guest, .tag--member) .tag__num {
+			--num-rest: 68px;
+		}
+
+		/* Значки сдвигаются плотнее, когда магазинов много: справа всегда есть место подписи */
+		:root :is(.tag--guest, .tag--member) .tag__avail {
+			grid-column: 1;
+			flex-wrap: nowrap;
+		}
+
+		:root .card .tag__avail > .tag__shop:nth-child(n) {
+			--size: 24px;
+			flex: none;
+			width: var(--size);
+			height: var(--size);
+			margin-right: 0;
+		}
+
+		:root .card .tag__avail > .tag__shop:nth-child(n + 2) {
+			margin-left: calc(min(var(--size) - 4px, (100cqi - var(--side, 78px) - var(--size)) / (var(--n) - 1)) - var(--size));
+		}
+
+		/* В «Моих ценах» подпись своей строкой: вся ширина — значкам */
+		:root .tag__avail:has(+ .tag__legend .is-note) {
+			--side: 0px;
+			grid-column: 1 / -1;
+		}
+
+		:root .card .tag__legend {
+			display: contents;
+		}
+
+		:root .tag__legend > span {
+			grid-column: 1 / -1;
+		}
+
+		:root :is(.tag--guest .tag__legend > span, .tag--member .tag__gap:not(.is-note)) {
+			grid-column: 2;
+			grid-row: 2;
+			justify-self: end;
+			max-width: 70px;
+			text-align: right;
+		}
+	}
+
+	@container (min-width: 150px) {
+		:root .card .tag__avail > .tag__shop:nth-child(n) {
+			--size: 28px;
+		}
+	}
+}
+
+/* На полке слова целые, рвутся по слогам только длинные названия: одно название
+   в три строки оставляло пустую строку у всех соседей. Уже 360px «водоотталкивающая»
+   не входит в строку и распирала карточку, там переносы у всех */
+@media (max-width: 480px) {
+	:root .card .card__title.is-long {
+		font-size: 13px;
+	}
+}
+
 @media (min-width: 360px) and (max-width: 480px) {
-	:root .scroller__track > .card .card__title {
+	:root .scroller__track > .card .card__title:not(.is-long) {
 		hyphens: manual;
 	}
 }
