@@ -17,7 +17,7 @@
 	margin-bottom: 40px;
 	padding: 28px 32px;
 	border-radius: 24px;
-	background: var(--blue-price);
+	background: var(--site-price);
 }
 
 .track-empty__title {
@@ -73,7 +73,7 @@
 	margin-bottom: 24px;
 }
 
-/* Подорожал или не изменился — спокойным цветом: синий здесь значит «выгодно» */
+/* Подорожал или не изменился — спокойным цветом: бирюзовый здесь значит «выгодно» */
 :root .tag__gap.is-flat,
 .cab-row__trend.is-flat {
 	color: var(--color-muted-gray);

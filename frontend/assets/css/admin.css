@@ -1,36 +1,37 @@
-/* Админка (/admin: магазины, спрос, ошибки) в оформлении «Синий», как у витрины.
+/* Админка (/admin: магазины, спрос, ошибки) в оформлении «Бирюза», как у витрины.
    styles.css и theme-tsennik.css читает и старая витрина, поэтому они не меняются:
    новые значения общих токенов заданы здесь, поверх них. Те же значения у витрины
-   лежат в web/src/lib/styles/theme-blue.css */
+   лежат в web/src/lib/styles/theme.css */
 
 :root {
-  --font-gt-standard: 'Rubik', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-gt-standard: 'Geologica', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-display: var(--font-gt-standard);
 
-  --color-ink-black: #0b1530;
-  --color-muted-gray: #55607a;
-  --color-faint-border: #d9e2f1;
-  --color-shop-violet: #1550e6;
+  --color-ink-black: #0b2a2e;
+  --color-muted-gray: #4d6569;
+  --color-faint-border: #dbe7e7;
+  --color-shop-violet: #00717a;
+  --color-danger: #b8330d;
   --surface-canvas: #ffffff;
   --surface-surface: #ffffff;
   --surface-input: #ffffff;
-  --color-canvas-mist: #eef3fb;
+  --color-canvas-mist: #eef6f6;
 
-  --blue-fill: #1550e6;
-  --blue-tile: #e2ebff;
-  --blue-tile-ink: #1550e6;
-  --blue-toast: #0b1530;
-  --blue-scrim: rgb(11 21 48 / 0.5);
+  --site-fill: #00717a;
+  --site-tile: #dcf4f3;
+  --site-tile-ink: #00717a;
+  --site-toast: #0b2a2e;
+  --site-scrim: rgb(11 42 46 / 0.5);
 
   /* Ряды графиков: различимы и при дальтонизме, проверено для обеих тем */
-  --ch-1: #1550e6;
-  --ch-2: #0e9f8e;
-  --ch-3: #e08a00;
+  --ch-1: #00929b;
+  --ch-2: #e0602a;
+  --ch-3: #7a56c8;
 
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-panel: 20px;
-  --radius-cards: 24px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-panel: 24px;
+  --radius-cards: 28px;
   --radius-pill: 999px;
 }
 
@@ -38,21 +39,22 @@
   --color-ink-black: #f1f3f6;
   --color-muted-gray: #a8adb8;
   --color-faint-border: #31343d;
-  --color-shop-violet: #7fabff;
+  --color-shop-violet: #5ad1d2;
+  --color-danger: #ff9580;
   --surface-canvas: #121317;
   --surface-surface: #1c1e24;
   --surface-input: #1c1e24;
   --color-canvas-mist: #272a32;
 
-  --blue-fill: #2b66f6;
-  --blue-tile: #232f4b;
-  --blue-tile-ink: #9dbeff;
-  --blue-toast: #3a3f4a;
-  --blue-scrim: rgb(0 0 0 / 0.65);
+  --site-fill: #007d86;
+  --site-tile: #143a3e;
+  --site-tile-ink: #7fe0e0;
+  --site-toast: #3a3f4a;
+  --site-scrim: rgb(0 0 0 / 0.65);
 
-  --ch-1: #4f86ff;
-  --ch-2: #1fa896;
-  --ch-3: #c98500;
+  --ch-1: #1fa5ad;
+  --ch-2: #d9693a;
+  --ch-3: #9377e0;
 }
 
 /* Имена ролей поверх общих токенов */
@@ -64,10 +66,10 @@
   --ad-paper: var(--surface-surface);
   --ad-wash: var(--color-canvas-mist);
   --ad-accent: var(--color-shop-violet);
-  --ad-fill: var(--blue-fill);
+  --ad-fill: var(--site-fill);
   --ad-on-fill: #ffffff;
-  --ad-tile: var(--blue-tile);
-  --ad-tile-ink: var(--blue-tile-ink);
+  --ad-tile: var(--site-tile);
+  --ad-tile-ink: var(--site-tile-ink);
   --ad-danger: var(--color-danger);
   --ad-on-shop: #ffffff;
   --ad-face: var(--font-gt-standard);
@@ -265,7 +267,7 @@ html:not([data-hydrated]) .admin-layout {
   box-shadow: inset 0 -2px 0 var(--ad-accent);
 }
 
-/* ---------- Счётчики: голубые плашки, как цена на витрине ---------- */
+/* ---------- Счётчики: плашки, как спокойные блоки витрины ---------- */
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -625,7 +627,7 @@ html:not([data-hydrated]) .admin-layout {
 .periods button[aria-pressed='true'] {
   background: var(--ad-paper);
   color: var(--ad-ink);
-  box-shadow: 0 1px 2px rgb(11 21 48 / 0.12);
+  box-shadow: 0 1px 2px rgb(11 42 46 / 0.12);
 }
 
 #analytics-body {
@@ -929,7 +931,7 @@ html:not([data-hydrated]) .admin-layout {
   border: 1px solid var(--ad-line);
   border-radius: var(--ad-radius);
   background: var(--ad-paper);
-  box-shadow: 0 8px 24px rgb(11 21 48 / 0.14);
+  box-shadow: 0 8px 24px rgb(11 42 46 / 0.14);
   color: var(--ad-ink);
   font-size: var(--ad-t-sm);
   line-height: 1.4;
@@ -1234,7 +1236,7 @@ html:not([data-hydrated]) .admin-layout {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: var(--blue-scrim);
+  background: var(--site-scrim);
 }
 
 .admin-modal-overlay[hidden] {
@@ -1445,7 +1447,7 @@ html:not([data-hydrated]) .admin-layout {
   box-sizing: border-box;
   padding: 12px 16px;
   border-radius: 14px;
-  background: var(--blue-toast);
+  background: var(--site-toast);
   color: #ffffff;
   font-size: var(--ad-t-sm);
   font-weight: 600;
@@ -1469,7 +1471,7 @@ html:not([data-hydrated]) .admin-layout {
   margin-left: 8px;
   padding: 0 6px;
   border-radius: var(--radius-pill);
-  background: var(--blue-fill);
+  background: var(--site-fill);
   color: #fff;
   font-size: 12px;
   font-weight: 600;
@@ -1620,8 +1622,8 @@ html:not([data-hydrated]) .admin-layout {
 }
 
 .badge-status--pending {
-  background: var(--blue-tile);
-  color: var(--blue-tile-ink);
+  background: var(--site-tile);
+  color: var(--site-tile-ink);
 }
 
 @media (max-width: 600px) {

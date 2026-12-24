@@ -10,7 +10,7 @@ test('fonts come from our own site and nothing else is requested', async ({ page
 	await page.goto('/ru');
 	await page.evaluate(() => document.fonts.ready);
 	const loaded = await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family}`));
-	expect(loaded).toContain('Rubik Variable');
+	expect(loaded).toContain('Geologica Variable');
 	expect(external).toEqual([]);
 	const csp = (await page.request.get('/ru')).headers()['content-security-policy'] ?? '';
 	expect(csp).not.toContain('googleapis');

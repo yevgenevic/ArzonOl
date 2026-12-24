@@ -1,4 +1,6 @@
-/* Оформление «Синий»: цвета, шрифт, скругления и размеры витрины.
+/* Оформление «Бирюза»: цвета, шрифт, скругления и размеры витрины.
+   Бирюзовый — цвет куполов Самарканда: на нём стоит цена и сравнение магазинов. Песочный и
+   светлый коралловый — подложки соседних блоков, красный — только переплата и ошибки.
    Слой поверх styles.css и theme-tsennik.css: их читает и старая витрина, поэтому
    они не меняются. Расположение блоков задают catalog.css и product-page.css.
    :root перед селектором нужен, чтобы правило было сильнее стилей страниц:
@@ -9,69 +11,91 @@
    ------------------------------------------------------------------ */
 
 :root {
-	--color-canvas-mist: #eaf0fa;
-	--color-ink-black: #0b1530;
-	--color-faint-border: #d9e2f1;
-	--color-muted-gray: #55607a;
-	--color-cool-stone: #b9c5da;
-	--color-warm-fog: #8e9ab2;
-	--color-shop-violet: #1550e6;
-	--accent-rgb: 21 80 230;
+	--color-canvas-mist: #e6f0f0;
+	--color-ink-black: #0b2a2e;
+	--color-faint-border: #dbe7e7;
+	--color-muted-gray: #4d6569;
+	--color-cool-stone: #b3c6c8;
+	--color-warm-fog: #82989b;
+	--color-shop-violet: #00717a;
+	--accent-rgb: 0 113 122;
 	--color-pure-white: #ffffff;
 	--color-on-accent: #ffffff;
-	--color-violet-wash: #d6e2ff;
-	--color-slate-ink: #1c2745;
-	--color-ash-veil: #55607a;
-	--color-success-green: #1550e6;
-	--color-success-bg: rgb(21 80 230 / 0.1);
+	--color-violet-wash: #cdeeee;
+	--color-slate-ink: #173c41;
+	--color-ash-veil: #4d6569;
+	--color-success-green: #00717a;
+	--color-success-bg: rgb(0 113 122 / 0.1);
+	--color-danger: #b8330d;
 	/* Жёлтый и оранжевый из общих стилей: отметка лучшей цены и предупреждения */
 	--saffron: var(--color-shop-violet);
 	--on-saffron: var(--color-on-accent);
 	--color-warning: var(--color-danger);
 	--color-brand-glow: transparent;
 
-	--color-brand-navy: #0b1530;
-	--color-brand-green: #1550e6;
-	--color-footer-bg: #0b1530;
+	--color-brand-navy: #0b2a2e;
+	--color-brand-green: #00838c;
+	--color-footer-bg: #063a40;
+	--color-footer-ink: #ffffff;
+	--color-footer-link: #e4f6f6;
+	--color-footer-muted: #a9cfd1;
+	--color-footer-faint: #93bcbf;
 
 	/* Подложка полей, подсказок, заглушек загрузки и наведения. Сама страница белая,
-	   это --blue-page: одним цветом на белом они были бы не видны */
-	--surface-canvas: #eef3fb;
-	--blue-page: #ffffff;
+	   это --site-page: одним цветом на белом они были бы не видны */
+	--surface-canvas: #eef6f6;
+	--site-page: #ffffff;
 	--surface-surface: #ffffff;
 	--surface-elevated-card: #ffffff;
 	--surface-topnav: rgb(255 255 255 / 0.92);
 	--surface-input: #ffffff;
 
-	--dock-border: #d9e2f1;
-	--dock-fg: #1550e6;
-	--dock-muted: #55607a;
+	--dock-border: #dbe7e7;
+	--dock-fg: #00717a;
+	--dock-muted: #4d6569;
 
-	--radius-md: 8px;
-	--radius-lg: 12px;
-	--radius-2xl-2: 20px;
-	--radius-subtle: 14px;
-	--radius-cards: 24px;
+	--radius-md: 12px;
+	--radius-lg: 16px;
+	--radius-2xl-2: 24px;
+	--radius-subtle: 18px;
+	--radius-cards: 28px;
 	--radius-chips: 999px;
 	--radius-buttons: 999px;
 
-	/* Свои: подложка фото и ценника, плитка раздела, звёзды рейтинга */
-	--blue-plate: #eef3fb;
-	--blue-price: #eef3fb;
-	--blue-tile: #e2ebff;
-	--blue-tile-ink: #1550e6;
-	--blue-star: #f0a000;
+	/* Свои: подложка фото, спокойный блок, плитка значка, звёзды рейтинга */
+	--site-plate: #f1f6f5;
+	--site-price: #e4f6f5;
+	--site-tile: #dcf4f3;
+	--site-tile-ink: #00717a;
+	--site-star: #e8622a;
 	/* Заливка кнопок и рамка выбранного. В тёмной теме темнее, чем --color-shop-violet */
-	--blue-fill: #1550e6;
+	--site-fill: #00717a;
 
-	--blue-title: 32px;
-	--blue-tracking: -0.02em;
+	/* Бирка с ценой и поле, где сравниваются магазины */
+	--site-label: #27c3c4;
+	--site-label-ink: #0b2a2e;
+	--site-label-soft: #0b3a3f;
+	--site-field: #27c3c4;
+	--site-field-ink: #0b2a2e;
+	--site-field-soft: #0b3a3f;
+	--site-field-wash: rgb(255 255 255 / 0.5);
+	--site-field-button: #0b2a2e;
+	--site-field-button-ink: #ffffff;
+
+	--site-sand: #f8eedd;
+	--site-sand-line: #dccfb8;
+	--site-sand-ink: #8a5a12;
+	--site-coral: #fff0ea;
+	--site-coral-ink: #b8370f;
+
+	--site-title: 40px;
+	--site-tracking: -0.03em;
 }
 
 :root[data-theme='dark'] {
-	/* Тёмно-серый без синевы. Чем ближе блок к человеку, тем он светлее:
+	/* Тёмно-серый без оттенка. Чем ближе блок к человеку, тем он светлее:
 	   страница, панель или окно, вложенный блок и поле */
-	--blue-page: #121317;
+	--site-page: #121317;
 	--surface-surface: #1c1e24;
 	--surface-elevated-card: #1c1e24;
 	--surface-canvas: #272a32;
@@ -79,6 +103,9 @@
 	--surface-topnav: rgb(18 19 23 / 0.92);
 	--color-canvas-mist: #2c2f38;
 	--color-footer-bg: #0c0d10;
+	--color-footer-link: #dfeeee;
+	--color-footer-muted: #a8adb8;
+	--color-footer-faint: #9399a5;
 
 	--color-ink-black: #f1f3f6;
 	--color-slate-ink: #e2e5ea;
@@ -89,17 +116,18 @@
 	--color-cool-stone: #4a4f5a;
 	--color-faint-border: #31343d;
 
-	/* Синий здесь двух видов: светлый — для цен, ссылок и иконок, насыщенный
-	   --blue-fill — для заливки кнопок с белым текстом */
-	--color-shop-violet: #7fabff;
-	--accent-rgb: 127 171 255;
-	--color-brand-green: #7fabff;
-	--color-success-green: #7fabff;
-	--color-success-bg: rgb(127 171 255 / 0.14);
-	--color-violet-wash: #26375f;
+	/* Бирюзовый здесь двух видов: светлый — для ссылок и иконок, насыщенный
+	   --site-fill — для заливки кнопок с белым текстом */
+	--color-shop-violet: #5ad1d2;
+	--accent-rgb: 90 209 210;
+	--color-brand-green: #5ad1d2;
+	--color-success-green: #5ad1d2;
+	--color-success-bg: rgb(90 209 210 / 0.14);
+	--color-danger: #ff9580;
+	--color-violet-wash: #17464b;
 	--color-pure-white: #ffffff;
 	--color-on-accent: #ffffff;
-	--blue-fill: #2b66f6;
+	--site-fill: #007d86;
 	--saffron: var(--color-shop-violet);
 	--on-saffron: var(--color-on-accent);
 	--color-warning: var(--color-danger);
@@ -107,39 +135,60 @@
 
 	--dock-bg: #1c1e24;
 	--dock-border: #31343d;
-	--dock-fg: #7fabff;
+	--dock-fg: #5ad1d2;
 	--dock-muted: #a8adb8;
 
 	/* Подложка фото светлая, снимки сделаны на белом фоне, но приглушена */
-	--blue-plate: #d5d8de;
-	--blue-price: #1c1e24;
-	--blue-tile: #232f4b;
-	--blue-tile-ink: #9dbeff;
-	--blue-star: #f7bf45;
+	--site-plate: #d3dad9;
+	--site-price: #17282b;
+	--site-tile: #143a3e;
+	--site-tile-ink: #7fe0e0;
+	--site-star: #ff9a66;
+
+	--site-label: #1fa9ab;
+	--site-label-ink: #06282b;
+	--site-label-soft: #06282b;
+	--site-field: #0f4a50;
+	--site-field-ink: #ffffff;
+	--site-field-soft: #b5dcde;
+	--site-field-wash: rgb(255 255 255 / 0.18);
+	--site-field-button: #ffffff;
+	--site-field-button-ink: #0b2a2e;
+
+	--site-sand: #2a2620;
+	--site-sand-line: #4d463a;
+	--site-sand-ink: #e6bd7c;
+	--site-coral: #30211d;
+	--site-coral-ink: #ff9f84;
 }
 
 /* ------------------------------------------------------------------
-   Шрифт: размеры под Rubik. Он шире прежнего Sofia Sans Extra Condensed
+   Шрифт: размеры под Geologica
    ------------------------------------------------------------------ */
 
 :root body {
-	background: var(--blue-page);
+	background: var(--site-page);
 	letter-spacing: 0;
 }
 
 :root :is(.section__title, .partners__title),
 :root .product-page .product-similar .section__title {
-	font-size: var(--blue-title);
+	font-size: var(--site-title);
 	font-weight: 700;
-	line-height: 1.12;
-	letter-spacing: var(--blue-tracking);
+	line-height: 1.04;
+	letter-spacing: var(--site-tracking);
 }
 
 :root :is(.topnav__brand, .footer__mark, .auth-card__brand-name) {
-	font-family: var(--font-display);
 	font-size: 21px;
 	font-weight: 700;
-	letter-spacing: var(--blue-tracking);
+	letter-spacing: -0.035em;
+}
+
+/* Имя сайта — часть логотипа и набрано своими буквами. Снег на главной нарисован
+   ровно по ним, поэтому шрифт и плотность менять вместе с картинкой */
+:root :is(.topnav__brand, .footer__mark, .auth-card__brand-name, .error-logo, .hero .wordmark) {
+	font-family: var(--font-logo);
 }
 
 :root .hero .wordmark {
@@ -157,12 +206,12 @@
 
 /* Цифры ценника уменьшаются, если цена не помещается в ширину карточки */
 :root .tag__num {
-	--num-max: 25px;
+	--num-max: 24px;
 	font-size: min(var(--num-max), calc(100cqi / (var(--len, 7) * 0.62)));
 	font-weight: 700;
 	line-height: 1.15;
-	letter-spacing: -0.02em;
-	color: var(--color-shop-violet);
+	letter-spacing: -0.035em;
+	color: var(--site-label-ink);
 }
 
 :root .orbit__price {
@@ -174,10 +223,10 @@
 }
 
 :root .sheet__price {
-	font-size: 29px;
+	font-size: 38px;
 	font-weight: 700;
-	line-height: 1.15;
-	letter-spacing: -0.02em;
+	line-height: 1.12;
+	letter-spacing: -0.035em;
 }
 
 :root .offer-row__price {
@@ -189,25 +238,28 @@
 	font-size: 21px;
 	font-weight: 700;
 	line-height: 1.2;
+	letter-spacing: -0.025em;
 }
 
 :root #overlay .sheet__title,
 :root .product-page .sheet__title {
-	font-size: 32px;
+	font-size: 36px;
 	font-weight: 700;
-	line-height: 1.14;
-	letter-spacing: var(--blue-tracking);
+	line-height: 1.08;
+	letter-spacing: var(--site-tracking);
 }
 
 :root .product-page .product-about__title {
 	font-size: 23px;
 	font-weight: 700;
 	line-height: 1.2;
+	letter-spacing: -0.025em;
 }
 
 :root .catalog-drawer__title {
 	font-size: 23px;
 	font-weight: 700;
+	letter-spacing: -0.025em;
 }
 
 :root :is(.cab-stat-box__val, .cab-profile-card__avatar) {
@@ -239,7 +291,7 @@
 :root .auth-card__title {
 	font-family: var(--font-display);
 	font-weight: 700;
-	letter-spacing: var(--blue-tracking);
+	letter-spacing: var(--site-tracking);
 }
 
 /* ------------------------------------------------------------------
@@ -247,8 +299,8 @@
    ------------------------------------------------------------------ */
 
 :root .topnav__link.is-active {
-	background: var(--blue-tile);
-	color: var(--blue-tile-ink);
+	background: var(--site-tile);
+	color: var(--site-tile-ink);
 }
 
 :root .pill {
@@ -264,11 +316,11 @@
 
 /* Разделы одного тона: у каждого своя иконка, а не свой цвет */
 :root .catalog-drawer__item-icon svg {
-	color: var(--blue-tile-ink);
+	color: var(--site-tile-ink);
 }
 
 :root .catalog-drawer__item-icon {
-	background: var(--blue-tile);
+	background: var(--site-tile);
 }
 
 /* «Только в наличии»: место под галочку пустовало, и надпись стояла криво.
@@ -288,32 +340,32 @@
 
 /* Вывески компаний */
 :root .partners__groups {
-	border: 1px solid var(--color-faint-border);
-	border-radius: var(--radius-cards);
-	background: var(--blue-price);
+	border: 0;
+	border-radius: 32px;
+	background: var(--site-price);
 }
 
 :root .brand-chip {
 	justify-content: center;
 	height: 76px;
 	padding: 0 14px;
-	border: 1px solid var(--color-faint-border);
-	border-radius: 16px;
+	border: 1px solid transparent;
+	border-radius: 20px;
 	background: #ffffff;
 }
 
 :root .brand-chip__count {
 	font-size: 13px;
 	line-height: 1.2;
-	color: #55607a;
+	color: #4d6569;
 }
 
 :root .brand-chip__count b {
 	font-size: 28px;
 	font-weight: 700;
 	line-height: 1.1;
-	letter-spacing: var(--blue-tracking);
-	color: #1550e6;
+	letter-spacing: var(--site-tracking);
+	color: #00717a;
 }
 
 :root .brand-chip__word {
@@ -331,7 +383,7 @@
 :root .brand-chip__name {
 	font-size: 17px;
 	font-weight: 700;
-	color: #0b1530;
+	color: #0b2a2e;
 }
 
 /* ------------------------------------------------------------------
@@ -342,7 +394,7 @@
    фон, который на части фото чуть сероватый, иначе видны края снимка.
    !important: photo.ts красит подложку вытянутых фото через style="" */
 :root :is(.card__media, .orbit__media, .orbit--bare, .sheet__photo) {
-	background: var(--blue-plate) !important;
+	background: var(--site-plate) !important;
 	isolation: isolate;
 }
 
@@ -352,10 +404,16 @@
 }
 
 :root .card__media {
-	border-radius: 22px;
+	border-radius: 20px;
+}
+
+:root .card__body {
+	padding-inline: 6px;
 }
 
 :root .fav {
+	top: 18px;
+	right: 18px;
 	width: 38px;
 	height: 38px;
 }
@@ -365,16 +423,31 @@
 	height: 20px;
 }
 
-/* Ценник: цена на голубой плашке */
+/* Ценник: цена на бирюзовой бирке, под ней магазины */
 :root .tag {
 	margin-top: 12px;
-	padding: 12px 14px;
+	padding: 0 6px;
 	border-top: 0;
-	border-radius: 16px;
-	background: var(--blue-price);
+	border-radius: 0;
+	background: none;
 }
 
-/* Магазины: значки внахлёст, ободок цвета плашки отделяет один от другого */
+:root .tag__price {
+	align-self: flex-start;
+	justify-self: start;
+	width: fit-content;
+	max-width: 100%;
+	box-sizing: border-box;
+	padding: 5px 12px 6px;
+	border-radius: 12px;
+	background: var(--site-label);
+}
+
+:root .tag__unit {
+	color: var(--site-label-soft);
+}
+
+/* Магазины: значки внахлёст, ободок цвета карточки отделяет один от другого */
 :root .tag__avail {
 	flex-wrap: wrap;
 	gap: 4px 0;
@@ -387,12 +460,12 @@
 	/* иначе полупрозрачный значок «нет в наличии» ложится поверх соседнего */
 	isolation: isolate;
 	font-size: 14px;
-	box-shadow: 0 0 0 2px var(--blue-price);
+	box-shadow: 0 0 0 2px var(--surface-surface);
 }
 
 :root .tag__shop.has-logo {
 	border: 0;
-	background: var(--blue-price);
+	background: var(--surface-surface);
 	opacity: 1;
 }
 
@@ -400,6 +473,12 @@
 	width: 100%;
 	height: 100%;
 	border-radius: 50%;
+}
+
+/* Белый значок на белой карточке: без каймы в стопке не видно, где он кончается */
+:root .tag__shop.has-logo {
+	outline: 1px solid var(--color-faint-border);
+	outline-offset: -1px;
 }
 
 /* Нет в наличии: значок серый и бледный */
@@ -428,7 +507,7 @@
 }
 
 :root .stars {
-	color: var(--blue-star);
+	color: var(--site-star);
 }
 
 :root .stars .is-empty {
@@ -445,10 +524,12 @@
 }
 
 :root .footer .brand-green {
-	color: #9db9ff;
+	color: inherit;
+	opacity: 0.75;
 }
 
 :root .auth-card__submit {
+	border-radius: 999px;
 	box-shadow: none;
 }
 
@@ -459,7 +540,7 @@
 	min-height: 48px;
 	padding: 6px 16px;
 	border: 1px solid var(--color-faint-border);
-	border-radius: 14px;
+	border-radius: 999px;
 	color: var(--color-ink-black);
 	font-size: 15px;
 	font-weight: 600;
@@ -482,7 +563,7 @@
 	box-shadow: 0 10px 24px -8px rgb(var(--accent-rgb) / 0.5);
 }
 
-/* Тёмно-синий знак на тёмном фоне не читается: ставим его на белый круг */
+/* Тёмный знак на тёмном фоне не читается: ставим его на белый круг */
 :root .footer__logo-img,
 :root[data-theme='dark'] :is(.wordmark__emblem-o, .topnav__logo-img, .auth-card__logo-img, .error-logo img) {
 	padding: 2px;
@@ -495,34 +576,34 @@
 }
 
 /* ------------------------------------------------------------------
-   Выбранное и важное — синим. В общих стилях это чёрные рамки и жёлтая метка
+   Выбранное и важное — бирюзовым. В общих стилях это чёрные рамки и жёлтая метка
    ------------------------------------------------------------------ */
 
 :root :is(.hero .search__field, .search__field:focus-within, .suggest__chip.is-active) {
-	border-color: var(--blue-fill);
+	border-color: var(--site-fill);
 }
 
 :root :is(.pill.is-active, .suggest__item.is-active) {
-	box-shadow: inset 0 0 0 1.5px var(--blue-fill);
+	box-shadow: inset 0 0 0 1.5px var(--site-fill);
 }
 
 :root .catalog-drawer__item.is-active {
-	border-color: var(--blue-fill);
-	box-shadow: inset 0 0 0 1px var(--blue-fill);
+	border-color: var(--site-fill);
+	box-shadow: inset 0 0 0 1px var(--site-fill);
 }
 
 :root .sheet__thumb[aria-pressed='true'] {
-	box-shadow: 0 0 0 2px var(--blue-fill);
+	box-shadow: 0 0 0 2px var(--site-fill);
 }
 
 @media (hover: hover) and (pointer: fine) {
 	:root :is(.topnav__btn, .pill, .fav, .orbit, .scroller__arrow, .suggest__chip, .catalog-drawer__item, .section__reset,
 		.section__clear:not(.is-armed), .sheet__close, .auth-card__close, .btn-sheet-close-bottom):hover {
-		border-color: var(--blue-fill);
+		border-color: var(--site-fill);
 	}
 
 	:root .sheet__thumb:not([aria-pressed='true']):hover {
-		box-shadow: 0 0 0 1px var(--blue-fill);
+		box-shadow: 0 0 0 1px var(--site-fill);
 	}
 
 	:root .chart__pt:hover .chart__dot {
@@ -530,15 +611,34 @@
 	}
 }
 
+/* Нынешняя цена товара — на том же поле, что и сравнение на главной */
+:root .sheet .sheet__price-panel {
+	padding: 10px 20px;
+	border: 0;
+	border-radius: 24px;
+	background: var(--site-field);
+	color: var(--site-field-ink);
+}
+
+:root .sheet__price-panel :is(.sheet__price, .price-locked) {
+	color: inherit;
+}
+
+:root .sheet__savings-badge {
+	border-color: transparent;
+	background: var(--site-field-wash);
+	color: var(--site-field-ink);
+}
+
 /* Лучшая цена */
 :root .offer-row--best {
-	border-color: var(--blue-fill);
+	border-color: var(--site-fill);
 	background: rgb(var(--accent-rgb) / 0.06);
 	box-shadow: none;
 }
 
 :root .offer-row__best-badge {
-	background: var(--blue-fill);
+	background: var(--site-fill);
 	color: #ffffff;
 }
 
@@ -554,20 +654,20 @@
 
 /* Товар уже в сравнении */
 :root .btn--primary.is-active {
-	background: var(--blue-tile);
-	color: var(--blue-tile-ink);
+	background: var(--site-tile);
+	color: var(--site-tile-ink);
 }
 
 :root .sheet__actions.has-buy #sheet-compare.is-active {
-	border-color: var(--blue-tile);
-	background: var(--blue-tile);
-	color: var(--blue-tile-ink);
+	border-color: var(--site-tile);
+	background: var(--site-tile);
+	color: var(--site-tile-ink);
 }
 
 /* Кабинет */
 :root .cab-profile-card__avatar {
-	background: var(--blue-tile);
-	color: var(--blue-tile-ink);
+	background: var(--site-tile);
+	color: var(--site-tile-ink);
 }
 
 /* Помощник: без цветной полоски сбоку */
@@ -595,11 +695,15 @@
    Ровные ряды карточек
    ------------------------------------------------------------------ */
 
-/* Карточка занимает всю высоту ряда, плашка цены забирает остаток:
-   у соседей плашки начинаются и кончаются на одной линии */
+/* Карточка занимает всю высоту ряда, ценник забирает остаток:
+   у соседей цены стоят на одной линии */
 :root .card {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
+	padding: 10px 10px 14px;
+	border: 1px solid var(--color-faint-border);
+	border-radius: 28px;
+	background: var(--surface-surface);
 }
 
 :root .card__open {
@@ -759,7 +863,7 @@
 	:root .sheet .sheet__thumb {
 		width: auto;
 		height: 72px;
-		background: var(--blue-plate);
+		background: var(--site-plate);
 		isolation: isolate;
 	}
 
@@ -901,32 +1005,32 @@
    Тёмная тема: то, чего не сделать одними цветами из начала файла
    ------------------------------------------------------------------ */
 
-/* Залитые кнопки и отметки: насыщенный синий, как в светлой теме */
+/* Залитые кнопки и отметки: насыщенный бирюзовый, как в светлой теме */
 :root[data-theme='dark'] :is(.btn--primary:not(.is-active), .search__submit, .auth-card__submit, .offer-row__btn,
 	.platform-chip.is-active, .topnav__badge, .lang__btn.is-active, .topnav__user-avatar, .ai-message--user,
 	.ai-assistant__send, .compare-ai__best-icon) {
-	--color-shop-violet: var(--blue-fill);
+	--color-shop-violet: var(--site-fill);
 }
 
 :root[data-theme='dark'] :is(.rail__link.is-active > svg, .rail__badge) {
-	background: var(--blue-fill);
+	background: var(--site-fill);
 	color: #ffffff;
 }
 
 @media (min-width: 769px) {
 	:root[data-theme='dark'] .ai-fab {
-		--color-shop-violet: var(--blue-fill);
+		--color-shop-violet: var(--site-fill);
 	}
 }
 
 @media (hover: hover) and (pointer: fine) {
 	:root[data-theme='dark'] :is(.ai-assistant__bundle, .ai-advisor__action, .bundle-modal__close, .catalog-drawer__close):hover {
-		--color-shop-violet: var(--blue-fill);
+		--color-shop-violet: var(--site-fill);
 	}
 }
 
 :root[data-theme='dark'] .ai-assistant__avatar {
-	background: var(--blue-fill);
+	background: var(--site-fill);
 }
 
 /* Выбранная вкладка светлее дорожки, а не темнее */
@@ -1029,9 +1133,17 @@
 	}
 }
 
+/* Узбекское «so'm dan» стоит после цены и на узком телефоне переносилось то целиком,
+   то наполовину: цена всегда занимает строку, подпись — под ней */
+@media (max-width: 420px) {
+	:root:lang(uz) .tag__num {
+		flex-basis: 100%;
+	}
+}
+
 @media (max-width: 768px) {
 	:root {
-		--blue-title: 25px;
+		--site-title: 30px;
 	}
 
 	:root .tag__shop {
@@ -1039,20 +1151,43 @@
 		height: 28px;
 	}
 
+	:root .card {
+		padding: 6px 6px 12px;
+		border-radius: 22px;
+	}
+
+	:root .card__media {
+		border-radius: 17px;
+	}
+
+	:root .fav {
+		top: 12px;
+		right: 12px;
+	}
+
+	/* Из ширины вычтены поля бирки и «сум»: длинная цена остаётся в одну строку,
+	   иначе одна такая карточка растягивала весь ряд */
 	:root .tag__num {
-		--num-max: 19px;
+		--num-max: 16px;
+		font-size: min(var(--num-max), calc((100cqi - 46px) / (var(--len, 7) * 0.56)));
+	}
+
+	/* Пять и больше магазинов: значки плотнее, но в один ряд */
+	:root .tag__avail:has(.tag__shop:nth-child(5)) .tag__shop {
+		margin-right: -10px;
 	}
 
 	:root .tag {
-		padding: 10px;
+		padding: 0 4px;
 	}
 
 	:root .tag__unit {
-		font-size: 12px;
+		font-size: 11px;
 	}
 
 	:root .tag__price {
 		gap: 0 4px;
+		padding: 4px 9px 5px;
 	}
 
 	:root .card__title {
@@ -1066,7 +1201,11 @@
 
 	:root #overlay .sheet__title,
 	:root .product-page .sheet__title {
-		font-size: 26px;
+		font-size: 27px;
+	}
+
+	:root .sheet__price {
+		font-size: 30px;
 	}
 
 	:root .cab-row__target {
@@ -1088,7 +1227,7 @@
 
 	/* Строка поиска под шапкой — продолжение белой шапки, а не подложка */
 	:root .topnav__search {
-		background: var(--blue-page);
+		background: var(--site-page);
 	}
 
 	:root .hero .categories .pill {
@@ -1180,7 +1319,7 @@
 }
 
 :root .footer a:focus-visible {
-	outline: 2px solid #9db9ff;
+	outline: 2px solid var(--color-footer-link);
 	outline-offset: 2px;
 	border-radius: 4px;
 }
@@ -1295,8 +1434,8 @@
 	box-sizing: border-box;
 	margin-block: clamp(32px, 10vh, 96px);
 	padding: 40px 24px;
-	border-radius: 24px;
-	background: var(--blue-price);
+	border-radius: 32px;
+	background: var(--site-price);
 	border-color: transparent;
 }
 

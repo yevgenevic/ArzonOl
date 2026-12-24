@@ -3,43 +3,44 @@
    поэтому тянется она немного и подходит кнопкам на любом языке. Нарисовано для сайта */
 
 :root {
-	--snow-sky: linear-gradient(var(--blue-page), #f3f7ff 30%, #cfdefb 88%);
-	--snow-letters: url('/winter/letters.webp');
-	--snow-search: url('/winter/search.webp');
-	--snow-pill: url('/winter/pill.webp');
-	--snow-card: url('/winter/card.webp');
-	--snow-photo: url('/winter/photo.webp');
-	--snow-page: linear-gradient(transparent 55%, #f4f8ff);
-	--flakes-far: url('/winter/fall-far-blue.webp');
-	--flakes-near: url('/winter/fall-near-blue.webp');
-	--mound: linear-gradient(#ffffff, #cddcf8 60%);
-	--mound-glow: 0 -2px 14px rgb(90 130 210 / 0.28);
+	--snow-sky: linear-gradient(var(--site-page), #f0fafa 30%, #bfe9e9 88%);
+	/* ?v=2: браузер помнит картинки неделю, без метки остался бы снег старого оттенка */
+	--snow-letters: url('/winter/letters.webp?v=2');
+	--snow-search: url('/winter/search.webp?v=2');
+	--snow-pill: url('/winter/pill.webp?v=2');
+	--snow-card: url('/winter/card.webp?v=2');
+	--snow-photo: url('/winter/photo.webp?v=2');
+	--snow-page: linear-gradient(transparent 55%, #f1fafa);
+	--flakes-far: url('/winter/fall-far-tint.webp');
+	--flakes-near: url('/winter/fall-near-tint.webp');
+	--mound: linear-gradient(#ffffff, #bfe6e7 60%);
+	--mound-glow: 0 -2px 14px rgb(20 130 140 / 0.24);
 	--hill-1: #ffffff;
-	--hill-1-low: #c3d5f8;
+	--hill-1-low: #b2e0e1;
 	--hill-2: #ffffff;
-	--hill-2-low: #d5e2fb;
+	--hill-2-low: #cdeeee;
 	--hill-3: #ffffff;
-	--hill-3-low: var(--blue-page);
+	--hill-3-low: var(--site-page);
 }
 
 :root[data-theme='dark'] {
-	--snow-sky: linear-gradient(var(--blue-page), #131a2b 45%, #1f3363);
-	--snow-letters: url('/winter/letters-dark.webp');
-	--snow-search: url('/winter/search-dark.webp');
-	--snow-pill: url('/winter/pill-dark.webp');
-	--snow-card: url('/winter/card-dark.webp');
-	--snow-photo: url('/winter/photo-dark.webp');
-	--snow-page: linear-gradient(transparent 30%, #16213d);
+	--snow-sky: linear-gradient(var(--site-page), #12262a 45%, #15484d);
+	--snow-letters: url('/winter/letters-dark.webp?v=2');
+	--snow-search: url('/winter/search-dark.webp?v=2');
+	--snow-pill: url('/winter/pill-dark.webp?v=2');
+	--snow-card: url('/winter/card-dark.webp?v=2');
+	--snow-photo: url('/winter/photo-dark.webp?v=2');
+	--snow-page: linear-gradient(transparent 30%, #122e32);
 	--flakes-far: url('/winter/fall-far.webp');
 	--flakes-near: url('/winter/fall-near.webp');
-	--mound: linear-gradient(#9db8f0, #33508f 60%);
-	--mound-glow: 0 -2px 16px rgb(120 160 240 / 0.25);
-	--hill-1: #5f80c9;
-	--hill-1-low: #1b2a4e;
-	--hill-2: #3f5ea6;
-	--hill-2-low: #16203a;
-	--hill-3: #2a4177;
-	--hill-3-low: #1a2747;
+	--mound: linear-gradient(#9fd6d7, #2c6b70 60%);
+	--mound-glow: 0 -2px 16px rgb(110 210 212 / 0.22);
+	--hill-1: #4f9ea2;
+	--hill-1-low: #17393d;
+	--hill-2: #347c81;
+	--hill-2-low: #13292c;
+	--hill-3: #22565b;
+	--hill-3-low: #16353a;
 }
 
 :root .hero--snow {
@@ -330,11 +331,11 @@
 
 @media (max-width: 480px) {
 	:root {
-		--snow-search: url('/winter/search-phone.webp');
+		--snow-search: url('/winter/search-phone.webp?v=2');
 	}
 
 	:root[data-theme='dark'] {
-		--snow-search: url('/winter/search-phone-dark.webp');
+		--snow-search: url('/winter/search-phone-dark.webp?v=2');
 	}
 }
 

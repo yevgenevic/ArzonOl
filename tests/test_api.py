@@ -91,7 +91,7 @@ class APIRegressionTests(unittest.TestCase):
 
     def test_public_pages_and_product_images_survive_layout_change(self):
         for path in ('/', '/admin', '/favicon.ico', '/assets/css/styles.css', '/assets/css/admin.css',
-                     '/assets/img/logo-blue.png', '/assets/img/logos/uzum.webp',
+                     '/assets/img/logo-turquoise.png', '/assets/img/logos/uzum.webp',
                      '/assets/img/products/furniture/f01.jpg',
                      '/assets/img/products/electronics/t01.jpg',
                      '/assets/img/products/construction/q01.jpg'):

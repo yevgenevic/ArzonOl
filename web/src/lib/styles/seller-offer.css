@@ -13,7 +13,7 @@
 	width: 36px;
 	height: 36px;
 	border-radius: 50%;
-	background: var(--blue-fill);
+	background: var(--site-fill);
 	color: #fff;
 	font-weight: 600;
 }
@@ -44,7 +44,6 @@
 .seller-offer__name .seller-icon {
 	width: 14px;
 	height: 14px;
-	stroke-width: 2;
 	color: var(--color-muted-gray);
 }
 
@@ -73,8 +72,8 @@
 	gap: 4px;
 	padding: 3px 8px;
 	border-radius: 7px;
-	background: var(--blue-tile);
-	color: var(--blue-tile-ink);
+	background: var(--site-tile);
+	color: var(--site-tile-ink);
 	font-size: 12px;
 	font-weight: 600;
 	line-height: 1.25;

@@ -17,7 +17,7 @@
 		"test:e2e": "playwright test"
 	},
 	"devDependencies": {
-		"@fontsource-variable/rubik": "^5.3.1",
+		"@fontsource-variable/geologica": "^5.3.1",
 		"@playwright/test": "^1.66.0",
 		"@sveltejs/adapter-node": "^6.0.7",
 		"@sveltejs/adapter-vercel": "^7.0.5",

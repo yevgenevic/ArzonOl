@@ -70,7 +70,7 @@ def sample_sellers(conn, ids: list[int]) -> None:
     def ago(days: float) -> str:
         return (now() - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
 
-    conn.execute("INSERT INTO platforms (id, name, color, kind) VALUES ('seller-1', 'Namuna Qurilish', '#1550e6', 'seller')")
+    conn.execute("INSERT INTO platforms (id, name, color, kind) VALUES ('seller-1', 'Namuna Qurilish', '#00717a', 'seller')")
     seller = conn.execute(
         """INSERT INTO sellers (user_id, platform_id, name, phone, region, address, categories, status, created_at, decided_at)
            VALUES (?, 'seller-1', 'Namuna Qurilish', ?, 'tashkent', 'Строительный рынок, ряд 5, место 12', 'qurilish', 'approved', ?, ?)""",

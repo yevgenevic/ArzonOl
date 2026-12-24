@@ -139,7 +139,7 @@ export function createSellers({ t, esc, fmt, trField, timeAgo, toast, errorText,
 
   const row = s => `
     <tr data-kind="seller" data-id="${Number(s.id)}">
-      <th scope="row"><span class="shop">${mark('', s.name, '#1550e6')}<span class="shop__text">
+      <th scope="row"><span class="shop">${mark('', s.name, '#00717a')}<span class="shop__text">
         <span class="marketplace-card__title">${esc(s.name)}</span><span class="shop__site">${esc(`${trField(s.city)}, ${s.address}`)}</span></span></span></th>
       <td data-label="${esc(t('th.status'))}"><span class="badge-status badge-status--${BADGE[s.status]}">${esc(t(`sl.${s.status}`))}</span></td>
       <td class="num" data-label="${esc(t('sl.live'))}">${s.offers ? `${fmt(s.live)} ${esc(t('sl.of'))} ${fmt(s.offers)}` : '0'}</td>

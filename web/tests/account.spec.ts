@@ -35,9 +35,9 @@ test('signing up in the window unlocks prices once and the gate is gone', async 
 	await expect(page.locator('.offers-gate')).toHaveCount(0);
 	const best = page.locator('#sheet-offers .offer-row--best');
 	await expect(best).toHaveCount(1);
-	// Лучшая цена отмечена синим, а не жёлтым с чёрной рамкой из старого вида
-	await expect(best).toHaveCSS('border-top-color', 'rgb(21, 80, 230)');
-	await expect(best.locator('.offer-row__best-badge')).toHaveCSS('background-color', 'rgb(21, 80, 230)');
+	// Лучшая цена отмечена бирюзовым, а не жёлтым с чёрной рамкой из старого вида
+	await expect(best).toHaveCSS('border-top-color', 'rgb(0, 113, 122)');
+	await expect(best.locator('.offer-row__best-badge')).toHaveCSS('background-color', 'rgb(0, 113, 122)');
 	await expect(page.locator('#sheet-chart-box')).toBeVisible();
 	await expect(page.locator('#toast')).toContainText('Цены открыты');
 	await expect(page.locator('#user-menu-btn')).toContainText('Алишер');

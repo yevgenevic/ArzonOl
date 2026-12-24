@@ -1,4 +1,4 @@
-import rubik from '@fontsource-variable/rubik/index.css?raw';
+import geologica from '@fontsource-variable/geologica/index.css?raw';
 import type { Lang } from '#lib/i18n/index.ts';
 import admin from './admin.html?raw';
 
@@ -14,8 +14,8 @@ const META: Record<Lang, { title: string; description: string }> = {
 };
 
 // Те же файлы шрифта, что грузит витрина
-const files = import.meta.glob<string>('/node_modules/@fontsource-variable/rubik/files/*-wght-normal.woff2', { query: '?url', import: 'default', eager: true });
-const fonts = rubik.replace(/url\(\.\/files\/([^)]+)\)/g, (_, name) => `url(${files[`/node_modules/@fontsource-variable/rubik/files/${name}`]})`);
+const files = import.meta.glob<string>('/node_modules/@fontsource-variable/geologica/files/*-wght-normal.woff2', { query: '?url', import: 'default', eager: true });
+const fonts = geologica.replace(/url\(\.\/files\/([^)]+)\)/g, (_, name) => `url(${files[`/node_modules/@fontsource-variable/geologica/files/${name}`]})`);
 
 // Как в vite.config.ts: эта страница собирается без SvelteKit, и политику надо поставить самим
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'";
@@ -33,14 +33,14 @@ export function panelHtml(lang: Lang, origin: string): string {
 <meta property="og:image" content="${origin}/og/${lang}.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <style>${fonts}
-html:root { --font-gt-standard: 'Rubik Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --font-display: var(--font-gt-standard); }</style>
+html:root { --font-gt-standard: 'Geologica Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --font-display: var(--font-gt-standard); }</style>
 </head>`;
 	const changes: [string | RegExp, string][] = [
 		['<html lang="uz">', `<html lang="${lang}" data-logos="/logos/">`],
 		[/<title>[^<]*<\/title>/, `<title>${title}</title>`],
 		[/<link[^>]+fonts\.googleapis\.com[^>]*>\s*<link[^>]+fonts\.gstatic\.com[^>]*>\s*<link[^>]+fonts\.googleapis\.com[^>]*>\s*/, ''],
-		['href="/assets/img/logo-blue.png"', 'href="/logo-blue.png"'],
-		['src="/assets/img/logo-blue.png"', 'src="/logo-blue.png"'],
+		['href="/assets/img/logo-turquoise.png"', 'href="/logo-turquoise.png"'],
+		['src="/assets/img/logo-turquoise.png"', 'src="/logo-turquoise.png"'],
 		['/assets/js/theme-init.js', '/theme-init.js'],
 		['</head>', head],
 		['class="demo-notice" data-i18n="demo.notice"', 'class="demo-notice demo-notice--view" data-i18n="demo.viewOnly"'],

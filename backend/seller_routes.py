@@ -28,7 +28,7 @@ MAX_PHOTO = 800_000
 # Лишний или потерянный ноль: цена в разы меньше или больше всех остальных
 TOO_LOW, TOO_HIGH = 0.3, 4
 SIGNATURES = {"image/jpeg": b"\xff\xd8\xff", "image/png": b"\x89PNG\r\n\x1a\n", "image/webp": b"RIFF"}
-COLORS = ("#1550e6", "#0f766e", "#b45309", "#7c3aed", "#be185d", "#0369a1", "#4d7c0f", "#c2410c")
+COLORS = ("#00717a", "#1d4ed8", "#b45309", "#7c3aed", "#be185d", "#0369a1", "#4d7c0f", "#c2410c")
 
 
 # ---------- Фото ----------

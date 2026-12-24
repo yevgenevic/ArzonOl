@@ -4,53 +4,73 @@
 /* Правила, которые у старой витрины лежат в блоке <style> страницы
    (frontend/index.html). Общие файлы стилей подключены в app.html и не
    копируются; всё новое для SvelteKit-витрины — только здесь. */
-/* Запасной шрифт с метриками настоящего. Пока Rubik грузится, текст набран Arial,
+/* Запасной шрифт с метриками настоящего. Пока Geologica грузится, текст набран Arial,
    растянутым до той же ширины строки и той же высоты: после подмены шрифта строки
    не переносятся иначе и страница не прыгает. Числа сняты с файлов @fontsource:
    ширина — по образцу кириллица + латиница, ascent/descent делённые на size-adjust */
 @font-face {
-	font-family: 'Rubik Fallback';
+	font-family: 'Geologica Fallback';
 	src: local('Arial'), local('ArialMT');
 	font-weight: 400;
-	size-adjust: 104.29%;
-	ascent-override: 89.18%;
-	descent-override: 23.97%;
+	size-adjust: 107.18%;
+	ascent-override: 90.97%;
+	descent-override: 25.66%;
 	line-gap-override: 0%;
 }
 
 @font-face {
-	font-family: 'Rubik Fallback';
+	font-family: 'Geologica Fallback';
 	src: local('Arial'), local('ArialMT');
 	font-weight: 500;
-	size-adjust: 107.81%;
-	ascent-override: 86.26%;
-	descent-override: 23.19%;
+	size-adjust: 108.84%;
+	ascent-override: 89.58%;
+	descent-override: 25.27%;
 	line-gap-override: 0%;
 }
 
 @font-face {
-	font-family: 'Rubik Fallback';
+	font-family: 'Geologica Fallback';
 	src: local('Arial Bold'), local('Arial-BoldMT');
 	font-weight: 600;
-	size-adjust: 101.51%;
-	ascent-override: 91.61%;
-	descent-override: 24.63%;
+	size-adjust: 103.09%;
+	ascent-override: 94.57%;
+	descent-override: 26.67%;
 	line-gap-override: 0%;
 }
 
 @font-face {
-	font-family: 'Rubik Fallback';
+	font-family: 'Geologica Fallback';
 	src: local('Arial Bold'), local('Arial-BoldMT');
 	font-weight: 700;
-	size-adjust: 103.19%;
-	ascent-override: 90.12%;
-	descent-override: 24.23%;
+	size-adjust: 104.64%;
+	ascent-override: 93.18%;
+	descent-override: 26.28%;
+	line-gap-override: 0%;
+}
+
+/* Буквы имени «ArzonOL» — часть логотипа. Это Rubik Bold (The Rubik Project Authors,
+   SIL OFL 1.1), из которого оставлены только шесть нужных букв: 1 КБ вместо 35 */
+@font-face {
+	font-family: 'ArzonOL Logo';
+	src: url('#lib/fonts/arzonol-logo.woff2') format('woff2');
+	font-weight: 700;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'ArzonOL Logo Fallback';
+	src: local('Arial Bold'), local('Arial-BoldMT');
+	font-weight: 700;
+	size-adjust: 101.41%;
+	ascent-override: 92.2%;
+	descent-override: 24.65%;
 	line-gap-override: 0%;
 }
 
 :root {
-	--font-gt-standard: 'Rubik Variable', 'Rubik Fallback', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	--font-gt-standard: 'Geologica Variable', 'Geologica Fallback', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 	--font-display: var(--font-gt-standard);
+	--font-logo: 'ArzonOL Logo', 'ArzonOL Logo Fallback', var(--font-gt-standard);
 }
 
 svg {
@@ -121,8 +141,11 @@ a.section__reset {
 	padding-bottom: var(--spacing-32, 32px);
 }
 
+/* opacity: у «Уменьшения движения» на телефоне шторка до открытия прозрачная,
+   а здесь она и есть страница */
 .product-page .sheet {
 	transform: none;
+	opacity: 1;
 	max-height: none;
 	overflow: visible;
 	margin-inline: auto;

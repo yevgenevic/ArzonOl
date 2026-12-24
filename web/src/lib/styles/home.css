@@ -1,32 +1,28 @@
 /* Блоки главной: разброс цен, плитки категорий, комплект под бюджет, как это работает.
-   Цвета — переменные из theme-blue.css, поэтому тёмная тема почти не требует своих правил.
+   Цвета — переменные из theme.css, поэтому тёмная тема почти не требует своих правил.
    --home-photo — подложка под снимками: они сделаны на белом фоне и кладутся умножением,
    так что в тёмной теме подложка остаётся светлой */
 
 :root {
 	--home-photo: #ffffff;
-	--home-over: #e5484d;
-	--home-base: #cddbfb;
-	--home-base-ink: #33466f;
+	--home-over: #ff5c35;
 }
 
 :root[data-theme='dark'] {
-	--home-photo: var(--blue-plate);
-	--home-over: #e0565b;
-	--home-base: #33415f;
-	--home-base-ink: #dbe5fb;
+	--home-photo: var(--site-plate);
+	--home-over: #ff7350;
 }
 
 .home-sub {
 	margin: 8px 0 0;
 	color: var(--color-muted-gray);
-	font-size: 16px;
+	font-size: 17px;
 	line-height: 1.45;
 }
 
 .gap,
 .tiles {
-	margin-bottom: 56px;
+	margin-bottom: 80px;
 }
 
 :is(.gap, .tiles, .kit, .how) :is(ul, ol) {
@@ -76,17 +72,18 @@
 
 .gap__main {
 	display: grid;
-	grid-template-columns: minmax(0, 300px) minmax(0, 1.35fr);
-	gap: 32px;
-	padding: 24px;
-	border-radius: 24px;
-	background: var(--blue-price);
+	grid-template-columns: minmax(0, 248px) minmax(0, 1fr);
+	gap: 36px;
+	padding: 28px;
+	border-radius: 32px;
+	background: var(--site-field);
+	color: var(--site-field-ink);
 }
 
 .gap__photo {
 	position: relative;
-	min-height: 300px;
-	border-radius: 18px;
+	min-height: 340px;
+	border-radius: 22px;
 }
 
 .gap__photo img {
@@ -102,17 +99,17 @@
 }
 
 .gap__brand {
-	color: var(--color-muted-gray);
+	color: var(--site-field-soft);
 	font-size: 14px;
 	font-weight: 500;
 }
 
 .gap__name {
 	margin: 2px 0 0;
-	font-size: 22px;
+	font-size: 26px;
 	font-weight: 700;
-	line-height: 1.2;
-	letter-spacing: -0.01em;
+	line-height: 1.12;
+	letter-spacing: -0.025em;
 	text-wrap: balance;
 }
 
@@ -148,12 +145,12 @@
 	white-space: nowrap;
 }
 
-/* 52px справа — место под «+25%» у самой длинной полоски */
+/* 56px справа — место под «+25%» у самой длинной полоски */
 .gap__track {
-	--track: calc(100% - 52px);
+	--track: calc(100% - 56px);
 	display: flex;
 	align-items: center;
-	height: 32px;
+	height: 36px;
 }
 
 .gap__base,
@@ -166,32 +163,34 @@
 .gap__base {
 	display: flex;
 	align-items: center;
-	padding-left: 12px;
-	border-radius: 8px;
-	background: var(--home-base);
-	color: var(--home-base-ink);
+	padding-left: 16px;
+	border-radius: 18px;
+	background: var(--site-field-wash);
+	color: var(--site-field-ink);
 	font-weight: 500;
 	white-space: nowrap;
 }
 
 .gap__base:has(+ .gap__over) {
-	border-radius: 8px 0 0 8px;
+	border-radius: 18px 0 0 18px;
 }
 
 .gap__bar.is-best .gap__base {
-	background: var(--blue-fill);
-	color: #ffffff;
-	font-weight: 600;
+	background: #ffffff;
+	color: #0b2a2e;
+	font-size: 16px;
+	font-weight: 700;
 }
 
 .gap__over {
-	border-radius: 0 8px 8px 0;
+	border-radius: 0 18px 18px 0;
 	background: var(--home-over);
 }
 
 .gap__pct {
 	padding-left: 8px;
-	color: var(--color-danger);
+	color: var(--site-field-ink);
+	font-size: 15px;
 	font-weight: 700;
 	white-space: nowrap;
 }
@@ -206,18 +205,25 @@
 }
 
 .gap__sum {
-	flex: 1 1 180px;
+	flex: 1 1 0;
 	margin: 0;
-	color: var(--color-muted-gray);
+	color: var(--site-field-soft);
 	font-size: 14px;
 	line-height: 1.45;
 }
 
 .gap__sum b {
 	display: block;
-	color: var(--color-ink-black);
-	font-size: 20px;
-	letter-spacing: -0.01em;
+	color: var(--site-field-ink);
+	font-size: 24px;
+	font-weight: 700;
+	letter-spacing: -0.03em;
+	white-space: nowrap;
+}
+
+.gap .btn--primary {
+	background: var(--site-field-button);
+	color: var(--site-field-button-ink);
 }
 
 .gap .gap__more {
@@ -233,9 +239,9 @@
 	gap: 16px;
 	height: 100%;
 	padding: 10px 16px 10px 10px;
-	border: 1px solid var(--color-faint-border);
-	border-radius: 20px;
-	background: var(--surface-surface);
+	border: 1px solid transparent;
+	border-radius: 24px;
+	background: var(--site-sand);
 	color: inherit;
 	text-decoration: none;
 }
@@ -243,8 +249,7 @@
 .gap__thumb {
 	width: 92px;
 	height: 92px;
-	border-radius: 14px;
-	background: var(--blue-plate);
+	border-radius: 18px;
 }
 
 .gap__info {
@@ -283,20 +288,28 @@
 	position: relative;
 	display: flex;
 	flex-direction: column;
-	min-height: 292px;
-	padding: 24px;
+	min-height: 320px;
+	padding: 28px;
 	overflow: hidden;
-	border-radius: 24px;
-	background: var(--blue-price);
+	border-radius: 32px;
+	background: var(--site-price);
 	isolation: isolate;
+}
+
+.tile:nth-child(2) {
+	background: var(--site-sand);
+}
+
+.tile:nth-child(3) {
+	background: var(--site-coral);
 }
 
 .tile__name {
 	margin: 0;
-	font-size: 24px;
+	font-size: 29px;
 	font-weight: 700;
-	line-height: 1.2;
-	letter-spacing: -0.02em;
+	line-height: 1.12;
+	letter-spacing: -0.025em;
 }
 
 .tile__main {
@@ -348,7 +361,7 @@
 
 .tile__all {
 	padding: 6px 0;
-	color: var(--blue-tile-ink);
+	color: var(--site-tile-ink);
 	font-weight: 600;
 }
 
@@ -357,8 +370,8 @@
 	right: 8px;
 	bottom: 0;
 	z-index: -1;
-	width: 184px;
-	height: 184px;
+	width: 188px;
+	height: 188px;
 	max-width: 56%;
 	mix-blend-mode: multiply;
 }
@@ -375,8 +388,8 @@
 :root[data-theme='dark'] .tile__photo {
 	right: 20px;
 	bottom: 20px;
-	width: 158px;
-	height: 158px;
+	width: 146px;
+	height: 146px;
 	max-width: 44%;
 	overflow: hidden;
 	border-radius: 18px;
@@ -400,10 +413,10 @@
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
 	gap: 40px;
-	margin: 0 0 56px;
-	padding: 32px;
-	border-radius: 24px;
-	background: var(--blue-price);
+	margin: 0 0 80px;
+	padding: 36px;
+	border-radius: 32px;
+	background: var(--site-sand);
 }
 
 .kit__form {
@@ -423,8 +436,8 @@
 	height: 56px;
 	box-sizing: border-box;
 	padding: 0 16px;
-	border: 1px solid var(--color-cool-stone);
-	border-radius: 14px;
+	border: 1px solid var(--site-sand-line);
+	border-radius: 18px;
 	outline: 0;
 	background: var(--surface-input);
 	color: var(--color-ink-black);
@@ -447,7 +460,7 @@
 .kit__chip {
 	min-height: 38px;
 	padding: 0 14px;
-	border: 1px solid var(--color-faint-border);
+	border: 1px solid transparent;
 	border-radius: 999px;
 	background: var(--surface-surface);
 	color: var(--color-ink-black);
@@ -472,13 +485,13 @@
 	min-width: 0;
 	min-height: 440px;
 	padding: 12px 24px 24px;
-	border-radius: 20px;
+	border-radius: 26px;
 	background: var(--surface-surface);
 	transition: opacity 160ms ease;
 }
 
 :root[data-theme='dark'] .kit__result {
-	background: var(--blue-page);
+	background: var(--site-page);
 }
 
 .kit__result.is-busy {
@@ -511,8 +524,8 @@
 .kit__thumb {
 	width: 68px;
 	height: 68px;
-	border-radius: 14px;
-	background: var(--blue-plate);
+	border-radius: 18px;
+	background: var(--site-plate);
 }
 
 .kit__name {
@@ -551,8 +564,8 @@
 
 .kit__sum strong {
 	color: var(--color-ink-black);
-	font-size: 26px;
-	letter-spacing: -0.02em;
+	font-size: 31px;
+	letter-spacing: -0.035em;
 }
 
 .kit__meter {
@@ -570,7 +583,7 @@
 	width: calc(100% * var(--p));
 	height: 100%;
 	border-radius: 9px;
-	background: var(--blue-fill);
+	background: var(--site-label);
 	transition: width 260ms ease;
 }
 
@@ -606,14 +619,28 @@
 .how__icon {
 	display: grid;
 	place-items: center;
-	width: 52px;
-	height: 52px;
-	border-radius: 16px;
-	background: var(--blue-tile);
-	color: var(--blue-tile-ink);
+	width: 64px;
+	height: 64px;
+	border-radius: 22px;
+	background: var(--site-tile);
+	color: var(--site-tile-ink);
 }
 
-.how__icon svg,
+.how__step:nth-child(2) .how__icon {
+	background: var(--site-sand);
+	color: var(--site-sand-ink);
+}
+
+.how__step:nth-child(3) .how__icon {
+	background: var(--site-coral);
+	color: var(--site-coral-ink);
+}
+
+.how__icon svg {
+	width: 28px;
+	height: 28px;
+}
+
 .how__track svg {
 	flex: none;
 	width: 22px;
@@ -622,10 +649,10 @@
 
 .how__name {
 	margin: 16px 0 0;
-	font-size: 19px;
+	font-size: 20px;
 	font-weight: 700;
 	line-height: 1.25;
-	letter-spacing: -0.01em;
+	letter-spacing: -0.025em;
 }
 
 .how__text {
@@ -650,7 +677,7 @@
 }
 
 .how__track svg {
-	color: var(--blue-tile-ink);
+	color: var(--site-tile-ink);
 }
 
 .how__track b {
@@ -709,7 +736,7 @@
 	flex: none;
 	width: 20px;
 	height: 20px;
-	color: var(--blue-tile-ink);
+	color: var(--site-tile-ink);
 	transition: transform 0.2s ease;
 }
 
@@ -731,8 +758,8 @@
 	gap: 14px;
 	margin-top: 32px;
 	padding: 16px 16px 16px 20px;
-	border-radius: 20px;
-	background: var(--blue-price);
+	border-radius: 26px;
+	background: var(--site-price);
 }
 
 .faq__ask p {
@@ -752,7 +779,7 @@
 	flex: none;
 	width: 22px;
 	height: 22px;
-	color: var(--blue-tile-ink);
+	color: var(--site-tile-ink);
 }
 
 .faq__ask .btn {
@@ -765,7 +792,7 @@
 
 @media (hover: hover) and (pointer: fine) {
 	:is(.gap__row, .kit__chip):hover {
-		border-color: var(--blue-fill);
+		border-color: var(--site-fill);
 	}
 
 	:is(.gap__name, .tile__links) a:hover,
@@ -778,13 +805,19 @@
 /* Плитка уже — снимок меньше, чтобы не заходил на строки подразделов */
 @media (max-width: 1240px) {
 	.tile__photo {
-		width: 140px;
-		height: 140px;
+		width: 150px;
+		height: 150px;
 	}
 
 	:root[data-theme='dark'] .tile__photo {
 		width: 116px;
 		height: 116px;
+	}
+}
+
+@media (max-width: 1040px) {
+	.tile__name {
+		font-size: 26px;
 	}
 }
 
@@ -854,12 +887,12 @@
 
 @media (max-width: 768px) {
 	.home-sub {
-		font-size: 15px;
+		font-size: 16px;
 	}
 
 	.gap,
 	.tiles {
-		margin-bottom: 28px;
+		margin-bottom: 44px;
 	}
 
 	.gap {
@@ -875,12 +908,12 @@
 		grid-template-columns: minmax(0, 1fr);
 		gap: 16px;
 		padding: 16px;
-		border-radius: 20px;
+		border-radius: 26px;
 	}
 
 	.gap__photo {
 		min-height: 0;
-		height: 190px;
+		height: 210px;
 	}
 
 	.gap__photo img {
@@ -888,7 +921,7 @@
 	}
 
 	.gap__name {
-		font-size: 19px;
+		font-size: 22px;
 	}
 
 	.gap .gap__bars {
@@ -897,7 +930,7 @@
 	}
 
 	.gap__bar {
-		grid-template-columns: 26px 84px minmax(0, 1fr);
+		grid-template-columns: 26px 88px minmax(0, 1fr);
 		gap: 8px;
 		font-size: 13px;
 	}
@@ -912,13 +945,18 @@
 	}
 
 	.gap__base {
-		padding-left: 7px;
+		padding-left: 9px;
 		font-size: 12px;
 		letter-spacing: -0.02em;
 	}
 
+	.gap__bar.is-best .gap__base {
+		font-size: 13px;
+	}
+
 	.gap__pct {
 		padding-left: 6px;
+		font-size: 13px;
 	}
 
 	.gap__sum {
@@ -948,7 +986,7 @@
 	}
 
 	.gap__row {
-		border-radius: 16px;
+		border-radius: 20px;
 	}
 
 	.tiles__grid {
@@ -957,14 +995,14 @@
 
 	.tile {
 		flex: 0 0 286px;
-		min-height: 232px;
-		padding: 16px;
-		border-radius: 20px;
+		min-height: 250px;
+		padding: 18px;
+		border-radius: 24px;
 		scroll-snap-align: start;
 	}
 
 	.tile__name {
-		font-size: 20px;
+		font-size: 23px;
 	}
 
 	.tiles .tile__links {
@@ -973,8 +1011,8 @@
 
 	.tile__photo {
 		right: 4px;
-		width: 118px;
-		height: 118px;
+		width: 122px;
+		height: 122px;
 	}
 
 	:root[data-theme='dark'] .tile__photo {
@@ -987,15 +1025,15 @@
 	.kit {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 16px;
-		margin-bottom: 32px;
-		padding: 16px;
-		border-radius: 20px;
+		margin-bottom: 44px;
+		padding: 18px;
+		border-radius: 26px;
 	}
 
 	.kit__result {
 		min-height: 390px;
 		padding: 6px 14px 16px;
-		border-radius: 16px;
+		border-radius: 20px;
 	}
 
 	.kit .kit__items {
@@ -1022,7 +1060,7 @@
 	}
 
 	.kit__sum strong {
-		font-size: 22px;
+		font-size: 25px;
 	}
 
 	.how {
@@ -1043,6 +1081,14 @@
 
 	.how__icon {
 		grid-row: span 2;
+		width: 52px;
+		height: 52px;
+		border-radius: 18px;
+	}
+
+	.how__icon svg {
+		width: 24px;
+		height: 24px;
 	}
 
 	.how__name {
@@ -1076,7 +1122,11 @@
 	}
 
 	.gap__track {
-		--track: calc(100% - 40px);
+		--track: calc(100% - 44px);
+	}
+
+	.gap__bar.is-best .gap__base {
+		font-size: 12px;
 	}
 
 	.kit__item {
@@ -1095,6 +1145,17 @@
 
 	.kit__price {
 		font-size: 14px;
+	}
+}
+
+/* Самый узкий телефон: цене нужнее место, чем названию, магазин виден по значку */
+@media (max-width: 340px) {
+	.gap__bar {
+		grid-template-columns: 22px 44px minmax(0, 1fr);
+	}
+
+	.gap__base {
+		padding-left: 6px;
 	}
 }
 

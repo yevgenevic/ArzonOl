@@ -494,7 +494,7 @@ const SHOP_ICONS = new Set(['uzum', 'olcha', 'texnomart', 'mediapark', 'asaxiy',
 const LOGOS = document.documentElement.dataset.logos || '/assets/img/logos/';
 const shopMark = (id, name, color, size = '') => SHOP_ICONS.has(id)
   ? `<img class="marketplace-card__avatar ${size}" src="${LOGOS}${id}.webp" alt="" width="32" height="32">`
-  : `<span class="marketplace-card__avatar ${size}" style="--shop: ${esc(color || '')}" aria-hidden="true">${esc(firstGrapheme(name || id))}</span>`;
+  : `<span class="marketplace-card__avatar ${size}" style="${color ? `--shop: ${esc(color)}` : ''}" aria-hidden="true">${esc(firstGrapheme(name || id))}</span>`;
 
 function renderIntegrationCards(platforms) {
   // Реестр магазинов: одна строка на магазин. Кнопки — те же data-sync / data-test / data-settings

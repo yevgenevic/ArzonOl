@@ -1,12 +1,12 @@
 import { expect, test, type Page } from './fixtures.ts';
 
-/* Оформление «Синий»: синий — у кнопок, цен и значков, а верх страницы остаётся
+/* Оформление «Бирюза»: бирюзовые кнопки и ценники, а верх страницы остаётся
    цвета страницы, без заливки */
 for (const [scheme, page_, button, price] of [
-	['light', 'rgb(255, 255, 255)', 'rgb(21, 80, 230)', 'rgb(21, 80, 230)'],
-	['dark', 'rgb(18, 19, 23)', 'rgb(43, 102, 246)', 'rgb(127, 171, 255)']
+	['light', 'rgb(255, 255, 255)', 'rgb(0, 113, 122)', 'rgb(11, 42, 46)'],
+	['dark', 'rgb(18, 19, 23)', 'rgb(0, 125, 134)', 'rgb(6, 40, 43)']
 ] as const)
-	test(`top of the page is not filled with blue: ${scheme}`, async ({ browser }) => {
+	test(`top of the page is not filled with colour: ${scheme}`, async ({ browser }) => {
 		const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: scheme });
 		const page = await context.newPage();
 		await page.goto('/ru');
@@ -43,8 +43,14 @@ test('company signs run in opposite directions and stop under the cursor', async
 
 	const box = (await page.locator('.partners__strip').first().boundingBox())!;
 	// вывеска под курсором: лента встаёт, вместо логотипа число товаров
-	const chip = page.locator('.partners__strip').first().locator('.brand-chip:hover');
-	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	const strip = page.locator('.partners__strip').first();
+	const chip = strip.locator('.brand-chip:hover');
+	const [middle, y] = [box.x + box.width / 2, box.y + box.height / 2];
+	await page.mouse.move(middle, y);
+	// в середине мог оказаться промежуток: лента уже стоит, переходим на ближайшую вывеску
+	await expect(strip.locator('.partners__track')).toHaveCSS('animation-play-state', 'paused');
+	const centers = await strip.locator('.brand-chip').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => r.left + r.width / 2));
+	await page.mouse.move(centers.reduce((a, b) => (Math.abs(b - middle) < Math.abs(a - middle) ? b : a)), y);
 	await expect.poll(() => chip.count()).toBe(1);
 	const paused = await shift(page, 0);
 	await expect(chip.locator('.brand-chip__count')).toHaveCSS('opacity', '1');

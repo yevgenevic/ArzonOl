@@ -1,5 +1,5 @@
 /* Страница продавца (/cabinet?seller): заявка, свои цены, окно добавления товара.
-   Цвета и скругления — из theme-blue.css. Сначала телефон: продавцы сидят с него */
+   Цвета и скругления — из theme.css. Сначала телефон: продавцы сидят с него */
 .seller {
 	/* На телефоне строка поиска лежит поверх первых 46 пикселей страницы */
 	padding: 58px 0 64px;
@@ -73,7 +73,7 @@
 	font-size: 30px;
 	font-weight: 700;
 	line-height: 1.12;
-	letter-spacing: var(--blue-tracking);
+	letter-spacing: var(--site-tracking);
 	text-wrap: balance;
 }
 
@@ -129,7 +129,7 @@
 }
 
 .seller-demo__switch [aria-pressed='true'] {
-	background: var(--blue-fill);
+	background: var(--site-fill);
 	color: #fff;
 }
 
@@ -164,8 +164,8 @@
 	width: 36px;
 	height: 36px;
 	border-radius: 50%;
-	background: var(--blue-tile);
-	color: var(--blue-tile-ink);
+	background: var(--site-tile);
+	color: var(--site-tile-ink);
 	font-weight: 700;
 }
 
@@ -274,8 +274,8 @@
 }
 
 .seller-chips [aria-pressed='true'] {
-	border-color: var(--blue-fill);
-	background: var(--blue-fill);
+	border-color: var(--site-fill);
+	background: var(--site-fill);
 	color: #fff;
 }
 
@@ -373,8 +373,8 @@
 	width: 64px;
 	height: 64px;
 	border-radius: 20px;
-	background: var(--blue-tile);
-	color: var(--blue-tile-ink);
+	background: var(--site-tile);
+	color: var(--site-tile-ink);
 }
 
 .seller-notice__icon svg {
@@ -409,7 +409,6 @@
 .seller-more .seller-icon {
 	width: 16px;
 	height: 16px;
-	stroke-width: 2;
 }
 
 .seller-help,
@@ -437,8 +436,8 @@
 	width: 44px;
 	height: 44px;
 	border-radius: 14px;
-	background: var(--blue-tile);
-	color: var(--blue-tile-ink);
+	background: var(--site-tile);
+	color: var(--site-tile-ink);
 }
 
 .seller-help h2 {
@@ -481,8 +480,8 @@
 	width: 56px;
 	height: 56px;
 	border-radius: 18px;
-	background: var(--blue-tile);
-	color: var(--blue-tile-ink);
+	background: var(--site-tile);
+	color: var(--site-tile-ink);
 	font-size: 26px;
 	font-weight: 700;
 }
@@ -502,8 +501,8 @@
 	gap: 5px;
 	padding: 4px 9px;
 	border-radius: 8px;
-	background: var(--blue-tile);
-	color: var(--blue-tile-ink);
+	background: var(--site-tile);
+	color: var(--site-tile-ink);
 	font-size: 12px;
 	font-weight: 600;
 	line-height: 1.2;
@@ -683,7 +682,7 @@
 .seller-found img,
 .seller-picked img {
 	border-radius: 14px;
-	background: var(--blue-plate);
+	background: var(--site-plate);
 	object-fit: cover;
 }
 
@@ -832,7 +831,7 @@
 }
 
 .seller-switch[aria-checked='true'] {
-	background: var(--blue-fill);
+	background: var(--site-fill);
 }
 
 .seller-switch[aria-checked='true']::after {
@@ -970,7 +969,11 @@
 }
 
 .seller-dialog::backdrop {
-	background: rgb(11 21 48 / 0.5);
+	background: rgb(11 42 46 / 0.5);
+}
+
+:root[data-theme='dark'] .seller-dialog::backdrop {
+	background: rgb(0 0 0 / 0.65);
 }
 
 .seller-dialog[open] {
@@ -1261,7 +1264,7 @@
 
 	.seller-head h1 {
 		font-size: 34px;
-		letter-spacing: var(--blue-tracking);
+		letter-spacing: var(--site-tracking);
 	}
 
 	.seller-head__badge {

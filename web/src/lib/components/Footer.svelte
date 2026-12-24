@@ -32,7 +32,7 @@
 		<div class={['footer__inner', contacts.length > 0 && 'has-contacts']}>
 			<div>
 				<div class="footer__mark">
-					<img src="/logo-blue.webp" alt="ArzonOL" class="footer__logo-img" />
+					<img src="/logo-turquoise.webp" alt="ArzonOL" class="footer__logo-img" />
 					<span>Arzon<span class="brand-green">OL</span></span>
 				</div>
 				<p class="footer__blurb">{t('footer.blurb')}</p>

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from './fixtures.ts';
 
 const OLD = 'http://127.0.0.1:8100/';
-/* Оформление витрины своё (theme-blue.css, 2026-12-23), поэтому цвета, шрифты и
+/* Оформление витрины своё (theme.css, 2026-12-23), поэтому цвета, шрифты и
    размеры со старой не сверяются. Сверяется состав: что видно и что скрыто */
 // В старой разметке первым идёт скрытый блок результатов, поэтому заголовки лент ищем внутри #sections
 const BLOCKS = ['#search-form', '.card >> nth=0 >> .fav', '#sections .section__title >> nth=0', '#sections .section__count >> nth=0',

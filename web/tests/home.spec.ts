@@ -100,7 +100,7 @@ test('price gap: a guest sees one price and percents, a member sees every price'
 		await expect(bars.nth(i).locator('.gap__pct')).toContainText(`+${offer.over}%`);
 	}
 	await expect(page.locator('.gap__row')).toHaveCount(more.length);
-	// Красная часть полоски — ровно переплата относительно синей
+	// Красная часть полоски — ровно переплата относительно светлой
 	const last = bars.last();
 	const [base, over] = await Promise.all(['.gap__base', '.gap__over'].map(async (s) => (await last.locator(s).boundingBox())!.width));
 	expect(over / base).toBeCloseTo(featured.offers.at(-1).over / 100, 1);

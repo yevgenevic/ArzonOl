@@ -280,6 +280,7 @@
 /* flex: 1 от .btn--primary сплющивал «Сохранить» в колонке формы */
 #cabinet .cab-form .btn {
 	flex: none;
+	border-radius: 999px;
 }
 
 #cabinet .cab-demo-note {

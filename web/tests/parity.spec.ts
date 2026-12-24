@@ -1,7 +1,7 @@
 import { expect, test, type Page } from './fixtures.ts';
 
 const OLD = 'http://127.0.0.1:8100/';
-/* Оформление витрины своё (theme-blue.css, 2026-12-23), поэтому цвета, шрифты и
+/* Оформление витрины своё (theme.css, 2026-12-23), поэтому цвета, шрифты и
    размеры со старой не сверяются. Сверяется состав: что видно и что скрыто */
 const BLOCKS = ['#topnav', '.topnav__logo', '#topnav-cats .topnav__link >> nth=0', '#topnav-cats .topnav__link >> nth=1',
 	'#region-btn', '#theme-toggle', '#lang', '#rail', '#rail .rail__link >> nth=0', '#rail .rail__link >> nth=2',

@@ -17,22 +17,23 @@ const TEXT = {
 };
 
 const html = ({ title, place }) => `<!doctype html><meta charset="utf-8">
-<link rel="stylesheet" href="${url('node_modules/@fontsource-variable/rubik/index.css')}">
+<link rel="stylesheet" href="${url('node_modules/@fontsource-variable/geologica/index.css')}">
 <style>
+	@font-face { font-family: 'ArzonOL Logo'; src: url('${url('src/lib/fonts/arzonol-logo.woff2')}'); font-weight: 700; }
 	* { box-sizing: border-box; margin: 0; }
-	body { display: grid; grid-template-columns: 620px 1fr; width: 1200px; height: 630px; background: #fff; color: #0b1530; font-family: 'Rubik Variable'; }
+	body { display: grid; grid-template-columns: 620px 1fr; width: 1200px; height: 630px; background: #fff; color: #0b2a2e; font-family: 'Geologica Variable'; }
 	.text { display: flex; flex-direction: column; justify-content: center; padding: 0 40px 0 64px; }
-	.mark { display: flex; align-items: center; font-size: 92px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+	.mark { display: flex; align-items: center; font-family: 'ArzonOL Logo'; font-size: 92px; font-weight: 700; letter-spacing: -0.035em; line-height: 1; }
 	.mark img { width: 76px; height: 76px; margin: 0 2px; }
-	.mark b { color: #1550e6; }
-	h1 { margin-top: 36px; font-size: 40px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
-	p { margin-top: 20px; color: #56627a; font-size: 26px; line-height: 1.3; }
-	.tiles { display: grid; grid-template: 1fr 1fr / 1fr 1fr; gap: 20px; padding: 40px; background: #e2ebff; }
+	.mark b { color: #00838c; }
+	h1 { margin-top: 36px; font-size: 40px; font-weight: 700; line-height: 1.12; letter-spacing: -0.03em; }
+	p { margin-top: 20px; color: #4d6569; font-size: 26px; line-height: 1.3; }
+	.tiles { display: grid; grid-template: 1fr 1fr / 1fr 1fr; gap: 20px; padding: 40px; background: #27c3c4; }
 	.tile { display: grid; place-items: center; overflow: hidden; border-radius: 28px; background: #fff; }
 	.tile img { width: 100%; height: 100%; padding: 14px; object-fit: contain; filter: brightness(1.08); mix-blend-mode: multiply; }
 </style>
 <div class="text">
-	<div class="mark">Arzon<img src="${url('static/logo-blue.png')}"><b>L</b></div>
+	<div class="mark">Arzon<img src="${url('static/logo-turquoise.png')}"><b>L</b></div>
 	<h1>${title}</h1>
 	<p>${place}</p>
 </div>

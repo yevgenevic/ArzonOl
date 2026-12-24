@@ -1,9 +1,9 @@
 <script lang="ts">
 	// Шрифты со своего сайта, а не с Google: без внешних запросов и чужих задержек.
 	// Файл один на все веса и разбит по алфавитам: браузер грузит только нужные
-	import '@fontsource-variable/rubik';
+	import '@fontsource-variable/geologica';
 	import '../app.css';
-	import '#lib/styles/theme-blue.css';
+	import '#lib/styles/theme.css';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';

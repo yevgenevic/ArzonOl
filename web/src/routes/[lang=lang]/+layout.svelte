@@ -31,7 +31,7 @@
 	const refs = $derived.by(() => {
 		const fresh = new Map<string, Platform>();
 		for (const { platform: id, seller } of (session.products ?? []).flatMap((p) => p.offers))
-			if (seller && !data.refs.platforms.some((p) => p.id === id)) fresh.set(id, { id, name: seller.name, color: '#1550e6', site_url: '', kind: 'seller' });
+			if (seller && !data.refs.platforms.some((p) => p.id === id)) fresh.set(id, { id, name: seller.name, color: '#00717a', site_url: '', kind: 'seller' });
 		return fresh.size ? { ...data.refs, platforms: [...data.refs.platforms, ...fresh.values()] } : data.refs;
 	});
 	provideCatalog(() => ({ refs, products: session.products ?? data.products, unlocked: session.unlocked }));
