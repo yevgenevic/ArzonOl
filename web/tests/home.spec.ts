@@ -231,6 +231,14 @@ test('snow lies on the home page only, and only in winter', async ({ page }) => 
 	expect(html.includes('hero--snow')).toBe(snow === 1);
 	await page.goto('/ru');
 	await expect(page.locator('.snow')).toHaveCount(snow);
+	// Ёлки и снегопад лежат под страницей и не заходят на колонку с текстом
+	await expect(page.locator('.forest__side')).toHaveCount(snow * 2);
+	if (snow) {
+		const side = (await page.locator('.forest__side').first().boundingBox())!;
+		const column = (await page.locator('#cats').boundingBox())!;
+		expect(side.x + side.width).toBeLessThanOrEqual(column.x);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+	}
 	// Снег лежит поверх кнопок, но нажатию не мешает; подсказки поиска — поверх снега
 	await page.locator('.hero #q').fill('диван');
 	const first = page.locator('.hero .suggest__item').first();
@@ -245,5 +253,5 @@ test('snow lies on the home page only, and only in winter', async ({ page }) => 
 	await page.mouse.click(box.x + box.width / 2, box.y + 4);
 	await expect(page).toHaveURL(/\/ru\/category\/mebel$/);
 	await expect(page.locator('.hero--compact')).toBeVisible();
-	await expect(page.locator('.snow, .hero--snow')).toHaveCount(0);
+	await expect(page.locator('.snow, .hero--snow, .frost, .forest')).toHaveCount(0);
 });

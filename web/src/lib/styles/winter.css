@@ -9,6 +9,11 @@
 	--snow-pill: url('/winter/pill.webp');
 	--snow-card: url('/winter/card.webp');
 	--snow-photo: url('/winter/photo.webp');
+	--snow-page: linear-gradient(transparent 55%, #f4f8ff);
+	--flakes-far: url('/winter/fall-far-blue.webp');
+	--flakes-near: url('/winter/fall-near-blue.webp');
+	--mound: linear-gradient(#ffffff, #cddcf8 60%);
+	--mound-glow: 0 -2px 14px rgb(90 130 210 / 0.28);
 	--hill-1: #ffffff;
 	--hill-1-low: #c3d5f8;
 	--hill-2: #ffffff;
@@ -24,17 +29,24 @@
 	--snow-pill: url('/winter/pill-dark.webp');
 	--snow-card: url('/winter/card-dark.webp');
 	--snow-photo: url('/winter/photo-dark.webp');
+	--snow-page: linear-gradient(transparent 30%, #16213d);
+	--flakes-far: url('/winter/fall-far.webp');
+	--flakes-near: url('/winter/fall-near.webp');
+	--mound: linear-gradient(#9db8f0, #33508f 60%);
+	--mound-glow: 0 -2px 16px rgb(120 160 240 / 0.25);
 	--hill-1: #5f80c9;
 	--hill-1-low: #1b2a4e;
 	--hill-2: #3f5ea6;
 	--hill-2-low: #16203a;
 	--hill-3: #2a4177;
+	--hill-3-low: #1a2747;
 }
 
 :root .hero--snow {
+	--hills: 128px;
+
 	position: relative;
 	padding-bottom: 120px;
-	background: var(--snow-sky);
 }
 
 /* Без z-index: подсказки поиска должны и дальше ложиться поверх следующих блоков */
@@ -42,11 +54,33 @@
 	position: relative;
 }
 
-.snow {
-	position: absolute;
+/* Слои лежат под страницей: у body фон — фон всего окна, он ещё ниже */
+.frost,
+.snow,
+.forest {
 	inset: 0;
 	overflow: hidden;
 	pointer-events: none;
+}
+
+.frost {
+	position: fixed;
+	z-index: -3;
+	background: var(--snow-page);
+}
+
+/* Нижний край тает: фон страницы под ним меняет цвет, иначе была бы видна линия */
+.snow {
+	position: absolute;
+	z-index: -2;
+	background: var(--snow-sky);
+	-webkit-mask-image: linear-gradient(#000 calc(100% - var(--hills) * 0.62), transparent);
+	mask-image: linear-gradient(#000 calc(100% - var(--hills) * 0.62), transparent);
+}
+
+.forest {
+	position: fixed;
+	z-index: -1;
 }
 
 .snow__hills {
@@ -54,7 +88,7 @@
 	left: 0;
 	bottom: -1px;
 	width: 100%;
-	height: 128px;
+	height: var(--hills);
 }
 
 /* Плитка едет вниз ровно на свою высоту — шва не видно. Дальние хлопья мельче и медленнее */
@@ -82,6 +116,24 @@
 	animation-duration: 21s;
 }
 
+/* За товарами и ценами хлопья бледнее, чтобы не мешали читать. Яркие идут только по
+   краям, перед ёлками. Крупные и мелкие здесь в одном слое: каждый движущийся слой во
+   весь экран замедляет прокрутку на слабых компьютерах */
+.frost .snow__fall,
+.forest .snow__fall {
+	background: var(--flakes-near) 210px 30px / 560px, var(--flakes-far) 0 0 / 560px;
+	animation-duration: 28s;
+}
+
+.frost .snow__fall {
+	opacity: 0.34;
+}
+
+.forest .snow__fall {
+	--flakes-near: url('/winter/fall-near.webp');
+	--flakes-far: url('/winter/fall-far.webp');
+}
+
 @keyframes snow-fall {
 	to {
 		transform: translate3d(0, 560px, 0);
@@ -95,6 +147,91 @@
 
 	to {
 		transform: translate3d(14px, 0, 0);
+	}
+}
+
+/* ---------- Ёлки ---------- */
+
+.snow__grove {
+	position: absolute;
+	inset: auto 0 52px;
+	height: 132px;
+	background:
+		url('/winter/tree-small.webp') left 10px bottom / auto 132px no-repeat,
+		url('/winter/tree-small.webp') left 82px bottom / auto 92px no-repeat,
+		url('/winter/tree-small.webp') right 10px bottom / auto 132px no-repeat,
+		url('/winter/tree-small.webp') right 82px bottom / auto 92px no-repeat;
+}
+
+.forest {
+	display: none;
+}
+
+@media (max-width: 1279px) {
+	:root .hero--snow {
+		padding-bottom: 170px;
+	}
+}
+
+/* Ёлка занимает только поле сбоку: её ветки не должны заходить под текст. Поле — всё,
+   что шире колонки страницы; макушка остаётся на экране, пока поле не уже 64px */
+@media (min-width: 1280px) {
+	.snow__grove {
+		display: none;
+	}
+
+	.forest {
+		--edge: calc((100vw - var(--page-max-width)) / 2 + var(--spacing-24));
+		--tree: min(2 * (var(--edge) - 20px), 34vh, 330px);
+
+		display: block;
+	}
+
+	.forest__side {
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: var(--edge);
+		overflow: hidden;
+	}
+
+	.forest__side--right {
+		inset: 0 0 0 auto;
+		transform: scaleX(-1);
+	}
+
+	.forest__side::before,
+	.forest__side::after {
+		content: '';
+		position: absolute;
+	}
+
+	.forest__side::before {
+		right: 6px;
+		bottom: 0;
+		width: var(--tree);
+		aspect-ratio: 607 / 1240;
+		background: url('/winter/tree.webp') 0 0 / 100% 100% no-repeat;
+	}
+
+	.forest__side::after {
+		right: 4px;
+		bottom: -50px;
+		width: calc(2 * var(--edge));
+		height: 104px;
+		border-radius: 50%;
+		background: var(--mound);
+		box-shadow: var(--mound-glow);
+	}
+}
+
+/* На широком экране за первой ёлкой стоит вторая, поменьше */
+@media (min-width: 1720px) {
+	.forest__side::before {
+		width: calc(var(--tree) * 1.62);
+		background-size: calc(100% / 1.62) auto, 50% auto;
+		background-position: right bottom, left bottom;
+		background-image: url('/winter/tree.webp'), url('/winter/tree.webp');
+		aspect-ratio: calc(1.62 * 607 / 1240);
 	}
 }
 
@@ -160,11 +297,24 @@
 @media (max-width: 768px) {
 	:root .hero--snow {
 		padding-top: 14px;
-		padding-bottom: 78px;
+		--hills: 62px;
+
+		padding-bottom: 128px;
 	}
 
-	.snow__hills {
-		height: 62px;
+	.snow__grove {
+		bottom: 26px;
+		height: 98px;
+		background-position:
+			left 8px bottom,
+			left 58px bottom,
+			right 8px bottom,
+			right 58px bottom;
+		background-size:
+			auto 98px,
+			auto 70px,
+			auto 98px,
+			auto 70px;
 	}
 
 	.hero--snow .hero__tagline {
