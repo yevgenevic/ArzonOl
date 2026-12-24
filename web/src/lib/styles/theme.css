@@ -68,6 +68,7 @@
 	--site-price: #e4f6f5;
 	--site-tile: #dcf4f3;
 	--site-tile-ink: #00717a;
+	--site-glyph-tint: #84dbdc;
 	--site-star: #cf7c00;
 	/* Заливка кнопок и рамка выбранного. В тёмной теме темнее, чем --color-shop-violet */
 	--site-fill: #00717a;
@@ -149,6 +150,7 @@
 	--site-price: #17282b;
 	--site-tile: #143a3e;
 	--site-tile-ink: #7fe0e0;
+	--site-glyph-tint: #1f7f86;
 	--site-star: #f3b63f;
 
 	--site-label: #1fa9ab;
@@ -328,11 +330,21 @@
 
 /* Разделы одного тона: у каждого своя иконка, а не свой цвет */
 :root .catalog-drawer__item-icon svg {
+	width: 30px;
+	height: 30px;
 	color: var(--site-tile-ink);
 }
 
 :root .catalog-drawer__item-icon {
+	width: 52px;
+	height: 52px;
 	background: var(--site-tile);
+	box-shadow: none;
+}
+
+/* Второй цвет в значках разделов: спинка дивана, валик, окошко машины */
+.glyph-tint {
+	fill: var(--site-glyph-tint);
 }
 
 /* «Только в наличии»: место под галочку пустовало, и надпись стояла криво.
