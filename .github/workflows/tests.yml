@@ -30,22 +30,33 @@ jobs:
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
     concurrency: production
     steps:
       - uses: actions/checkout@v4
-      - name: Configure SSH
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # Витрина собирается здесь: на сервере мало памяти
+      - run: npm ci
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+      # Ключ умеет только одно: передать архив скрипту /usr/local/bin/arzonol-deploy.
+      # Тот копирует базу, ставит версию и возвращает прежнюю, если новая не отвечает.
+      # База и настройки лежат на сервере отдельно и в архив не входят
+      - name: Deploy
+        env:
+          DEPLOY_KEY: ${{ secrets.ARZONOL_DEPLOY_KEY }}
+          KNOWN_HOST: 65.109.7.199 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBNQ0Fm8nWDwy177EWEH+Gmux/cqEabhFbG8NkhDgYH6
         run: |
+          set -euo pipefail
           mkdir -p ~/.ssh
-          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519
-          echo "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/id_ed25519
-      # .env, database and backups live only on the server and must never be overwritten.
-      - name: Upload code
-        run: >
-          rsync -az --exclude .git --exclude .github --exclude .venv --exclude __pycache__
-          --exclude backend/.env --exclude '*.db' --exclude backend/backups
-          ./ root@109.199.109.144:/opt/arzonol/
-      - name: Install dependencies and restart
-        run: |
-          ssh root@109.199.109.144 'cd /opt/arzonol && .venv/bin/pip install -q -r backend/requirements.txt && systemctl restart arzonol && sleep 3 && systemctl is-active arzonol'
-          curl -fsS -o /dev/null https://109-199-109-144.sslip.io/
+          (umask 077; printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy)
+          printf '%s\n' "$KNOWN_HOST" > ~/.ssh/known_hosts
+          tar -czf - backend frontend web/build |
+            ssh -T -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 arzonol-deploy@65.109.7.199
+      - name: Check the site
+        run: curl -fsS --retry 3 --retry-all-errors -o /dev/null https://arzonol.yevgenevic.me/ru
