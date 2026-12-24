@@ -66,12 +66,12 @@
 
 	/* Подписка и отслеживание без аккаунта бессмысленны — сначала регистрация */
 	function alert(e: MouseEvent) {
-		if (!session.user) dialogs.openAuth('register', e);
+		if (session.guest) dialogs.openAuth('register', e);
 		else dialogs.openAlert(product.id, e);
 	}
 
 	function fav(e: MouseEvent) {
-		if (!session.user) {
+		if (session.guest) {
 			dialogs.openAuth('register', e);
 			return;
 		}

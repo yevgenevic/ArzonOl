@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import { firstGrapheme } from '#lib/catalog/card.ts';
@@ -68,7 +69,7 @@
 						<span class="topnav__user-name">{user.name || user.email.split('@')[0]}</span>
 					</a>
 				{:else}
-					<button class="topnav__btn" type="button" data-auth="login" title={t('nav.account')} aria-label={t('nav.account')} onclick={(e) => dialogs.openAuth('login', e)}>
+					<button class="topnav__btn" type="button" data-auth="login" title={t('nav.account')} aria-label={t('nav.account')} onclick={(e) => (session.guest ? dialogs.openAuth('login', e) : goto(`${home}/cabinet`))}>
 						<svg aria-hidden="true"><use href="#i-user" /></svg>
 					</button>
 				{/if}

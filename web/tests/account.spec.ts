@@ -222,6 +222,82 @@ test('compare takes four products, refuses the fifth and shows the table', async
 	await expect(page.locator('#compare-modal')).toBeHidden();
 });
 
+/* Ответ сервера приходит с задержкой: нажать успевают раньше */
+const slow = (page: Page, url: string, ms: number) =>
+	page.route(url, async (route) => {
+		if (route.request().method() === 'GET') await new Promise((done) => setTimeout(done, ms));
+		await route.continue();
+	});
+
+test('clicks made before the server answers are kept', async ({ page }) => {
+	await signUp(page, 'early');
+	const saved = async (what: 'compare' | 'tracked') => (await (await page.request.get(`/api/${what}`)).json())[what].map((x: string | { product_id: string }) => (typeof x === 'string' ? x : x.product_id)).sort();
+	await page.request.put('/api/compare', { data: ['f02'] });
+
+	// Цены уже видны, а кто вошёл, ещё не известно
+	await slow(page, '**/api/auth/me', 1500);
+	await page.goto('/ru/product/uglovoy-divan-milan-f01');
+	await expect(page.locator('#sheet-chart-box')).toBeVisible();
+	await expect(page.locator('#user-menu-btn')).toHaveCount(0);
+	await page.locator('#sheet-compare').click();
+	await page.locator('#sheet-fav').click();
+	await expect(page.locator('#auth-modal')).toHaveCount(0);
+	await expect(page.locator('#user-menu-btn')).toBeVisible();
+	await expect.poll(() => saved('compare')).toEqual(['f01', 'f02']);
+	await expect.poll(() => saved('tracked')).toEqual(['f01']);
+	await expect(page.locator('#sheet-compare')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('#sheet-fav')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('#badge-compare')).toHaveText('2');
+	await page.unroute('**/api/auth/me');
+
+	// Человек известен, а его списки ещё в пути
+	await slow(page, '**/api/compare', 1500);
+	await slow(page, '**/api/tracked', 1500);
+	await page.reload();
+	await expect(page.locator('#user-menu-btn')).toBeVisible();
+	await page.locator('#sheet-compare').click();
+	await page.locator('#sheet-fav').click();
+	await page.waitForTimeout(2200);
+	await expect.poll(() => saved('compare')).toEqual(['f02']);
+	await expect.poll(() => saved('tracked')).toEqual([]);
+	await expect(page.locator('#sheet-compare')).toHaveAttribute('aria-pressed', 'false');
+	await expect(page.locator('#sheet-fav')).toHaveAttribute('aria-pressed', 'false');
+
+	// Кнопка входа в эти мгновения ведёт в кабинет, а не просит войти ещё раз
+	await slow(page, '**/api/auth/me', 1500);
+	await page.reload();
+	await page.locator('#auth-actions [data-auth=login]').click();
+	await expect(page.locator('#cabinet-name')).toHaveText('Тест');
+	await expect(page.locator('#auth-modal')).toHaveCount(0);
+});
+
+test('an expired session gives the early heart back and says so', async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem('arzonol:member', '1'));
+	await slow(page, '**/api/products', 1500);
+	await page.goto('/ru');
+	await card(page, 'f01').locator('.fav').click();
+	await expect(card(page, 'f01').locator('.fav')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('#toast')).toContainText('Не удалось сохранить');
+	await expect(card(page, 'f01').locator('.fav')).toHaveAttribute('aria-pressed', 'false');
+	await card(page, 'f01').locator('.fav').click();
+	await expect(page.locator('#auth-modal')).toHaveClass(/is-open/);
+});
+
+test('what a guest picked to compare stays after signing up', async ({ page }) => {
+	await page.goto('/ru/product/uglovoy-divan-milan-f01');
+	await page.locator('#sheet-compare').click();
+	await expect(page.locator('#badge-compare')).toHaveText('1');
+	await page.reload();
+	await page.locator('.offers-gate [data-auth=register]').click();
+	await page.fill('#auth-name', 'Гость');
+	await page.fill('#auth-email', email('guest-compare'));
+	await page.fill('#auth-password', PASSWORD);
+	await page.locator('#auth-submit').click();
+	await expect(page.locator('#auth-modal')).toBeHidden();
+	await expect(page.locator('#badge-compare')).toHaveText('1');
+	await expect.poll(async () => (await (await page.request.get('/api/compare')).json()).compare).toEqual(['f01']);
+});
+
 test('member compare is stored on the server and rolls back on a network error', async ({ page }) => {
 	await signUp(page, 'compare');
 	await page.goto('/ru');

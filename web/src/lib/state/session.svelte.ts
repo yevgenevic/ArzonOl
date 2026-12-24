@@ -74,27 +74,45 @@ async function loadProducts() {
 	products = data.unlocked ? data.products : null;
 }
 
+/* Нажатое, пока неизвестно, кто вошёл, или пока списки с сервера в пути: ответ об
+   этом не знает и стёр бы отметку. Нажатие важнее ответа */
+let pulling = false;
+const early = { fav: new Set<string>(), compare: new Set<string>() };
+const mark = (set: Set<string>, id: string) => {
+	if (!user || pulling) set.add(id);
+};
+
 /* Отслеживаемые и сравнение переезжают на сервер, как только человек вошёл */
 async function pullUserData() {
 	if (!user) return;
+	pulling = true;
+	let saved: Set<string> | null = null;
 	try {
 		const [{ tracked }, { compare: list }] = await Promise.all([
 			api<{ tracked: Tracked[] }>('/api/tracked'),
 			api<{ compare: string[] }>('/api/compare')
 		]);
 		// Отметки, которые ещё сохраняются, — свежее ответа: их не затираем
-		const next = new Set(tracked.map((r) => r.product_id));
-		for (const id of favSync.keys()) {
+		saved = new Set(tracked.map((r) => r.product_id));
+		const next = new Set(saved);
+		for (const id of [...favSync.keys(), ...early.fav]) {
 			if (favorites.has(id)) next.add(id);
 			else next.delete(id);
 		}
 		replace(favorites, next);
 		compareConfirmed = [...list];
-		if (!compareSaving && !compareDirty) replace(compare, list);
+		const picked = [...early.compare].filter((id) => compare.has(id)).slice(-COMPARE_LIMIT);
+		if (early.compare.size || (!compareSaving && !compareDirty))
+			replace(compare, [...list.filter((id) => !early.compare.has(id)).slice(0, COMPARE_LIMIT - picked.length), ...picked]);
 		persist();
 	} catch {
 		/* не критично для показа каталога */
 	}
+	pulling = false;
+	for (const id of early.fav) void syncFav(id, saved ? saved.has(id) : !favorites.has(id));
+	if (early.compare.size) saveCompare();
+	early.fav.clear();
+	early.compare.clear();
 }
 
 /* ---------- Уведомления о достигнутой цене ---------- */
@@ -210,6 +228,8 @@ function wipe() {
 	notifications = [];
 	favorites.clear();
 	compare.clear();
+	early.fav.clear();
+	early.compare.clear();
 	compareConfirmed = null;
 	persist();
 }
@@ -226,6 +246,10 @@ export const session = {
 	},
 	get ready(): boolean {
 		return ready;
+	},
+	/* Точно гость. Пока вход проверяется, вошедшему нельзя предлагать войти ещё раз */
+	get guest(): boolean {
+		return !user && !pending;
 	},
 	get products(): Product[] | null {
 		return products;
@@ -255,6 +279,7 @@ export const session = {
 			// /me — только когда цены открыты: гостю 401 в консоль не нужен
 			await loadProducts();
 			if (products) {
+				pending = true;
 				const { user: me } = await api<{ user: User }>('/api/auth/me');
 				user = me;
 				setMember(true);
@@ -269,6 +294,12 @@ export const session = {
 				products = null;
 			}
 		} finally {
+			// Вход не подтвердился: сердечки, нажатые за это время, сохранить некуда
+			if (!user && early.fav.size) {
+				for (const id of early.fav) setFav(id, !favorites.has(id));
+				early.fav.clear();
+				say('toast.saveFailed', true);
+			}
 			pending = false;
 			ready = true;
 			document.documentElement.classList.remove('is-member-pending');
@@ -285,6 +316,9 @@ export const session = {
 		user = me;
 		setMember(true);
 		const wasUnlocked = products !== null;
+		// Выбранное гостем для сравнения остаётся с ним после входа
+		early.compare.clear();
+		for (const id of compare) early.compare.add(id);
 		await loadProducts();
 		await pullUserData();
 		if (!wasUnlocked && products) playUnlock();
@@ -311,6 +345,7 @@ export const session = {
 	toggleFavorite(id: string): boolean {
 		const on = favorites.has(id);
 		setFav(id, !on);
+		mark(early.fav, id);
 		void syncFav(id, on);
 		return !on;
 	},
@@ -349,11 +384,13 @@ export const session = {
 		if (!on && compare.size >= COMPARE_LIMIT) return 'full';
 		if (on) compare.delete(id);
 		else compare.add(id);
+		mark(early.compare, id);
 		saveCompare();
 		return on ? 'removed' : 'added';
 	},
 
 	clearCompare(): void {
+		for (const id of compare) mark(early.compare, id);
 		compare.clear();
 		saveCompare();
 	},

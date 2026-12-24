@@ -34,7 +34,7 @@
 
 	/* Отслеживание цены без аккаунта бессмысленно — некуда слать уведомление */
 	function fav(e: MouseEvent) {
-		if (!session.user) {
+		if (session.guest) {
 			dialogs.openAuth('register', e);
 			return;
 		}

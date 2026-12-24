@@ -17,7 +17,7 @@
 
 	/* Кабинет — только вошедшему: гостю — окно входа */
 	function account(e: MouseEvent) {
-		if (session.user) return;
+		if (!session.guest) return;
 		e.preventDefault();
 		dialogs.openAuth('login', e);
 	}
