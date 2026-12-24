@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { PHOTO_WIDTHS, photoSet } from './photo.ts';
 
@@ -19,4 +19,10 @@ test('only catalogue photos get light copies', () => {
 	);
 	for (const src of ['/api/photos/abc', 'https://shop.uz/a.jpg', 'data:image/png;base64,AA', '/assets/img/products/../a.jpg', '', null, undefined])
 		expect(photoSet(src)).toBeUndefined();
+});
+
+test('both Vercel projects keep pictures in the browser by the same rule', () => {
+	const headers = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')).headers;
+	expect(headers('../../vercel.json')).toHaveLength(2);
+	expect(headers('../../../vercel.json')).toEqual(headers('../../vercel.json'));
 });

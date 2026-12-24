@@ -2,5 +2,15 @@
 	"$schema": "https://openapi.vercel.sh/vercel.json",
 	"framework": null,
 	"installCommand": "npm ci --prefix web",
-	"buildCommand": "npm run build --prefix web && rm -rf .vercel/output && mkdir -p .vercel && mv web/.vercel/output .vercel/output"
+	"buildCommand": "npm run build --prefix web && rm -rf .vercel/output && mkdir -p .vercel && mv web/.vercel/output .vercel/output",
+	"headers": [
+		{
+			"source": "/(photos|logos|winter|assets/img)/(.*)",
+			"headers": [{ "key": "cache-control", "value": "public, max-age=604800, stale-while-revalidate=2592000" }]
+		},
+		{
+			"source": "/(logo-blue.webp|icon.png)",
+			"headers": [{ "key": "cache-control", "value": "public, max-age=604800, stale-while-revalidate=2592000" }]
+		}
+	]
 }
