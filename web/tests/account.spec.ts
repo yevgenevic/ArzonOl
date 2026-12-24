@@ -7,8 +7,13 @@ const PASSWORD = 'test12345';
 const email = (tag: string) => `${tag}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`;
 
 /* Вход без формы: cookie сессии ложится в контекст страницы */
+/* Каждый человек — со своего адреса: с одного сервер пускает 20 раз за десять минут,
+   а тестов с регистрацией уже больше */
+const address = () => `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 254) + 1).join('.')}`;
+
 async function signUp(page: Page, tag: string) {
 	const response = await page.request.post('/api/auth/register', {
+		headers: { 'x-forwarded-for': address() },
 		data: { email: email(tag), password: PASSWORD, name: 'Тест', lang: 'ru', region: 'tashkent' }
 	});
 	expect(response.status()).toBe(200);
@@ -292,6 +297,73 @@ test('clicks made before the server answers are kept', async ({ page }) => {
 	await page.locator('#auth-actions [data-auth=login]').click();
 	await expect(page.locator('#cabinet-name')).toHaveText('Тест');
 	await expect(page.locator('#auth-modal')).toHaveCount(0);
+});
+
+test('clearing the list on a slow line is final', async ({ page }) => {
+	await otherLeaveHandler(page);
+	await signUp(page, 'clear');
+	const saved = async () => (await (await page.request.get('/api/tracked')).json()).tracked.length;
+	const cards = page.locator('#results-grid .card');
+	const fill = async () => {
+		for (const id of ['f01', 'f02']) await page.request.post('/api/tracked', { data: { product_id: id } });
+		await page.goto('/ru/favorites');
+		await expect(cards).toHaveCount(2);
+		await expect(page.locator('#user-menu-btn')).toBeVisible();
+	};
+	const clear = async () => {
+		await page.locator('#results-clear').click();
+		await page.locator('#results-clear').click();
+		await expect(cards).toHaveCount(0);
+	};
+	await fill();
+
+	// Список уже на экране, а кто вошёл, ещё не известно; потом — известно, но списки в пути
+	for (const url of ['**/api/auth/me', '**/api/tracked']) {
+		await slow(page, url, 1500);
+		await page.reload();
+		await expect(cards).toHaveCount(2);
+		if (url.endsWith('tracked')) await expect(page.locator('#user-menu-btn')).toBeVisible();
+		await clear();
+		await page.waitForTimeout(2200);
+		await expect(cards).toHaveCount(0);
+		await expect(page.locator('#badge-fav')).toBeHidden();
+		await expect.poll(saved).toBe(0);
+		await page.unroute(url);
+		await fill();
+	}
+
+	// Страницу закрыли раньше, чем удаление ушло: его доделает следующая
+	await page.route('**/api/tracked/*', stuck);
+	await clear();
+	expect(await saved()).toBe(2);
+	await leave(page, '**/api/tracked/*');
+	await page.goto('/ru/favorites');
+	await expect.poll(saved).toBe(0);
+	await expect(cards).toHaveCount(0);
+	await fill();
+
+	// Сервер отказал: список возвращается, и об этом сказано
+	await page.route('**/api/tracked/*', (route) => route.fulfill({ status: 500, body: '{}' }));
+	await page.locator('#results-clear').click();
+	await page.locator('#results-clear').click();
+	await expect(page.locator('#toast')).toContainText('Не удалось сохранить');
+	await expect(cards).toHaveCount(2);
+	expect(await saved()).toBe(2);
+});
+
+test('a row removed in the cabinet is gone even if the page is left at once', async ({ page }) => {
+	await otherLeaveHandler(page);
+	await signUp(page, 'row');
+	for (const id of ['f01', 'f02']) await page.request.post('/api/tracked', { data: { product_id: id } });
+	await page.goto('/ru/cabinet');
+	await expect(page.locator('.cab-row')).toHaveCount(2);
+	await page.route('**/api/tracked/*', stuck);
+	await page.locator('[data-untrack=f01]').click();
+	await expect(page.locator('#badge-fav')).toHaveText('1');
+	await leave(page, '**/api/tracked/*');
+	await page.goto('/ru/cabinet');
+	await expect(page.locator('.cab-row')).toHaveCount(1);
+	await expect.poll(async () => (await (await page.request.get('/api/tracked')).json()).tracked.map((r: { product_id: string }) => r.product_id)).toEqual(['f02']);
 });
 
 test('an expired session gives the early heart back and says so', async ({ page }) => {

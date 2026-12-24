@@ -392,9 +392,15 @@ export const session = {
 		return !on;
 	},
 
+	/* Отметки, которые ещё сохраняются, дошли: список с сервера уже будет с ними */
+	async settled(): Promise<void> {
+		await Promise.all([...favSync.values()].map((sync) => sync.done));
+	},
+
 	/* Удаление из кабинета: промис — когда сервер принял или случился откат */
 	untrack(id: string): Promise<void> {
 		const before = favorites.has(id);
+		unsaved.fav.add(id);
 		setFav(id, false);
 		return syncFav(id, before);
 	},
@@ -406,18 +412,14 @@ export const session = {
 		void checkNotifications();
 	},
 
+	/* Как ♡: удалённое помнится, пока сервер не подтвердит, — иначе его ответ, отправленный
+	   раньше, вернул бы список. Отказ возвращает товар и говорит об этом */
 	clearFavorites(): void {
 		const list = [...favorites];
+		if (user || pending) for (const id of list) unsaved.fav.add(id);
 		favorites.clear();
 		persist();
-		if (!user) return;
-		Promise.all(list.map((id) => api(`/api/tracked/${encodeURIComponent(id)}`, { method: 'DELETE' }))).catch(async (err) => {
-			console.error('Не удалось очистить отслеживание:', err);
-			if (!user) return;
-			// Часть удалений могла пройти — берём фактический список с сервера
-			await pullUserData();
-			say('toast.saveFailed', true);
-		});
+		if (user && !pulling) for (const id of list) void syncFav(id, true);
 	},
 
 	/* 'added' | 'removed' | 'full' — что сказать человеку */

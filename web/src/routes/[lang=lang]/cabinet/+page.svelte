@@ -69,6 +69,7 @@
 	}
 
 	async function refresh() {
+		await session.settled();
 		try {
 			({ tracked } = await api<{ tracked: Tracked[] }>('/api/tracked'));
 		} catch (err) {
