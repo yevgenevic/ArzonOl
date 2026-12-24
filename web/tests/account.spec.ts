@@ -1,3 +1,4 @@
+import type { Route } from '@playwright/test';
 import { expect, test, type Page } from './fixtures.ts';
 
 /* Сквозные сценарии вошедшего покупателя. База стенда свежая на каждый прогон;
@@ -229,7 +230,11 @@ const slow = (page: Page, url: string, ms: number) =>
 		await route.continue();
 	});
 
+/* Чужой обработчик ухода (счётчик, расширение) срабатывает раньше нашего */
+const otherLeaveHandler = (page: Page) => page.addInitScript(() => addEventListener('pagehide', () => {}));
+
 test('clicks made before the server answers are kept', async ({ page }) => {
+	await otherLeaveHandler(page);
 	await signUp(page, 'early');
 	const saved = async (what: 'compare' | 'tracked') => (await (await page.request.get(`/api/${what}`)).json())[what].map((x: string | { product_id: string }) => (typeof x === 'string' ? x : x.product_id)).sort();
 	await page.request.put('/api/compare', { data: ['f02'] });
@@ -263,6 +268,24 @@ test('clicks made before the server answers are kept', async ({ page }) => {
 	await expect(page.locator('#sheet-compare')).toHaveAttribute('aria-pressed', 'false');
 	await expect(page.locator('#sheet-fav')).toHaveAttribute('aria-pressed', 'false');
 
+	// Страницу закрыли раньше, чем нажатое сохранилось
+	await page.unroute('**/api/compare');
+	await page.unroute('**/api/tracked');
+	await page.route('**/api/compare', stuck);
+	await page.route('**/api/tracked', stuck);
+	await page.locator('#sheet-compare').click();
+	await page.locator('#sheet-fav').click();
+	expect(await saved('compare')).toEqual(['f02']);
+	expect(await saved('tracked')).toEqual([]);
+	await leave(page, '**/api/compare', '**/api/tracked');
+	await page.goto('/ru/product/uglovoy-divan-milan-f01');
+	await expect.poll(() => saved('compare')).toEqual(['f01', 'f02']);
+	await expect.poll(() => saved('tracked')).toEqual(['f01']);
+	await expect(page.locator('#sheet-compare')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('#sheet-fav')).toHaveAttribute('aria-pressed', 'true');
+	// Подтверждённое больше не ждёт отправки
+	await expect.poll(() => page.evaluate(() => localStorage.getItem('arzonol:unsaved'))).toBe('[[],[]]');
+
 	// Кнопка входа в эти мгновения ведёт в кабинет, а не просит войти ещё раз
 	await slow(page, '**/api/auth/me', 1500);
 	await page.reload();
@@ -283,19 +306,55 @@ test('an expired session gives the early heart back and says so', async ({ page 
 	await expect(page.locator('#auth-modal')).toHaveClass(/is-open/);
 });
 
-test('what a guest picked to compare stays after signing up', async ({ page }) => {
+/* Сохранение не доходит до сервера: страницу закрывают раньше. Сначала уходим:
+   снятый перехват сам отпустил бы ждущие запросы */
+const stuck = (route: Route) => (route.request().method() === 'GET' ? route.continue() : undefined);
+async function leave(page: Page, ...urls: string[]) {
+	await page.goto('about:blank');
+	for (const url of urls) await page.unroute(url);
+}
+
+test('signing up on a slow line keeps the prices open and the guest picks', async ({ page }) => {
+	await otherLeaveHandler(page);
+	const compared = async () => (await (await page.request.get('/api/compare')).json()).compare;
 	await page.goto('/ru/product/uglovoy-divan-milan-f01');
 	await page.locator('#sheet-compare').click();
 	await expect(page.locator('#badge-compare')).toHaveText('1');
+
+	// Ответ гостю приходит, когда человек уже вошёл
+	let release = () => {};
+	const held = new Promise<void>((done) => (release = done));
+	let first = true;
+	await page.route('**/api/products', async (route) => {
+		if (!first) return route.continue();
+		first = false;
+		const response = await route.fetch();
+		await held;
+		await route.fulfill({ response });
+	});
+	await page.route('**/api/compare', stuck);
 	await page.reload();
 	await page.locator('.offers-gate [data-auth=register]').click();
 	await page.fill('#auth-name', 'Гость');
-	await page.fill('#auth-email', email('guest-compare'));
+	await page.fill('#auth-email', email('slow-line'));
 	await page.fill('#auth-password', PASSWORD);
 	await page.locator('#auth-submit').click();
 	await expect(page.locator('#auth-modal')).toBeHidden();
+	await expect(page.locator('#sheet-chart-box')).toBeVisible();
+	const late = page.waitForResponse('**/api/products');
+	release();
+	await late;
+	await page.waitForTimeout(500);
+	await expect(page.locator('.offers-gate')).toHaveCount(0);
+	await expect(page.locator('#sheet-chart-box')).toBeVisible();
 	await expect(page.locator('#badge-compare')).toHaveText('1');
-	await expect.poll(async () => (await (await page.request.get('/api/compare')).json()).compare).toEqual(['f01']);
+
+	// Ушли раньше, чем сравнение сохранилось: сохранит следующая страница
+	expect(await compared()).toEqual([]);
+	await leave(page, '**/api/compare');
+	await page.goto('/ru');
+	await expect.poll(compared).toEqual(['f01']);
+	await expect(page.locator('#badge-compare')).toHaveText('1');
 });
 
 test('member compare is stored on the server and rolls back on a network error', async ({ page }) => {

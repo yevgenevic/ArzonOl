@@ -34,6 +34,7 @@ export interface Notification {
 export const COMPARE_LIMIT = 4;
 const MEMBER_KEY = 'arzonol:member';
 const NOTIF_DISMISSED_KEY = 'arzonol:notif-dismissed';
+const UNSAVED_KEY = 'arzonol:unsaved';
 
 let user = $state<User | null>(null);
 /* Ждём ответа /me, а прошлый раз человек был вошедшим: вместо приглашения войти — заглушки */
@@ -53,6 +54,7 @@ const ids = (value: unknown): string[] => (Array.isArray(value) ? value.filter((
 function persist() {
 	writeStored('arzonol:favorites', [...favorites]);
 	writeStored('arzonol:compare', [...compare]);
+	writeStored(UNSAVED_KEY, [[...unsaved.fav], [...unsaved.compare]]);
 }
 
 function setMember(on: boolean) {
@@ -69,22 +71,30 @@ function replace(set: SvelteSet<string>, list: Iterable<string>) {
 	for (const id of list) set.add(id);
 }
 
-async function loadProducts() {
+/* Вход и выход меняют номер: ответ на вопрос, заданный до них, уже неверен.
+   Иначе ответ гостю, пришедший после входа, закрывал бы открытые цены */
+let turn = 0;
+
+/* false — ответ устарел */
+async function loadProducts(): Promise<boolean> {
+	const asked = turn;
 	const data = await api<{ unlocked: boolean; products: Product[] }>('/api/products');
+	if (asked !== turn) return false;
 	products = data.unlocked ? data.products : null;
+	return true;
 }
 
-/* Нажатое, пока неизвестно, кто вошёл, или пока списки с сервера в пути: ответ об
-   этом не знает и стёр бы отметку. Нажатие важнее ответа */
+/* Нажатое, чего сервер ещё не подтвердил. Его ответ об этом не знает и стёр бы
+   отметку, а страницу могут закрыть раньше, чем запрос уйдёт: храним до следующей */
 let pulling = false;
-const early = { fav: new Set<string>(), compare: new Set<string>() };
-const mark = (set: Set<string>, id: string) => {
-	if (!user || pulling) set.add(id);
-};
+/* Уходя со страницы, браузер обрывает запросы. Это не отказ сервера: откатывать нельзя */
+let leaving = false;
+const unsaved = { fav: new Set<string>(), compare: new Set<string>() };
 
 /* Отслеживаемые и сравнение переезжают на сервер, как только человек вошёл */
 async function pullUserData() {
 	if (!user) return;
+	const asked = turn;
 	pulling = true;
 	let saved: Set<string> | null = null;
 	try {
@@ -92,27 +102,27 @@ async function pullUserData() {
 			api<{ tracked: Tracked[] }>('/api/tracked'),
 			api<{ compare: string[] }>('/api/compare')
 		]);
+		if (asked !== turn) return;
 		// Отметки, которые ещё сохраняются, — свежее ответа: их не затираем
 		saved = new Set(tracked.map((r) => r.product_id));
 		const next = new Set(saved);
-		for (const id of [...favSync.keys(), ...early.fav]) {
+		for (const id of [...favSync.keys(), ...unsaved.fav]) {
 			if (favorites.has(id)) next.add(id);
 			else next.delete(id);
 		}
 		replace(favorites, next);
 		compareConfirmed = [...list];
-		const picked = [...early.compare].filter((id) => compare.has(id)).slice(-COMPARE_LIMIT);
-		if (early.compare.size || (!compareSaving && !compareDirty))
-			replace(compare, [...list.filter((id) => !early.compare.has(id)).slice(0, COMPARE_LIMIT - picked.length), ...picked]);
+		const picked = [...unsaved.compare].filter((id) => compare.has(id)).slice(-COMPARE_LIMIT);
+		replace(compare, [...list.filter((id) => !unsaved.compare.has(id)).slice(0, COMPARE_LIMIT - picked.length), ...picked]);
 		persist();
 	} catch {
 		/* не критично для показа каталога */
+		if (asked !== turn) return;
 	}
 	pulling = false;
-	for (const id of early.fav) void syncFav(id, saved ? saved.has(id) : !favorites.has(id));
-	if (early.compare.size) saveCompare();
-	early.fav.clear();
-	early.compare.clear();
+	for (const id of unsaved.fav) void syncFav(id, saved ? saved.has(id) : !favorites.has(id));
+	// Список с сервера не пришёл — свой не отправляем: он стёр бы сохранённое раньше
+	if (saved && unsaved.compare.size) saveCompare();
 }
 
 /* ---------- Уведомления о достигнутой цене ---------- */
@@ -154,12 +164,16 @@ function syncFav(id: string, before: boolean): Promise<void> {
 		} catch (err) {
 			console.error('Не удалось сохранить отслеживание:', err);
 			// После выхода откатывать нечего — данные пользователя уже стёрты
-			if (user) {
+			if (user && !leaving) {
 				setFav(id, sync.confirmed);
 				say('toast.saveFailed', true);
 			}
 		} finally {
 			favSync.delete(id);
+			if (user && !leaving) {
+				unsaved.fav.delete(id);
+				persist();
+			}
 		}
 	})();
 	return sync.done;
@@ -181,7 +195,7 @@ let compareDirty = false;
 
 function saveCompare() {
 	persist();
-	if (!user) return;
+	if (!user || pulling) return;
 	compareDirty = true;
 	if (!compareSaving) void flushCompare();
 }
@@ -194,13 +208,16 @@ async function flushCompare() {
 			const list = [...compare];
 			await api('/api/compare', { method: 'PUT', body: list });
 			compareConfirmed = list;
+			if (!compareDirty) unsaved.compare.clear();
+			persist();
 		}
 	} catch (err) {
 		console.error('Не удалось сохранить сравнение:', err);
 		compareDirty = false;
-		if (user) {
+		if (user && !leaving) {
 			if (compareConfirmed) {
 				replace(compare, compareConfirmed);
+				unsaved.compare.clear();
 				persist();
 			}
 			say('toast.saveFailed', true);
@@ -223,13 +240,15 @@ function playUnlock() {
 }
 
 function wipe() {
+	turn++;
+	pulling = false;
 	user = null;
 	products = null;
 	notifications = [];
 	favorites.clear();
 	compare.clear();
-	early.fav.clear();
-	early.compare.clear();
+	unsaved.fav.clear();
+	unsaved.compare.clear();
 	compareConfirmed = null;
 	persist();
 }
@@ -274,30 +293,46 @@ export const session = {
 		}
 		replace(favorites, ids(readStored(['arzonol:favorites', 'bozor:favorites'], [])));
 		replace(compare, ids(readStored(['arzonol:compare', 'bozor:compare'], [])).slice(0, COMPARE_LIMIT));
+		const [fav, picks] = readStored<unknown[]>([UNSAVED_KEY], []);
+		for (const id of ids(fav)) unsaved.fav.add(id);
+		for (const id of ids(picks)) unsaved.compare.add(id);
+		addEventListener('pagehide', () => (leaving = true));
+		// «Назад» возвращает ту же страницу из памяти. Оборванное уже сохранила следующая —
+		// берём свежее состояние
+		addEventListener('pageshow', () => {
+			if (leaving && unsaved.fav.size + unsaved.compare.size) location.reload();
+			else leaving = false;
+		});
+		const asked = turn;
 		try {
 			// Сначала каталог: цены открывает cookie, и гостю он отвечает 200.
 			// /me — только когда цены открыты: гостю 401 в консоль не нужен
-			await loadProducts();
-			if (products) {
+			const fresh = await loadProducts();
+			if (!fresh) {
+				// Человек вошёл, пока шёл ответ гостю: остальное загрузит вход
+			} else if (products) {
 				pending = true;
 				const { user: me } = await api<{ user: User }>('/api/auth/me');
-				user = me;
-				setMember(true);
-				await pullUserData();
-				void checkNotifications();
+				if (asked === turn) {
+					user = me;
+					setMember(true);
+					await pullUserData();
+					void checkNotifications();
+				}
 			} else {
 				setMember(false);
 			}
 		} catch (error) {
-			if ((error as { status?: number }).status === 401) {
+			if (asked === turn && (error as { status?: number }).status === 401) {
 				setMember(false);
 				products = null;
 			}
 		} finally {
 			// Вход не подтвердился: сердечки, нажатые за это время, сохранить некуда
-			if (!user && early.fav.size) {
-				for (const id of early.fav) setFav(id, !favorites.has(id));
-				early.fav.clear();
+			if (!user && !leaving && unsaved.fav.size) {
+				for (const id of unsaved.fav) setFav(id, !favorites.has(id));
+				unsaved.fav.clear();
+				persist();
 				say('toast.saveFailed', true);
 			}
 			pending = false;
@@ -313,12 +348,14 @@ export const session = {
 	/* Ошибку бросает вызывающему: она показывается у формы */
 	async auth(mode: 'login' | 'register', payload: Record<string, string>): Promise<void> {
 		const { user: me } = await api<{ user: User }>(`/api/auth/${mode}`, { method: 'POST', body: payload });
+		turn++;
 		user = me;
 		setMember(true);
 		const wasUnlocked = products !== null;
 		// Выбранное гостем для сравнения остаётся с ним после входа
-		early.compare.clear();
-		for (const id of compare) early.compare.add(id);
+		unsaved.compare.clear();
+		for (const id of compare) unsaved.compare.add(id);
+		persist();
 		await loadProducts();
 		await pullUserData();
 		if (!wasUnlocked && products) playUnlock();
@@ -344,9 +381,9 @@ export const session = {
 	/* Возвращает новое состояние. Гостю ♡ открывает вход — это решает вызывающий */
 	toggleFavorite(id: string): boolean {
 		const on = favorites.has(id);
+		unsaved.fav.add(id);
 		setFav(id, !on);
-		mark(early.fav, id);
-		void syncFav(id, on);
+		if (user && !pulling) void syncFav(id, on);
 		return !on;
 	},
 
@@ -384,13 +421,13 @@ export const session = {
 		if (!on && compare.size >= COMPARE_LIMIT) return 'full';
 		if (on) compare.delete(id);
 		else compare.add(id);
-		mark(early.compare, id);
+		unsaved.compare.add(id);
 		saveCompare();
 		return on ? 'removed' : 'added';
 	},
 
 	clearCompare(): void {
-		for (const id of compare) mark(early.compare, id);
+		for (const id of compare) unsaved.compare.add(id);
 		compare.clear();
 		saveCompare();
 	},

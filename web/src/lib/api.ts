@@ -62,7 +62,9 @@ export async function api<T = unknown>(
 				...(body !== undefined ? { body: JSON.stringify(body) } : {})
 			});
 		} catch (cause) {
-			// Нет сети или истёк таймаут
+			// Нет сети или истёк таймаут. Или страницу закрывают: браузер обрывает её запросы,
+			// и это не отказ — пауза даёт ей закрыться раньше, чем кто-то начнёт откат
+			await new Promise((done) => setTimeout(done));
 			throw apiError(0, String((cause as Error)?.message || cause), path);
 		}
 		if (!res.ok) {
