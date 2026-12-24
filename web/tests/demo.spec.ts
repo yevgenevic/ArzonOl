@@ -155,6 +155,7 @@ for (const [when, title] of [['after', 'after the goodbye'], ['before', 'just be
 			const box = document.getElementById('toast')!;
 			new MutationObserver(() => box.textContent && seen.at(-1) !== box.textContent && seen.push(box.textContent)).observe(box, { childList: true, characterData: true, subtree: true });
 		});
+		await page.locator('#tab-settings').click();
 		await page.locator('#cab-logout-btn').click();
 		await expect(page).toHaveURL(/\/ru$/);
 		await expect(page.locator('#toast')).toContainText('Вы вышли');

@@ -2,21 +2,16 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { api } from '#lib/api.ts';
-	import { productPath } from '#lib/catalog/address.ts';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
-	import { DROP, readViewed, viewedItems, type Seen } from '#lib/home/viewed.ts';
+	import { readViewed, viewedItems, type Seen } from '#lib/home/viewed.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
-	import { photoSet } from '#lib/photo.ts';
-	import { isPlainClick, productSheet } from '#lib/state/product.svelte.ts';
 	import { session } from '#lib/state/session.svelte.ts';
 	import { remembers } from '#lib/storage.ts';
-	import type { Product } from '#lib/types.ts';
-	import Icon from './Icon.svelte';
+	import ViewedList from './ViewedList.svelte';
 
 	/* Что человек открывал. Вошедшему список отдаёт сервер, и он один на всех его
 	   устройствах; гостю — этот браузер, если разрешил запоминать */
-	const i18n = useI18n();
-	const { t, tr, money, formatPriceFrom } = i18n;
+	const { t } = useI18n();
 	const catalog = useCatalog();
 
 	let opened = $state.raw<Seen[]>([]); // открыто сейчас, пока эта страница на экране
@@ -74,32 +69,9 @@
 		if (next && before < 0) scrollBy({ top: next.getBoundingClientRect().top - before, behavior: 'instant' });
 		requestAnimationFrame(() => (root.style.overflowAnchor = ''));
 	}
-
-	function open(product: Product, e: MouseEvent & { currentTarget: HTMLElement }) {
-		if (!isPlainClick(e)) return;
-		e.preventDefault();
-		productSheet.open(product, i18n.lang, e.currentTarget, e.detail > 0);
-	}
 </script>
 
 <section class={['viewed', (items.length > 0 || waiting) && 'is-on']} id="viewed" aria-labelledby="viewed-title" bind:this={section}>
 	<h2 class="viewed__title" id="viewed-title">{t('cabinet.recentViews')}</h2>
-	<ul class="viewed__list">
-		{#each items as { product, price, drop } (product.id)}
-			<li>
-				<a class="viewed__item" href={productPath(product, i18n.lang)} data-viewed={product.id} onclick={(e) => open(product, e)}>
-					<span class="viewed__photo"><img src={product.image} srcset={photoSet(product.image)} sizes="72px" alt="" /></span>
-					<span class="viewed__info">
-						<span class="viewed__name">{tr(product.title)}</span>
-						<b>{price === null ? t('sheet.outOfStock') : formatPriceFrom(price)}</b>
-						{#if drop}
-							{@const text = DROP[i18n.lang]}
-							{@const full = text.full.replace('{sum}', money(drop))}
-							<span class="viewed__drop" title={full}><Icon name="arrow-right" /><span aria-hidden="true">{text.short.replace('{sum}', money(drop))}</span><span class="visually-hidden">{full}</span></span>
-						{/if}
-					</span>
-				</a>
-			</li>
-		{/each}
-	</ul>
+	<ViewedList {items} />
 </section>

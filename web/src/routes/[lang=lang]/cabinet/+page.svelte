@@ -4,13 +4,14 @@
 	import { ALERT } from '#lib/alert.ts';
 	import { api, ApiError } from '#lib/api.ts';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
-	import { chartDate } from '#lib/catalog/chart.ts';
 	import { trackStatus } from '#lib/catalog/prices.ts';
 	import { priceChange } from '#lib/catalog/tracking.ts';
 	import { firstGrapheme } from '#lib/catalog/card.ts';
 	import Lazy from '#lib/components/Lazy.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import TrackHints from '#lib/components/TrackHints.svelte';
+	import ViewedList from '#lib/components/ViewedList.svelte';
+	import { viewedItems, type Seen } from '#lib/home/viewed.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import { photoSet } from '#lib/photo.ts';
 	import { dialogs } from '#lib/state/dialogs.svelte.ts';
@@ -23,22 +24,24 @@
 	import { helpTitle } from '#lib/seller/words.ts';
 	import '#lib/styles/cabinet.css';
 
-	/* Личный кабинет — showCabinet, renderTracked, вкладки, профиль, пароль и
-	   активность старой витрины. Только после входа; сервер рисует пустую рамку */
+	/* Личный кабинет. Первым — то, за чем приходят: свои цены, просмотры и запросы;
+	   данные, пароль и выход — во второй вкладке. Только после входа; сервер рисует пустую рамку */
 	const i18n = useI18n();
 	const { t, tr, money } = i18n;
 	const catalog = useCatalog();
 	const home = $derived(`/${i18n.lang}`);
 
-	type Tab = 'tracked' | 'activity' | 'settings';
+	type Tab = 'tracked' | 'settings';
 	const TABS: { id: Tab; icon: string; label: string }[] = [
-		{ id: 'tracked', icon: 'heart', label: 'cabinet.tabTracked' },
-		{ id: 'activity', icon: 'chart', label: 'cabinet.tabActivity' },
+		{ id: 'tracked', icon: 'heart', label: 'nav.favorites' },
 		{ id: 'settings', icon: 'user', label: 'cabinet.tabSettings' }
 	];
 	let tab = $state<Tab>('tracked');
 	let tracked = $state.raw<Tracked[] | null>(null);
-	let activity = $state.raw<{ viewed: { id: string; brand: string; title: Record<string, string>; image: string; at: string }[]; searches: { query: string; at: string }[] } | null>(null);
+	let activity = $state.raw<{ viewed: Seen[]; searches: { query: string }[] } | null>(null);
+	const viewed = $derived(viewedItems(catalog.products, activity?.viewed ?? []));
+	// «Диван» и «диван» — один запрос: остаётся последний
+	const searches = $derived([...new Map((activity?.searches ?? []).toReversed().map(({ query }) => [query.toLowerCase(), query])).values()].reverse());
 	let leaving = $state(new Set<string>());
 
 	const user = $derived(session.user);
@@ -62,12 +65,14 @@
 		if (!user || loadedFor === user.id) return;
 		loadedFor = user.id;
 		fillProfile(user);
-		await refresh();
-		try {
-			activity = await api('/api/profile/activity');
-		} catch {
-			/* не критично */
-		}
+		await Promise.all([
+			refresh(),
+			// Без истории кабинет работает: место под ней просто не появится
+			api<NonNullable<typeof activity>>('/api/profile/activity').then(
+				(found) => (activity = found),
+				() => (activity = { viewed: [], searches: [] })
+			)
+		]);
 	}
 
 	async function refresh() {
@@ -166,17 +171,6 @@
 		void session.checkNotifications();
 	}
 
-	/* Сервер отдаёт время в UTC без пояса. Год — только если не текущий */
-	function formatDate(value: string): string {
-		if (!value) return '';
-		const date = new Date(/^\d{4}-\d{2}-\d{2} \d/.test(value) ? `${value.replace(' ', 'T')}Z` : value);
-		if (Number.isNaN(date.getTime())) return value;
-		const sameYear = date.getFullYear() === new Date().getFullYear();
-		// Месяцы по-узбекски — свои: Chrome вместо названия пишет «M12»
-		if (i18n.lang === 'uz') return chartDate(date.toLocaleDateString('sv'), 'uz') + (sameYear ? '' : `, ${date.getFullYear()}`);
-		return new Intl.DateTimeFormat(i18n.lang, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) }).format(date);
-	}
-
 	/* ---------- Настройки ---------- */
 	let profName = $state('');
 	let profRegion = $state('');
@@ -258,22 +252,8 @@
 				<div class="cab-profile-card__user">
 					<div class="cab-profile-card__avatar" id="cabinet-avatar">{#if letter}{letter}{:else}<svg aria-hidden="true"><use href="#i-user" /></svg>{/if}</div>
 					<div class="cab-profile-card__meta">
-						<div class="cab-profile-card__name-row">
-							<h2 class="cab-profile-card__name" id="cabinet-name">{user.name || user.email.split('@')[0]}</h2>
-							<span class="cab-profile-card__role" id="cabinet-role">{t('cabinet.buyer')}</span>
-						</div>
+						<h2 class="cab-profile-card__name" id="cabinet-name">{user.name || user.email.split('@')[0]}</h2>
 						<p class="cab-profile-card__email" id="cabinet-email">{user.email}</p>
-					</div>
-				</div>
-
-				<div class="cab-profile-card__stats">
-					<div class="cab-stat-box">
-						<span class="cab-stat-box__val" id="cabinet-count">{rows.length}</span>
-						<span class="cab-stat-box__label">{t('cabinet.tracking')}</span>
-					</div>
-					<div class="cab-stat-box">
-						<span class="cab-stat-box__val" id="cabinet-reached">{rows.filter((r) => r.reached).length}</span>
-						<span class="cab-stat-box__label">{t('cabinet.reachedCount')}</span>
 					</div>
 				</div>
 
@@ -281,10 +261,6 @@
 					<!-- Админ-панель — только тому, у кого есть права -->
 					<a class="btn btn--ghost cab-profile-card__admin" id="cabinet-admin" href="/admin?lang={i18n.lang}{catalog.refs.standalone ? '#analytics' : ''}" hidden={!user.isAdmin} data-sveltekit-reload>{t('cabinet.admin')}</a>
 					<a class="btn btn--ghost cab-profile-card__admin" id="cabinet-seller" href="{home}/cabinet?seller">{t('cabinet.seller')}</a>
-					<button class="btn-cab-logout" type="button" id="cab-logout-btn" onclick={logout}>
-						<svg aria-hidden="true"><use href="#i-close" /></svg>
-						<span>{t('auth.logout')}</span>
-					</button>
 				</div>
 			</div>
 
@@ -293,17 +269,12 @@
 					<button class={['cab-tab', tab === x.id && 'is-active']} type="button" role="tab" id="tab-{x.id}" data-tab={x.id} aria-selected={tab === x.id} aria-controls="pane-{x.id}" tabindex={tab === x.id ? 0 : -1} onclick={() => switchTab(x.id)}>
 						<svg aria-hidden="true"><use href="#i-{x.icon}" /></svg>
 						<span>{t(x.label)}</span>
+						{#if x.id === 'tracked' && rows.length}<b class="cab-tab__count" id="cabinet-count">{rows.length}</b>{/if}
 					</button>
 				{/each}
 			</div>
 
 			<div class="cabinet__pane" id="pane-tracked" role="tabpanel" aria-labelledby="tab-tracked" hidden={tab !== 'tracked'}>
-				{#if catalog.refs.passwordReset && rows.length}
-					<label class="letters-choice letters-choice--cabinet">
-						<input type="checkbox" id="cabinet-letters" checked={user.priceLetters === true} disabled={lettersBusy} onchange={chooseLetters} />
-						<span>{ALERT[i18n.lang].cabinetLetter}</span>
-					</label>
-				{/if}
 				<div class="cabinet__list" id="cabinet-list">
 					{#each rows as r (r.p.id)}
 						{@const change = priceChange(r.p, i18n.lang)}
@@ -332,41 +303,30 @@
 						</div>
 					{/each}
 				</div>
-				<TrackHints empty={!rows.length} ready={tracked !== null} />
-			</div>
-
-			<div class="cabinet__pane" id="pane-activity" role="tabpanel" aria-labelledby="tab-activity" hidden={tab !== 'activity'}>
-				<div class="cab-cols">
-					<div class="cab-card">
-						<h3 class="cab-sub">{t('cabinet.recentViews')}</h3>
-						<div id="cabinet-viewed">
-							{#each activity?.viewed ?? [] as v, i (i)}
-								{@const p = catalog.products.find((x) => x.id === v.id)}
-								<button class="cab-mini" type="button" data-open={v.id} onclick={(e) => p && productSheet.open(p, i18n.lang, e.currentTarget, e.detail > 0)}>
-									<img src={v.image} srcset={photoSet(v.image)} sizes="64px" alt="" loading="lazy" />
-									<span class="cab-mini__text">
-										<span class="cab-mini__name">{v.brand}, {tr(v.title as never)}</span>
-										<span class="cab-mini__date">{formatDate(v.at)}</span>
-									</span>
-								</button>
-							{:else}
-								<p class="cab-msg">{t('cabinet.noActivity')}</p>
-							{/each}
-						</div>
-					</div>
-					<div class="cab-card">
-						<h3 class="cab-sub">{t('cabinet.recentSearches')}</h3>
-						<div id="cabinet-searches">
-							{#each activity?.searches ?? [] as sq, i (i)}
-								<button class="cab-query" type="button" data-requery={sq.query} onclick={() => requery(sq.query)}>
-									<span class="cab-query__text">{sq.query}</span><span class="cab-mini__date">{formatDate(sq.at)}</span>
-								</button>
-							{:else}
-								<p class="cab-msg">{t('cabinet.noActivity')}</p>
-							{/each}
-						</div>
-					</div>
-				</div>
+				{#if catalog.refs.passwordReset && rows.length}
+					<label class="letters-choice letters-choice--cabinet">
+						<input type="checkbox" id="cabinet-letters" checked={user.priceLetters === true} disabled={lettersBusy} onchange={chooseLetters} />
+						<span>{ALERT[i18n.lang].cabinetLetter}</span>
+					</label>
+				{/if}
+				<TrackHints empty={!rows.length} ready={tracked !== null && activity !== null}>
+					{#if viewed.length}
+						<section class="cab-recent" id="cabinet-viewed" aria-labelledby="cabinet-viewed-title">
+							<h3 class="track-hints__title" id="cabinet-viewed-title">{t('cabinet.recentViews')}</h3>
+							<ViewedList items={viewed} />
+						</section>
+					{/if}
+					{#if searches.length}
+						<section class="cab-recent" aria-labelledby="cabinet-searches-title">
+							<h3 class="track-hints__title" id="cabinet-searches-title">{t('cabinet.recentSearches')}</h3>
+							<div class="cab-queries" id="cabinet-searches">
+								{#each searches as query (query)}
+									<button class="cab-query" type="button" data-requery={query} onclick={() => requery(query)}>{query}</button>
+								{/each}
+							</div>
+						</section>
+					{/if}
+				</TrackHints>
 			</div>
 
 			<div class="cabinet__pane" id="pane-settings" role="tabpanel" aria-labelledby="tab-settings" hidden={tab !== 'settings'}>
@@ -410,6 +370,12 @@
 						<button class="btn btn--ghost" type="submit">{t('cabinet.save')}</button>
 					</form>
 					{/if}
+				</div>
+				<div class="cab-exit">
+					<button class="btn-cab-logout" type="button" id="cab-logout-btn" onclick={logout}>
+						<svg aria-hidden="true"><use href="#i-close" /></svg>
+						<span>{t('auth.logout')}</span>
+					</button>
 				</div>
 			</div>
 		</section>

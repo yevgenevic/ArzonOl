@@ -54,86 +54,61 @@
 		padding-bottom: var(--spacing-64);
 	}
 
-	/* Профиль: не карточка, а шапка раздела на линейке */
+	/* Профиль: не карточка, а одна строка — кто вошёл и куда перейти */
 	#cabinet .cab-profile-card {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto auto;
-		align-items: end;
-		gap: var(--spacing-48);
-		padding: var(--spacing-32) 0 var(--spacing-32);
-		margin-bottom: var(--spacing-32);
-		background: transparent;
-		border: 0;
-		border-top: 1px solid var(--color-faint-border);
-		border-bottom: 1px solid var(--cb-line);
-		border-radius: 0;
-	}
-
-	#cabinet .cab-profile-card__user {
-		align-items: flex-end;
-		min-width: 0;
-	}
-
-	#cabinet .cab-profile-card__avatar {
-		width: 72px;
-		height: 72px;
-		font-size: 40px;
-	}
-
-	#cabinet .cab-profile-card__name {
-		font-family: var(--cb-face-display);
-		font-size: clamp(40px, 4.4vw, 64px);
-		font-weight: 800;
-		line-height: 0.95;
-		letter-spacing: 0;
-		overflow-wrap: break-word;
-		min-width: 0;
-		text-wrap: balance;
-	}
-
-	#cabinet .cab-profile-card__email {
-		margin-top: var(--spacing-4);
-		font-size: var(--text-body);
-	}
-
-	/* Счётчики — крупные цифры без рамок */
-	#cabinet .cab-profile-card__stats {
+		align-items: center;
+		justify-content: space-between;
 		gap: var(--spacing-32);
-		flex-wrap: nowrap;
-	}
-
-	/* Ширина — по подписи: при равных «цели достигнуто» выходило за край страницы */
-	#cabinet .cab-stat-box {
-		flex: none;
-		align-items: flex-start;
-		min-width: 0;
-		padding: 0;
-		border: 0;
-		background: transparent;
-		text-align: left;
-	}
-
-	#cabinet .cab-stat-box__val {
-		font-size: 56px;
-		font-variant-numeric: tabular-nums;
-	}
-
-	#cabinet .cab-stat-box__label {
-		font-size: var(--text-body-sm);
-	}
-}
-
-/* Планшет, телефон набок, узкое окно: счётчики и кнопки забирали всю ширину, и имя
-   сжималось до одной буквы в строке. Кнопки уходят на свою строку */
-@media (min-width: 769px) and (max-width: 1180px) {
-	#cabinet .cab-profile-card {
-		grid-template-columns: minmax(0, 1fr) auto;
-		gap: var(--spacing-24) var(--spacing-48);
 	}
 
 	#cabinet .cab-profile-card__actions {
-		grid-column: 1 / -1;
+		flex: none;
 	}
+}
+
+#cabinet .cab-profile-card {
+	padding: 0;
+	margin-bottom: var(--spacing-16);
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+#cabinet .cab-profile-card__user {
+	flex-direction: row;
+	align-items: center;
+	gap: 14px;
+	min-width: 0;
+	text-align: left;
+}
+
+#cabinet .cab-profile-card__avatar {
+	flex: none;
+	width: 52px;
+	height: 52px;
+	border-radius: 16px;
+	font-size: 24px;
+}
+
+#cabinet .cab-profile-card__meta {
+	align-items: flex-start;
+	gap: 2px;
+	min-width: 0;
+}
+
+:root #cabinet .cab-profile-card__name {
+	min-width: 0;
+	font-size: 24px;
+	line-height: 1.15;
+	letter-spacing: -0.02em;
+	overflow-wrap: anywhere;
+	text-wrap: balance;
+}
+
+#cabinet .cab-profile-card__email {
+	margin: 0;
+	overflow-wrap: anywhere;
 }
 
 /* Вкладки — подчёркнутые, а не переключатель в рамке. Эти правила и плоские
@@ -167,16 +142,27 @@
 	box-shadow: inset 0 -2px 0 var(--color-shop-violet);
 }
 
-/* Колонки истории и настроек: заголовок на линейке, без карточки */
+#cabinet .cab-tab__count {
+	min-width: 22px;
+	padding: 0 6px;
+	border-radius: 999px;
+	background: var(--site-price);
+	color: var(--cb-accent);
+	font-size: 13px;
+	line-height: 22px;
+	text-align: center;
+	box-sizing: border-box;
+}
+
+/* Колонки настроек: без карточек. Сверху линия вкладок, вторая линейка под ней лишняя */
 #cabinet .cab-cols {
 	gap: var(--spacing-48);
 }
 
 #cabinet .cab-card {
-	padding: var(--spacing-16) 0 0;
+	padding: 0;
 	background: transparent;
 	border: 0;
-	border-top: 1px solid var(--color-faint-border);
 	border-radius: 0;
 	box-shadow: none;
 }
@@ -193,88 +179,44 @@
 	padding-inline: 0;
 }
 
-/* Телефон: профиль — шапка на линейке, как на десктопе, только в столбик.
-   Аватар рядом с именем, имя шрифтом витрины, счётчики крупными цифрами */
 @media (max-width: 768px) {
+	/* На телефоне дорогу назад и название раздела показывает нижнее меню */
+	#cabinet .cabinet-page__nav {
+		display: none;
+	}
+
 	#cabinet .cab-profile-card {
-		gap: var(--spacing-20);
-		padding: var(--spacing-24) 0;
-		margin-bottom: var(--spacing-24);
-		text-align: left;
-		background: transparent;
-		border: 0;
-		border-top: 1px solid var(--color-faint-border);
-		border-radius: 0;
-		box-shadow: none;
-	}
-
-	/* По верху: имя бывает в две-три строки, по центру аватар повисал */
-	#cabinet .cab-profile-card__user {
-		flex-direction: row;
-		align-items: flex-start;
-		gap: var(--spacing-16);
-	}
-
-	#cabinet .cab-profile-card__avatar {
-		flex: none;
-		width: 56px;
-		height: 56px;
-		font-size: 28px;
-	}
-
-	#cabinet .cab-profile-card__meta {
-		align-items: flex-start;
-		min-width: 0;
-	}
-
-	#cabinet .cab-profile-card__name-row {
-		justify-content: flex-start;
-	}
-
-	#cabinet .cab-profile-card__name {
-		font-family: var(--cb-face-display);
-		font-size: 36px;
-		font-weight: 800;
-		line-height: 0.95;
-		letter-spacing: 0;
-		overflow-wrap: break-word;
-		min-width: 0;
-		text-wrap: balance;
-	}
-
-	#cabinet .cab-profile-card__email {
-		overflow-wrap: anywhere;
-	}
-
-	#cabinet .cab-stat-box {
-		align-items: flex-start;
-		padding: var(--spacing-4) 0;
-		text-align: left;
-		background: transparent;
-	}
-
-	#cabinet .cab-stat-box + .cab-stat-box {
-		padding-left: var(--spacing-16);
-	}
-
-	#cabinet .cab-stat-box__val {
-		font-size: 44px;
-		font-variant-numeric: tabular-nums;
+		align-items: stretch;
+		gap: var(--spacing-12);
+		margin-bottom: var(--spacing-8);
 	}
 
 	#cabinet .cabinet__tabs {
+		grid-template-columns: 1fr 1fr;
 		gap: 0;
-		margin-bottom: var(--spacing-24);
+		margin-bottom: var(--spacing-16);
 	}
 
 	#cabinet .cab-tab,
 	#cabinet .cab-tab.is-active {
-		padding: var(--spacing-8) var(--spacing-4) var(--spacing-12);
-		font-size: var(--text-caption);
+		flex-direction: row;
+		gap: var(--spacing-8);
+		padding: var(--spacing-12) var(--spacing-4);
+		font-size: 15px;
 	}
 
 	#cabinet .cab-cols {
 		gap: var(--spacing-32);
+	}
+
+	#cabinet .cab-card + .cab-card {
+		padding-top: var(--spacing-24);
+		border-top: 1px solid var(--cb-line);
+	}
+
+	/* Узкий экран: длинное «цель достигнута» уходит на свою строку, а не за край */
+	#cabinet .cab-row__target {
+		flex-wrap: wrap;
 	}
 }
 
@@ -306,7 +248,7 @@
 }
 
 @media (max-width: 768px) {
-	/* Строка поиска лежит поверх первых 46 пикселей страницы: без отступа «Назад» под ней не видно */
+	/* Строка поиска лежит поверх первых 46 пикселей страницы: без отступа имя под ней не видно */
 	#cabinet.cabinet-page {
 		padding-top: 58px;
 	}
@@ -317,9 +259,63 @@
 	}
 
 	#cabinet .cab-profile-card__actions > * {
-		flex: 1 1 auto;
+		flex: 0 1 auto;
 		width: auto;
 		padding-inline: 16px;
 		white-space: nowrap;
+	}
+}
+
+/* Под списком цен: просмотры листаются, запросы — кнопками в строку */
+#cabinet .letters-choice--cabinet {
+	margin: var(--spacing-12) 0 0;
+}
+
+.cab-recent {
+	margin-bottom: 40px;
+}
+
+.cab-queries {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.cab-queries .cab-query {
+	width: auto;
+	max-width: 100%;
+	min-height: 44px;
+	padding: 8px 18px;
+	border: 1px solid var(--cb-line);
+	border-radius: 999px;
+	background: var(--surface-surface);
+	color: var(--cb-ink);
+	font-size: 15px;
+	overflow-wrap: anywhere;
+}
+
+.cab-queries .cab-query:focus-visible {
+	outline: 2px solid var(--cb-accent);
+	outline-offset: 2px;
+}
+
+/* Выход — последним: в стороне от того, что нажимают каждый день */
+.cab-exit {
+	margin-top: var(--spacing-48);
+	padding: var(--spacing-24) 0 var(--spacing-48);
+	border-top: 1px solid var(--cb-line);
+}
+
+@media (max-width: 768px) {
+	.cab-recent {
+		margin-bottom: 32px;
+	}
+
+	.cab-recent .track-hints__title {
+		margin-bottom: 12px;
+	}
+
+	.cab-exit {
+		margin-top: var(--spacing-32);
 	}
 }

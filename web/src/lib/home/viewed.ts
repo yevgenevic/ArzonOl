@@ -21,9 +21,15 @@ export function readViewed(storage?: Pick<Storage, 'getItem'>): Seen[] {
 	});
 }
 
+export interface ViewedItem {
+	product: Product;
+	price: number | null;
+	drop: number;
+}
+
 /* Товары блока. Списки — от главного к запасному: одинаковые товары берём из первого.
    drop — на сколько подешевел; такие стоят впереди, остальные — в порядке просмотра */
-export function viewedItems(products: Product[], ...lists: Seen[][]): { product: Product; price: number | null; drop: number }[] {
+export function viewedItems(products: Product[], ...lists: Seen[][]): ViewedItem[] {
 	const seen = new Map<string, number | null>();
 	for (const { id, price } of lists.flat()) if (!seen.has(id)) seen.set(id, price);
 	return [...seen]

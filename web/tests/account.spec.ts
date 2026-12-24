@@ -93,6 +93,7 @@ test('member sees full tags; logout leaves no prices behind', async ({ page }) =
 		)
 		.toBeLessThanOrEqual(1);
 	await page.goto('/ru/cabinet');
+	await page.locator('#tab-settings').click();
 	await page.locator('#cab-logout-btn').click();
 	await expect(page).toHaveURL(/\/ru$/);
 	await expect(page.locator('#toast')).toContainText('Вы вышли');
@@ -533,6 +534,53 @@ test('cabinet: guest is sent to sign in; member edits profile and sees activity'
 	// Вкладки — стрелками
 	await page.locator('#tab-settings').focus();
 	await page.keyboard.press('ArrowLeft');
-	await expect(page.locator('#tab-activity')).toBeFocused();
-	await expect(page.locator('#pane-activity')).toBeVisible();
+	await expect(page.locator('#tab-tracked')).toBeFocused();
+	await expect(page.locator('#pane-tracked')).toBeVisible();
+});
+
+test('cabinet: prices come first, then views and searches; signing out is in settings', async ({ page }) => {
+	await signUp(page, 'order');
+	const { products } = (await (await page.request.get('/api/products')).json()) as { products: { id: string; minPrice: number }[] };
+	const post = (url: string, data: object) => page.request.post(url, { data });
+	await post('/api/tracked', { product_id: 'f01', target_price: 1000 });
+	for (const id of ['q03', 't04']) await post(`/api/analytics/view/${id}`, {});
+	for (const query of ['Диван', 'ламинат', 'диван', 'ламинат']) await post('/api/analytics/search', { query });
+
+	for (const [width, height] of [[1440, 900], [393, 852], [320, 640]]) {
+		await page.setViewportSize({ width, height });
+		await page.goto('/ru/cabinet');
+		const parts = ['.cab-row', '#cabinet-viewed', '#cabinet-searches', '#track-picks'];
+		for (const part of parts) await expect(page.locator(part).first()).toBeVisible();
+		const tops = await page.evaluate((list) => list.map((part) => document.querySelector(part)!.getBoundingClientRect().top + scrollY), parts);
+		expect(tops, `${width}px`).toEqual([...tops].sort((a, b) => a - b));
+		expect(tops[0], `${width}px`).toBeLessThan(330); // цены видны сразу, без прокрутки
+		expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+	}
+
+	// Просмотренное — с ценой; один запрос, набранный дважды, стоит один раз
+	const viewed = page.locator('#cabinet-viewed [data-viewed]');
+	await expect(viewed).toHaveCount(2);
+	const price = products.find((p) => p.id === 't04')!.minPrice;
+	expect((await page.locator('[data-viewed=t04] b').innerText()).replace(/\D/g, '')).toBe(String(price));
+	expect((await page.locator('#cabinet-searches button').allInnerTexts()).map((q) => q.toLowerCase()).sort()).toEqual(['диван', 'ламинат']);
+
+	await expect(page.locator('#cab-logout-btn')).toBeHidden();
+	await page.locator('#tab-settings').click();
+	await expect(page.locator('#cab-logout-btn')).toBeVisible();
+	await page.locator('#tab-tracked').click();
+	await page.locator('[data-viewed=t04]').click();
+	await expect(page.locator('#overlay')).toHaveClass(/is-open/);
+	await page.keyboard.press('Escape');
+	await page.locator('#cabinet-searches button', { hasText: 'ламинат' }).click();
+	await expect(page).toHaveURL(/\/ru\/search\?q=/);
+});
+
+test('cabinet: without the history the prices still work', async ({ page }) => {
+	await signUp(page, 'nohistory');
+	await page.request.post('/api/tracked', { data: { product_id: 'f01', target_price: 1000 } });
+	await page.route('**/api/profile/activity', (route) => route.fulfill({ status: 500, body: '{}' }));
+	await page.goto('/ru/cabinet');
+	await expect(page.locator('.cab-row')).toHaveCount(1);
+	await expect(page.locator('#track-picks .card').first()).toBeVisible();
+	await expect(page.locator('.cab-recent')).toHaveCount(0);
 });

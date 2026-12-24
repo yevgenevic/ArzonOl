@@ -55,7 +55,7 @@
 	line-height: 1.25;
 }
 
-#cabinet-list:has(.cab-row) + .track-hints {
+#cabinet-list:has(.cab-row) ~ .track-hints {
 	margin-top: 48px;
 }
 

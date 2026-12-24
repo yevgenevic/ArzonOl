@@ -353,6 +353,17 @@ class ViewedPriceTests(MailCase):
         self.assertEqual(self.seen(cookie), {'t03': None, 'f01': None})
 
 
+class SearchHistoryTests(MailCase):
+    def test_a_repeated_search_is_listed_once_with_the_latest_first(self):
+        _, cookie = self.person('searcher')
+        for query in ('ламинат', 'диван', 'ламинат'):
+            self.change("UPDATE search_queries SET created_at = datetime(created_at, '-1 hour')")
+            self.assertLess(self.ask('/api/analytics/search', {'query': query}, cookie)[0], 300)
+        found = self.ask('/api/profile/activity', cookie=cookie)[1]['searches']
+        self.assertEqual([s['query'] for s in found], ['ламинат', 'диван'])
+        self.assertTrue(all(s['at'] for s in found))
+
+
 class PriceLetterTests(MailCase):
     """Письма «Цена опустилась». Обход запускаем сами: на сервере он раз в десять минут."""
 

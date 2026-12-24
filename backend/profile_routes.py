@@ -110,9 +110,10 @@ def change_password(body: PasswordIn, request: Request, user=Depends(require_use
 @router.get("/api/profile/activity")
 def profile_activity(user=Depends(require_user), db=Depends(get_db)):
     """История действий пользователя для личного кабинета."""
+    # Один и тот же запрос ищут не раз: в списке он один, с последней датой
     searches = db.execute(
-        """SELECT query, created_at FROM search_queries
-            WHERE user_id = ? ORDER BY created_at DESC LIMIT 10""",
+        """SELECT query, MAX(created_at) AS seen FROM search_queries
+            WHERE user_id = ? GROUP BY query ORDER BY seen DESC LIMIT 10""",
         (user["id"],),
     ).fetchall()
 
@@ -126,7 +127,7 @@ def profile_activity(user=Depends(require_user), db=Depends(get_db)):
     ).fetchall()
 
     return {
-        "searches": [{"query": r["query"], "at": r["created_at"]} for r in searches],
+        "searches": [{"query": r["query"], "at": r["seen"]} for r in searches],
         "viewed": [
             # Название словарём, как в /api/products: язык выбирает фронтенд
             {"id": r["id"], "brand": r["brand"], "title": localized(r, "title"),

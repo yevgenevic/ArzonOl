@@ -1,0 +1,144 @@
+/* Строка просмотренных товаров (ViewedList): главная и кабинет */
+.viewed__list {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 12px;
+	min-height: 92px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.viewed__item {
+	display: grid;
+	grid-template-columns: 72px minmax(0, 1fr);
+	align-items: center;
+	gap: 12px;
+	height: 92px;
+	padding: 9px 14px 9px 9px;
+	border: 1px solid var(--color-faint-border);
+	border-radius: 22px;
+	background: var(--surface-canvas);
+	color: var(--color-ink-black);
+	text-decoration: none;
+	transition: border-color 200ms, transform 200ms var(--ease-out);
+}
+
+.viewed__item:active {
+	transform: scale(0.98);
+}
+
+/* Снимки сделаны на белом и кладутся умножением: подложка светлая и в тёмной теме */
+.viewed__photo {
+	display: block;
+	width: 72px;
+	height: 72px;
+	overflow: hidden;
+	border-radius: 15px;
+	background: #ffffff;
+	isolation: isolate;
+}
+
+:root[data-theme='dark'] .viewed__photo {
+	background: var(--site-plate);
+}
+
+.viewed__photo img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+	mix-blend-mode: multiply;
+	filter: brightness(1.1);
+}
+
+.viewed__info {
+	display: grid;
+	gap: 4px;
+	font-size: 15px;
+	line-height: 1.25;
+}
+
+.viewed__name {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+}
+
+.viewed__info b {
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+/* Четвёртая строка в той же высоте */
+.viewed__info:has(.viewed__drop) {
+	gap: 1px;
+	line-height: 1.2;
+}
+
+/* relative держит скрытую подпись внутри листаемой строки: без него страница ехала вбок */
+.viewed__drop {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	color: var(--color-success-green);
+	font-size: 13px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.viewed__drop svg {
+	flex: none;
+	width: 14px;
+	height: 14px;
+	transform: rotate(90deg);
+}
+
+.viewed__item:focus-visible {
+	outline: 2px solid var(--color-shop-violet);
+	outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.viewed__item:hover {
+		border-color: var(--site-fill);
+	}
+}
+
+@media (max-width: 1100px) and (min-width: 769px) {
+	.viewed__list {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 768px) {
+	/* Листается вбок, край следующего товара виден */
+	.viewed__list {
+		display: flex;
+		gap: 10px;
+		margin-inline: calc(-1 * var(--spacing-24));
+		padding-inline: var(--spacing-24);
+		overflow-x: auto;
+		scroll-padding-inline: var(--spacing-24);
+		scroll-snap-type: x proximity;
+		scrollbar-width: none;
+	}
+
+	.viewed__list li {
+		flex: 0 0 min(270px, 80vw);
+		scroll-snap-align: start;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.viewed__item {
+		transition: none;
+	}
+
+	.viewed__item:active {
+		transform: none;
+	}
+}

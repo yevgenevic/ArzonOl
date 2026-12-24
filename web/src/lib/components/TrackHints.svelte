@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { popular, priceChange, priceDrops, TRACKING } from '#lib/catalog/tracking.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
@@ -9,8 +9,8 @@
 	import '#lib/styles/tracking.css';
 
 	/* Под списком отслеживаемого: пока он пуст — что здесь будет и с чего начать,
-	   и всегда — что подешевело. ready — список уже известен */
-	let { empty, ready }: { empty: boolean; ready: boolean } = $props();
+	   и всегда — что подешевело. ready — список уже известен. children встают перед подборкой */
+	let { empty, ready, children }: { empty: boolean; ready: boolean; children?: Snippet } = $props();
 
 	const i18n = useI18n();
 	const { t } = i18n;
@@ -43,6 +43,7 @@
 			</div>
 		</div>
 	{/if}
+	{#if ready}{@render children?.()}{/if}
 	{#if picks.items.length}
 		<section aria-labelledby="track-picks-title">
 			<h3 class="track-hints__title" id="track-picks-title">{picks.drops ? text.drops : text.popular}</h3>

@@ -110,6 +110,7 @@ test('a member sees own views on another device; signing out leaves none behind'
 	await page.goto('/ru');
 	await expect.poll(() => shown(page)).toEqual(['f01']);
 	await page.goto('/ru/cabinet');
+	await page.locator('#tab-settings').click();
 	await page.locator('#cab-logout-btn').click();
 	await expect.poll(() => stored(page)).toBe('[]');
 	await page.goto('/ru');
