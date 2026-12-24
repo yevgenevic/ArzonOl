@@ -32,7 +32,7 @@
 					n: product.offersCount
 				})
 	);
-	onMount(() => void sendView(data.product.id));
+	onMount(() => void sendView(data.product.id, data.product.minPrice));
 </script>
 
 <Seo

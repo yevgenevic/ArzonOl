@@ -140,6 +140,31 @@
 	white-space: nowrap;
 }
 
+/* Четвёртая строка в той же высоте */
+.viewed__info:has(.viewed__drop) {
+	gap: 1px;
+	line-height: 1.2;
+}
+
+/* relative держит скрытую подпись внутри листаемой строки: без него страница ехала вбок */
+.viewed__drop {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	color: var(--color-success-green);
+	font-size: 13px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.viewed__drop svg {
+	flex: none;
+	width: 14px;
+	height: 14px;
+	transform: rotate(90deg);
+}
+
 @media (hover: hover) and (pointer: fine) {
 	.viewed__item:hover {
 		border-color: var(--site-fill);

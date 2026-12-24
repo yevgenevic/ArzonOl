@@ -110,6 +110,10 @@ class MailCase(unittest.TestCase):
         ip = {'X-Forwarded-For': '10.' + '.'.join(str(b % 254 + 1) for b in os.urandom(3))}
         return APIRegressionTests.request.__func__(self, path, body, cookie, headers=ip)
 
+    def change(self, sql, *args):
+        with closing(sqlite3.connect(self.db, timeout=10)) as conn, conn:
+            conn.execute(sql, args)
+
     def person(self, name, password='OldPassword1'):
         address = f'{name}@example.com'
         status, _, headers = self.sign_up(address, self.signup_code(address), password)
@@ -318,6 +322,37 @@ class MailCodeTests(MailCase):
             self.assertEqual(json.loads(response.read())['user']['email'], 'plain@example.com')
 
 
+class ViewedPriceTests(MailCase):
+    """«Недавно смотрели»: с просмотром хранится цена, которую человек тогда видел."""
+
+    def seen(self, cookie):
+        return {v['id']: v['price'] for v in self.ask('/api/profile/activity', cookie=cookie)[1]['viewed']}
+
+    def look(self, cookie, product='t04'):
+        self.assertEqual(self.ask(f'/api/analytics/view/{product}', {}, cookie)[0], 200)
+
+    def test_the_price_of_the_last_view_is_kept_until_the_next_one(self):
+        _, cookie = self.person('viewer')
+        self.change("UPDATE offers SET price = 1000000, in_stock = 1 WHERE product_id = 't04'")
+        self.look(cookie)
+        self.change("UPDATE offers SET price = 900000 WHERE id = (SELECT MIN(id) FROM offers WHERE product_id = 't04')")
+        self.assertEqual(self.seen(cookie), {'t04': 1000000})
+        self.change("UPDATE product_views SET created_at = datetime('now', '-1 hour')")
+        self.look(cookie)
+        self.assertEqual(self.seen(cookie), {'t04': 900000})
+        # Чужой просмотр по другой цене ничего не меняет
+        self.change("UPDATE offers SET price = 800000 WHERE product_id = 't04'")
+        self.look(self.person('other')[1])
+        self.assertEqual(self.seen(cookie), {'t04': 900000})
+
+    def test_no_price_when_the_product_is_sold_out_or_was_viewed_long_ago(self):
+        _, cookie = self.person('early')
+        self.change("UPDATE offers SET in_stock = 0 WHERE product_id = 't03'")
+        self.look(cookie, 't03')
+        self.change("INSERT INTO product_views (user_id, product_id) SELECT id, 'f01' FROM users WHERE email = 'early@example.com'")
+        self.assertEqual(self.seen(cookie), {'t03': None, 'f01': None})
+
+
 class PriceLetterTests(MailCase):
     """Письма «Цена опустилась». Обход запускаем сами: на сервере он раз в десять минут."""
 
@@ -325,10 +360,6 @@ class PriceLetterTests(MailCase):
         super().setUp()
         self.change('UPDATE users SET price_letters = NULL')
         self.change("UPDATE offers SET price = 1000000, in_stock = 1, updated_at = datetime('now', '-1 day')")
-
-    def change(self, sql, *args):
-        with closing(sqlite3.connect(self.db, timeout=10)) as conn, conn:
-            conn.execute(sql, args)
 
     def price(self, product, price, minutes=60):
         self.change("UPDATE offers SET price = ?, updated_at = datetime('now', ?) WHERE id = (SELECT MIN(id) FROM offers WHERE product_id = ?)",

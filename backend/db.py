@@ -185,6 +185,7 @@ CREATE TABLE IF NOT EXISTS product_views (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id    INTEGER REFERENCES users(id) ON DELETE SET NULL,
     product_id TEXT    NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    price      INTEGER, -- самая низкая цена в тот момент: по ней видно, подешевел ли товар
     created_at TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -298,6 +299,7 @@ MIGRATIONS = [
     # Когда продавец поставил цену впервые: с этого дня считаются его просмотры
     ("offers", "created_at", "TEXT NOT NULL DEFAULT ''"),
     # Письма о ценах: NULL — ещё не спрашивали, 1 — присылать, 0 — отказ. Ключ — для ссылки «Не присылать»
+    ("product_views", "price", "INTEGER"),
     ("users", "price_letters", "INTEGER"),
     ("users", "price_letter_at", "TEXT"),
     ("users", "letters_key", "TEXT NOT NULL DEFAULT ''"),

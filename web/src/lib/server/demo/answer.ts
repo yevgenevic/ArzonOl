@@ -139,8 +139,9 @@ function activity(cookies: Cookies) {
 			.sort((a, b) => b.value - a.value)
 			.slice(0, 8)
 			.map(({ id, value }) => {
-				const { brand, title, image } = byId.get(id)!;
-				return { id, brand, title, image, at: at(value) };
+				const { brand, title, image, minPrice } = byId.get(id)!;
+				// цены в демо не меняются: в тот раз была та же
+				return { id, brand, title, image, at: at(value), price: minPrice };
 			}),
 		searches: searched(cookies).map(([query, ms]) => ({ query, at: at(ms) }))
 	};

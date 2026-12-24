@@ -116,10 +116,44 @@ test('a member sees own views on another device; signing out leaves none behind'
 	await expect(page.locator('#viewed')).toBeHidden();
 });
 
+test('a product that got cheaper since the last view stands first and says by how much', async ({ page }) => {
+	await allow(page, 'accept');
+	const { products } = (await (await page.request.get('/api/products')).json()) as { products: { id: string; minPrice: number }[] };
+	const price = (id: string) => products.find((p) => p.id === id)!.minPrice;
+	const seen = [['t04', price('t04')], ['f05', price('f05') - 1000], 'q03', ['t02', price('t02') + 200000]];
+	await page.goto('/ru');
+	await page.evaluate((list) => localStorage.setItem('arzonol:viewed', JSON.stringify(list)), seen);
+	await page.reload();
+	await expect.poll(() => shown(page)).toEqual(['t02', 't04', 'f05', 'q03']);
+	const drops = page.locator('.viewed__drop');
+	await expect(drops).toHaveCount(1);
+	await expect(page.locator('[data-viewed=t02] .viewed__drop')).toContainText('Цена снизилась с прошлого просмотра на 200 000 сум');
+
+	// открыл — новую цену увидел: в следующий раз отметки нет
+	await page.locator('[data-viewed=t02]').click();
+	await expect(page.locator('#overlay')).toHaveClass(/is-open/);
+	await page.keyboard.press('Escape');
+	await expect(drops).toHaveCount(1);
+	await page.goto('/ru');
+	await expect.poll(() => shown(page)).toEqual(['t02', 't04', 'f05', 'q03']);
+	await expect(drops).toHaveCount(0);
+});
+
+test('a member gets the drop from the server, whatever the browser remembers', async ({ page }) => {
+	await allow(page, 'accept');
+	await signUp(page.request, 'cheaper');
+	const { products } = (await (await page.request.get('/api/products')).json()) as { products: { id: string; minPrice: number }[] };
+	const now = products.find((p) => p.id === 't04')!.minPrice;
+	await page.addInitScript((price) => localStorage.setItem('arzonol:viewed', JSON.stringify([['t04', price]])), now);
+	await page.route('**/api/profile/activity', (route) => route.fulfill({ json: { viewed: [{ id: 't04', price: now + 50000 }], searches: [] } }));
+	await page.goto('/en');
+	await expect(page.locator('[data-viewed=t04] .viewed__drop')).toContainText('dropped by 50 000 UZS');
+});
+
 for (const lang of ['ru', 'uz', 'en'])
 	test(`every product fits its place: ${lang}`, async ({ page }) => {
 		await allow(page, 'accept');
-		await page.addInitScript(() => localStorage.setItem('arzonol:viewed', '["t04","f05","q03","t02","f01","t09","q02","f10"]'));
+		await page.addInitScript(() => localStorage.setItem('arzonol:viewed', '[["t04",99999999],["f05",99999999],["q03",99999999],["t02",99999999],"f01","t09","q02","f10"]'));
 		for (const width of [320, 393, 800, 1280]) {
 			await page.setViewportSize({ width, height: 800 });
 			await page.goto(`/${lang}`);

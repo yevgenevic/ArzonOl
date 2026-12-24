@@ -49,7 +49,7 @@
 				if (sheet && backdrop) drag?.clearSheetDrag(sheet, backdrop);
 				const { trigger, byPointer } = productSheet.takeTrigger();
 				overlay.show(trigger, byPointer);
-				void sendView(product.id);
+				void sendView(product.id, product.minPrice);
 			}
 		} else {
 			overlay.hide();

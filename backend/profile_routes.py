@@ -116,8 +116,9 @@ def profile_activity(user=Depends(require_user), db=Depends(get_db)):
         (user["id"],),
     ).fetchall()
 
+    # v.price рядом с MAX() SQLite берёт из той же, последней строки просмотра
     viewed = db.execute(
-        """SELECT p.id, p.brand, p.title_ru, p.title_uz, p.title_en, p.image, MAX(v.created_at) AS seen
+        """SELECT p.id, p.brand, p.title_ru, p.title_uz, p.title_en, p.image, MAX(v.created_at) AS seen, v.price
              FROM product_views v JOIN products p ON p.id = v.product_id
             WHERE v.user_id = ?
             GROUP BY p.id ORDER BY seen DESC LIMIT 8""",
@@ -129,7 +130,7 @@ def profile_activity(user=Depends(require_user), db=Depends(get_db)):
         "viewed": [
             # Название словарём, как в /api/products: язык выбирает фронтенд
             {"id": r["id"], "brand": r["brand"], "title": localized(r, "title"),
-             "image": "/" + r["image"].lstrip("/"), "at": r["seen"]}
+             "image": "/" + r["image"].lstrip("/"), "at": r["seen"], "price": r["price"]}
             for r in viewed
         ],
         "since": user["created_at"],
@@ -203,7 +204,8 @@ def log_view(product_id: str, request: Request, user=Depends(current_user), db=D
     limit_analytics(request)
     with db:
         db.execute(
-            "INSERT INTO product_views (user_id, product_id) VALUES (?,?)",
-            (user["id"] if user else None, product_id),
+            """INSERT INTO product_views (user_id, product_id, price) VALUES (?, ?,
+                 (SELECT MIN(price) FROM live_offers WHERE product_id = ? AND in_stock = 1))""",
+            (user["id"] if user else None, product_id, product_id),
         )
     return {"ok": True}
