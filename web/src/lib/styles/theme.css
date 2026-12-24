@@ -1199,13 +1199,86 @@
 		flex-basis: 100%;
 	}
 
+	/* Цена видна без прокрутки: миниатюры стоят столбиком справа от фото, а его высота —
+	   то, что остаётся на экране после шапки, названия, цены и кнопок (число вычитается) */
+	:root .sheet {
+		--photo: clamp(170px, 94svh - 311px, min(100vw - 86px, 480px));
+	}
+
+	:root .product-page .sheet {
+		--photo: clamp(150px, 100svh - 503px, min(100vw - 116px, 480px));
+	}
+
+	/* У вошедшего кнопки в два ряда */
+	:root .sheet:has(.sheet__buy) {
+		--photo: clamp(150px, 94svh - 363px, min(100vw - 86px, 480px));
+	}
+
+	:root .product-page .sheet:has(.sheet__buy) {
+		--photo: clamp(150px, 100svh - 551px, min(100vw - 116px, 480px));
+	}
+
+	:root .sheet__photo {
+		height: var(--photo);
+		margin-right: 72px;
+		aspect-ratio: auto;
+	}
+
+	/* Высокий товар виден целиком, а не серединой */
+	:root .sheet__photo > img {
+		object-fit: contain;
+	}
+
+	:root .sheet__thumbs {
+		flex: none;
+		flex-flow: column;
+		align-self: flex-end;
+		width: 52px;
+		height: var(--photo);
+		margin: calc(-1 * var(--photo)) 12px 0 0;
+		/* место под обводку выбранной */
+		padding: 2px 0;
+	}
+
+	:root .sheet__thumb {
+		flex: 0 1 64px;
+		width: 100%;
+		min-height: 0;
+		background: var(--site-plate);
+		isolation: isolate;
+	}
+
+	:root .sheet__thumb img {
+		object-fit: contain;
+		background: transparent;
+		mix-blend-mode: multiply;
+		filter: brightness(1.07);
+	}
+
+	:root .sheet__header {
+		padding-top: 12px;
+	}
+
+	:root .sheet__price-panel {
+		margin-top: 10px;
+	}
+
+	/* Фото одно — выбирать не из чего, оно занимает всю ширину */
+	:root .sheet__photo:has(+ .sheet__thumbs > .sheet__thumb:only-child) {
+		margin-right: 12px;
+	}
+
+	:root .sheet__thumbs:has(> .sheet__thumb:only-child) {
+		display: none;
+	}
+
 	:root #overlay .sheet__title,
 	:root .product-page .sheet__title {
 		font-size: 27px;
 	}
 
 	:root .sheet__price {
-		font-size: 30px;
+		font-size: clamp(22px, 7vw, 30px);
 	}
 
 	:root .cab-row__target {

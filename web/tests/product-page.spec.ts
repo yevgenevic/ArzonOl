@@ -34,6 +34,22 @@ test('page shows guest blocks', async ({ page, request }) => {
 	await expect(page.locator('.sheet__price')).not.toHaveClass(/is-hidden-price/);
 });
 
+/* 390×664 — айфон с адресной строкой браузера: самый тесный из частых экранов */
+for (const [width, height] of [[360, 640], [390, 664], [412, 780]])
+	test(`on a phone the price is seen without scrolling: ${width}x${height}`, async ({ page }) => {
+		await page.setViewportSize({ width, height });
+		for (const path of [F01.ru, '/uz/product/t01']) {
+			await page.goto(path);
+			await page.evaluate(() => document.fonts.ready);
+			const [price, bar, photo, thumbs] = await Promise.all(['.sheet__price', '.sheet__actions', '.sheet__photo', '.sheet__thumbs']
+				.map(async (s) => (await page.locator(`.product-page ${s}`).boundingBox())!));
+			expect(price.y + price.height, path).toBeLessThanOrEqual(bar.y);
+			// миниатюры — столбик рядом с фото, а не ряд под ним
+			expect(thumbs.x, path).toBeGreaterThanOrEqual(photo.x + photo.width);
+			expect(Math.abs(thumbs.height - photo.height), path).toBeLessThanOrEqual(1);
+		}
+	});
+
 test('on a phone the link to the category is not covered by the search row', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto(F01.ru);

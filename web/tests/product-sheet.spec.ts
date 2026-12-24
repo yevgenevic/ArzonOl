@@ -76,9 +76,16 @@ test('card is a real link to the product page', async ({ page }) => {
 
 test('constellation and search suggestion open the product', async ({ page }) => {
 	await page.goto('/ru');
-	const orbit = page.locator('.orbit:not([aria-hidden])').first();
-	const id = await orbit.getAttribute('data-open');
-	await orbit.click({ force: true });
+	// Товары плывут: первый мог уже уйти за край ленты, щёлкаем по тому, который видно
+	const orbit = await page.waitForFunction(() => {
+		for (const el of document.querySelectorAll<HTMLElement>('.orbit')) {
+			const box = el.getBoundingClientRect();
+			const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+			if (el.contains(document.elementFromPoint(x, y))) return { id: el.dataset.open!, x, y };
+		}
+	});
+	const { id, x, y } = (await orbit.jsonValue())!;
+	await page.mouse.click(x, y);
 	await expect(page.locator('#overlay')).toHaveClass(/is-open/);
 	await expect(page).toHaveURL(new RegExp(`-${id}$`));
 	await page.keyboard.press('Escape');

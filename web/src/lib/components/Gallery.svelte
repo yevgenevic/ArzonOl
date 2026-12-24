@@ -17,7 +17,7 @@
 </script>
 
 <div class="sheet__media">
-	<div class="sheet__photo"><img src={current} srcset={photoSet(current)} sizes="(max-width: 768px) 92vw, 552px" {alt} fetchpriority="high" /></div>
+	<div class="sheet__photo"><img src={current} srcset={photoSet(current)} sizes="(max-width: 768px) 78vw, 552px" {alt} fetchpriority="high" /></div>
 	<!-- Миниатюры — кнопки: до них доходит Tab, диктор слышит «Фото 2, нажата» -->
 	<div class="sheet__thumbs" role="group" aria-label={t('sheet.photos')}>
 		{#each images as src, i (i)}

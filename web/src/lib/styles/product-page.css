@@ -38,7 +38,7 @@
 	/* Строка поиска лежит поверх первых 46 пикселей страницы: без отступа ссылки на раздел под ней не видно */
 	.product-page__crumbs {
 		margin-top: 50px;
-		margin-bottom: 6px;
+		margin-bottom: 0;
 		/* Вровень с названием и ценой */
 		padding-inline: var(--spacing-32);
 	}
