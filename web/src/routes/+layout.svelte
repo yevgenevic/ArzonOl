@@ -26,6 +26,19 @@
 	onMount(() => {
 		// Скрипты ожили: по этой пометке тесты ждут, пока страница станет живой
 		document.documentElement.dataset.hydrated = '';
+		/* iPhone: если повернуть телефон, едва закрыв клавиатуру, Safari оставлял странице
+		   высоту 340px, и нижнее меню висело посреди экрана до закрытия вкладки. На время
+		   поворота настройка клавиатуры снимается, и высота считается заново. Совсем без неё
+		   нельзя: после клавиатуры шапка и кнопки покупки застревали не на своих местах */
+		const viewport = document.querySelector<HTMLMetaElement>('meta[name=viewport]');
+		if (viewport && CSS.supports('-webkit-touch-callout', 'none')) {
+			const full = viewport.content;
+			const field = 'input, textarea, select';
+			addEventListener('orientationchange', () => {
+				if (!document.activeElement?.matches(field)) viewport.content = full.replace(', interactive-widget=resizes-content', '');
+			});
+			addEventListener('focusin', () => (viewport.content = full));
+		}
 		if (!page.params.lang) return;
 		const saved = migrateStoredLang(data.lang);
 		if (saved) goto(swapLang(page.url, saved), { replace: true });

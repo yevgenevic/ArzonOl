@@ -153,6 +153,9 @@
 	}
 
 	.product-page .product-about {
+		/* Поверх фона панели покупки: он закрывал заголовок «Описание» */
+		position: relative;
+		z-index: 6;
 		margin-top: var(--spacing-32);
 		padding-inline: 0;
 	}

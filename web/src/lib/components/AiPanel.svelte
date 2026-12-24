@@ -20,6 +20,10 @@
 	let question = $state('');
 	/* Окно монтируется уже открытым: класс is-open — кадром позже, иначе нет перехода */
 	let ready = $state(false);
+	/* Клавиатура закрыла низ экрана; над ней почти нет места (телефон набок) */
+	let kb = $state(false);
+	let tight = $state(false);
+	let boxHeight = $state(0);
 
 	const product = $derived(assistant.productId ? catalog.products.find((p) => p.id === assistant.productId) ?? null : null);
 	const list = $derived(prompts(i18n, Boolean(product)));
@@ -64,6 +68,8 @@
 		e.preventDefault();
 		ask(question);
 		question = '';
+		// Над клавиатурой видно одно поле: убираем её, чтобы показать ответ
+		if (tight) input?.blur();
 	}
 
 	function openBundle() {
@@ -71,10 +77,12 @@
 		dialogs.openBundle();
 	}
 
-	// Новое сообщение и индикатор набора — прокрутка к низу
+	// Новое сообщение и индикатор набора — прокрутка к низу. Высота ленты тоже:
+	// под клавиатурой набок её нет, а после поворота ответ оказывался обрезан
 	$effect(() => {
 		void assistant.messages;
 		void assistant.busy;
+		void boxHeight;
 		void tick().then(() => box && (box.scrollTop = box.scrollHeight));
 	});
 
@@ -95,9 +103,16 @@
 		const vv = window.visualViewport;
 		const update = () => {
 			if (!vv || !panel) return;
-			const inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
-			const kb = inset > 80; // меньше — это панель браузера, а не клавиатура
-			panel.classList.toggle('is-kb', kb);
+			// Клавиатура есть, только пока курсор в поле: после быстрого поворота
+			// Safari продолжает сообщать урезанную высоту
+			const typing = document.activeElement === input;
+			const visible = vv.height * vv.scale; // щипок уменьшает height, а не место на экране
+			const taken = window.innerHeight - visible;
+			// Safari ещё и сдвигает страницу к полю: сдвиг вычитается из отступа снизу,
+			// но не из признака клавиатуры, иначе шапка окна уходила за верхний край
+			const inset = Math.max(0, Math.round(taken - vv.offsetTop));
+			kb = typing && taken > 80; // меньше — это панель браузера, а не клавиатура
+			tight = typing && visible < 200;
 			panel.style.setProperty('--kb-inset', kb ? `${inset}px` : '0px');
 			panel.style.setProperty('--vv-top', `${Math.round(vv.offsetTop)}px`);
 		};
@@ -115,7 +130,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role (разметка старой витрины: немодальная панель-диалог) -->
-<aside class={['ai-assistant', assistant.open && ready && 'is-open']} id="ai-assistant" role="dialog" aria-label={t('ai.panelTitle')} aria-hidden={!assistant.open} inert={!assistant.open} bind:this={panel}>
+<aside class={['ai-assistant', assistant.open && ready && 'is-open', kb && 'is-kb', tight && 'is-tight']} id="ai-assistant" role="dialog" aria-label={t('ai.panelTitle')} aria-hidden={!assistant.open} inert={!assistant.open} bind:this={panel}>
 	<header class="ai-assistant__head">
 		<span class="ai-assistant__avatar" aria-hidden="true"><svg aria-hidden="true"><use href="#i-spark" /></svg></span>
 		<div class="ai-assistant__id">
@@ -136,7 +151,7 @@
 		{/if}
 	</div>
 
-	<div class="ai-assistant__messages" id="ai-assistant-messages" aria-live="polite" bind:this={box}>
+	<div class="ai-assistant__messages" id="ai-assistant-messages" aria-live="polite" bind:this={box} bind:clientHeight={boxHeight}>
 		{#each assistant.messages as m, i (i)}
 			<div class="ai-message ai-message--{m.type}">{m.text}</div>
 		{/each}

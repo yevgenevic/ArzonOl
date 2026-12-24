@@ -70,3 +70,101 @@ test('the Uzbek overpayment line fits a 320px phone', async ({ page }) => {
 	});
 	expect(spare).toBeGreaterThan(0);
 });
+
+/* Дальше — iPhone. Настоящий Safari здесь не запустить, поэтому подставляем то, что он
+   сообщает странице; сами поломки найдены и проверены в симуляторе iPhone 18 Pro */
+test('sideways with the keyboard open the assistant leaves only the question field', async ({ page }) => {
+	await page.addInitScript(() => {
+		const vv = Object.assign(new EventTarget(), { width: 874, height: 338, offsetTop: 0, offsetLeft: 0, scale: 1 });
+		Object.defineProperty(window, 'visualViewport', { value: vv });
+		Object.assign(window, {
+			setKeyboard: (height: number) => {
+				vv.height = height;
+				vv.dispatchEvent(new Event('resize'));
+			}
+		});
+	});
+	const visibleHeight = (height: number) => page.evaluate((h) => (window as unknown as { setKeyboard(h: number): void }).setKeyboard(h), height);
+	await page.setViewportSize({ width: 874, height: 338 });
+	await page.goto('/ru/category/mebel');
+	await page.locator('#ai-assistant-toggle').click();
+	const panel = page.locator('#ai-assistant');
+	const input = page.locator('#ai-assistant-input');
+	await expect(panel).toHaveClass(/is-open/);
+
+	// Над клавиатурой остаётся 50px: в них должны поместиться поле и кнопка, остальное уходит
+	await input.focus();
+	await visibleHeight(50);
+	await expect(panel).toHaveClass(/is-tight/);
+	for (const selector of ['#ai-assistant-input', '.ai-assistant__send']) {
+		await expect.poll(() => page.locator(selector).evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(50);
+		expect(await page.locator(selector).evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0);
+	}
+	await expect(page.locator('#ai-assistant-close')).toBeHidden();
+
+	// После вопроса клавиатура закрывается: ответ некуда было бы вывести
+	await input.fill('диван');
+	await page.locator('.ai-assistant__send').click();
+	await expect(input).not.toBeFocused();
+	// Safari после поворота продолжает сообщать урезанную высоту — окно всё равно целое
+	await visibleHeight(50);
+	await expect(panel).not.toHaveClass(/is-tight|is-kb/);
+	await expect(page.locator('#ai-assistant-close')).toBeVisible();
+	await expect(page.locator('.ai-assistant__form')).toBeInViewport({ ratio: 1 });
+});
+
+test('on an iPhone the keyboard setting is off only while the phone is being turned', async ({ page }) => {
+	const setting = () => page.locator('meta[name=viewport]').getAttribute('content');
+	const turn = () => page.evaluate(() => void window.dispatchEvent(new Event('orientationchange')));
+	await page.goto('/ru/product/uglovoy-divan-milan-f01');
+	await expect(page.locator('html[data-hydrated]')).toBeAttached();
+	await turn();
+	expect(await setting(), 'Android').toContain('interactive-widget=resizes-content');
+
+	await page.addInitScript(() => {
+		const real = CSS.supports.bind(CSS) as (...args: string[]) => boolean;
+		CSS.supports = (...args: string[]) => args[0] === '-webkit-touch-callout' || real(...args);
+	});
+	await page.reload();
+	await expect(page.locator('html[data-hydrated]')).toBeAttached();
+	expect(await setting()).toContain('interactive-widget=resizes-content');
+	await turn();
+	expect(await setting()).not.toContain('interactive-widget');
+	await page.locator('.topnav__search input').focus();
+	await expect(page.locator('.topnav__search input')).toBeFocused();
+	expect(await setting()).toContain('interactive-widget=resizes-content');
+	await turn(); // клавиатура открыта: страницу под ней не трогаем
+	expect(await setting()).toContain('interactive-widget=resizes-content');
+});
+
+test('on a phone turned sideways the search hint, the price and the compare button take one line', async ({ page }) => {
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: 62, right: 62, bottom: 20 } });
+	await page.setViewportSize({ width: 874, height: 338 });
+	for (const lang of ['ru', 'uz', 'en']) {
+		await page.goto(`/${lang}/product/uglovoy-divan-milan-f01`);
+		const spare = await page.locator('.topnav__search input').evaluate(async (el: HTMLInputElement) => {
+			await document.fonts.ready;
+			const css = getComputedStyle(el);
+			const canvas = document.createElement('canvas').getContext('2d')!;
+			canvas.font = css.font;
+			return el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - canvas.measureText(el.placeholder).width;
+		});
+		expect(spare, lang).toBeGreaterThanOrEqual(0);
+		const lines = await page.locator('#sheet-compare > span').evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+		expect(lines, lang).toBeLessThan(1.5);
+		// Плашка цены по высоте текста: растянутая на остаток рядом с фото она была в 204px
+		expect((await page.locator('.sheet__price-panel').boundingBox())!.height, lang).toBeLessThan(70);
+	}
+});
+
+test('the buy bar does not cover the description heading', async ({ page }) => {
+	await page.setViewportSize({ width: 402, height: 714 });
+	await page.goto('/ru/product/uglovoy-divan-milan-f01');
+	const title = page.locator('#product-about-title');
+	await title.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+	const shown = await title.screenshot();
+	// Фон панели — тень, под пальцем её не найти: сравниваем картинку с панелью и без неё
+	await page.locator('.sheet__actions').evaluate((el) => (el.style.visibility = 'hidden'));
+	expect(shown.equals(await title.screenshot())).toBe(true);
+});
