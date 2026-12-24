@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { shopRows, total } from '../catalog/basket.ts';
 import type { Offer, Product } from '../types.ts';
-import { LIMITS, MATERIALS, needs, readRoom, readSize, roomQuery, shopRows, toLines, total, wallArea, type MaterialKey, type Plan, type Room } from './calc.ts';
+import { LIMITS, MATERIALS, needs, readRoom, readSize, roomQuery, toLines, wallArea, type MaterialKey, type Plan, type Room } from './calc.ts';
 
 const bedroom: Room = { length: 4, width: 3.2, height: 2.7, doors: 1, windows: 1 };
 const none: Plan = { floor: 'none', walls: 'none', ceiling: 'none' };
@@ -85,10 +86,10 @@ test('the lowest sum takes every material where it is cheapest and in stock', ()
 });
 
 test('one shop for everything: complete shops first, then those that lack one thing', () => {
-	expect(shopRows(toLines(needs(bedroom, plan), shelf()))).toEqual([
+	expect(shopRows(toLines(needs(bedroom, plan), shelf())).map((r) => ({ ...r, missing: r.missing.map((p) => p.id) }))).toEqual([
 		{ platform: 'a', sum: 1491 + 5000 + 2000, missing: [] },
 		{ platform: 'b', sum: 1342 + 7500 + 1900, missing: [] },
-		{ platform: 'c', sum: 1193 + 1800, missing: ['wallpaper'] }
+		{ platform: 'c', sum: 1193 + 1800, missing: [MATERIALS.wallpaper.id] }
 	]);
 	expect(shopRows([])).toEqual([]);
 });

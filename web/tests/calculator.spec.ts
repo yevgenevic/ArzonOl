@@ -3,7 +3,7 @@ import { expect, test, type Page } from './fixtures.ts';
 /* Калькулятор ремонта (/calculator) */
 const API = 'http://127.0.0.1:8100';
 const digits = (text: string | null) => (text ?? '').replace(/\D/g, '');
-const sum = async (page: Page) => Number(digits(await page.locator('#calc-total').textContent()));
+const sum = async (page: Page) => Number(digits(await page.locator('#totals-sum').textContent()));
 type P = { id: string; minPrice: number; offers: { price: number; inStock: boolean }[] };
 
 test('the list is ready on the server, with the lowest prices and no closed ones', async ({ playwright, request }) => {
@@ -49,7 +49,7 @@ test('the list follows the size and the choice', async ({ page }) => {
 	await expect(page.locator('#calc-length')).toHaveAttribute('aria-invalid', 'true');
 	await expect(page.locator('#calc-length-hint')).toHaveText('От 0,5 до 30 м');
 	await expect(page.locator('.calc__empty')).toContainText('Проверьте размеры');
-	await expect(page.locator('#calc-total')).toHaveCount(0);
+	await expect(page.locator('#totals-sum')).toHaveCount(0);
 
 	await page.locator('[data-room=bath]').click();
 	await expect(page.locator('#calc-length')).toHaveValue('2,4');
@@ -64,17 +64,17 @@ test('the list follows the size and the choice', async ({ page }) => {
 
 test('a guest sees who has everything; after sign-in, what each shop costs', async ({ page }) => {
 	await page.goto('/ru/calculator');
-	await expect(page.locator('.calc__signs li')).toHaveCount(3);
-	await expect(page.locator('.calc__bar, .calc__where')).toHaveCount(0);
+	await expect(page.locator('.totals__signs li')).toHaveCount(3);
+	await expect(page.locator('.totals__bar, .calc__where')).toHaveCount(0);
 	const lowest = await sum(page);
 	await page.locator('.calc [data-auth=register]').click();
 	await expect(page.locator('#auth-modal')).toHaveClass(/is-open/);
 
 	await page.request.post('/api/auth/register', { headers: { origin: 'http://localhost:4173' }, data: { email: `calc-m-${Date.now()}@example.com`, password: 'TestPassword123', name: 'Calc member' } });
 	await page.goto('/ru/calculator');
-	await expect(page.locator('.calc__bar')).toHaveCount(3);
+	await expect(page.locator('.totals__bar')).toHaveCount(3);
 	await expect(page.locator('.calc__where')).toHaveCount(3);
-	const shops = (await page.locator('.calc__base').allTextContents()).map((s) => Number(digits(s)));
+	const shops = (await page.locator('.totals__base').allTextContents()).map((s) => Number(digits(s)));
 	expect(shops).toEqual([...shops].sort((a, b) => a - b));
 	expect(shops[0]).toBeGreaterThanOrEqual(lowest);
 	expect(await sum(page)).toBe(lowest);
@@ -137,7 +137,7 @@ test('a shared room opens the same for another person, with its own link card', 
 	await expect(other.locator('input[name=calc-floor][value=tile]')).toBeChecked();
 	await expect(other.locator('[data-room][aria-pressed=true]')).toHaveCount(0);
 	expect(await sum(other)).toBe(mine);
-	await expect(other.locator('.calc__bar')).toHaveCount(0);
+	await expect(other.locator('.totals__bar')).toHaveCount(0);
 	await other.context().close();
 
 	const html = await (await request.get(link)).text();

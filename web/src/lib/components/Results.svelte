@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { sortAndFilter } from '#lib/catalog/view.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
@@ -11,15 +11,17 @@
 
 	/* found — найденное до быстрых фильтров: по нему видно, пусто из-за запроса
 	   или из-за фильтров. Разметка и правила — applyView и renderResults старой витрины */
-	/* Только для «Моих цен»: onClear — кнопка «Очистить», note — как изменилась цена.
+	/* Только для «Моих цен»: onClear — кнопка «Очистить», note — как изменилась цена,
+	   children — строка под заголовком.
 	   Пустой список там объясняет сама страница, поэтому сетки и сброса нет */
 	let {
 		title,
 		fullTitle = title,
 		found,
 		note,
-		onClear
-	}: { title: string; fullTitle?: string; found: Product[]; note?: (product: Product) => PriceChange | null; onClear?: () => void } = $props();
+		onClear,
+		children
+	}: { title: string; fullTitle?: string; found: Product[]; note?: (product: Product) => PriceChange | null; onClear?: () => void; children?: Snippet } = $props();
 
 	/* Очистка — в два нажатия: первое спрашивает, второе удаляет */
 	let armed = $state(false);
@@ -84,6 +86,7 @@
 			<span>{armed ? i18n.fill('favorites.clearConfirm', { n: found.length }) : t('favorites.clear')}</span>
 		</button>
 	</div>
+	{@render children?.()}
 	<div class="grid" id="results-grid">
 		{#each items as product (product.id)}
 			<Card {product} note={note?.(product)} />

@@ -4,7 +4,6 @@
 	import { sendView } from '#lib/analytics.ts';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { createOverlay } from '#lib/overlay.svelte.ts';
-	import { clearSheetDrag, installSheetDrag } from '#lib/sheet-drag.ts';
 	import { productSheet } from '#lib/state/product.svelte.ts';
 	import type { Product } from '#lib/types.ts';
 	import ProductView from './ProductView.svelte';
@@ -18,14 +17,20 @@
 	let sheet = $state<HTMLElement>();
 	let backdrop = $state<HTMLElement>();
 
-	// Смахивание шторки вниз на телефоне
-	$effect(() => {
-		if (node && sheet && backdrop) return installSheetDrag({ overlay: node, sheet, backdrop, onClose: productSheet.close });
-	});
 	// Последний показанный товар: при уходе окна содержимое не пропадает
 	let shown = $state<Product>();
 
 	const wanted = $derived(page.state.product ? catalog.products.find((p) => p.id === page.state.product) : undefined);
+
+	/* Смахивание шторки вниз на телефоне. Нужно только открытому окну, поэтому код приходит
+	   с первым открытием. Не пришёл (сбой сети) — окно закрывают кнопка, фон и «назад» */
+	let drag = $state.raw<typeof import('#lib/sheet-drag.ts')>();
+	$effect(() => {
+		if (wanted && !drag) import('#lib/sheet-drag.ts').then((m) => (drag = m), () => {});
+	});
+	$effect(() => {
+		if (drag && node && sheet && backdrop) return drag.installSheetDrag({ overlay: node, sheet, backdrop, onClose: productSheet.close });
+	});
 
 	$effect(() => {
 		if (!node) return;
@@ -41,7 +46,7 @@
 			const reopen = shown?.id !== product.id || !overlay.active;
 			shown = product;
 			if (reopen) {
-				if (sheet && backdrop) clearSheetDrag(sheet, backdrop);
+				if (sheet && backdrop) drag?.clearSheetDrag(sheet, backdrop);
 				const { trigger, byPointer } = productSheet.takeTrigger();
 				overlay.show(trigger, byPointer);
 				void sendView(product.id);

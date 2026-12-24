@@ -1,0 +1,229 @@
+/* Сколько выйдет: самая низкая сумма и весь список в одном магазине. Калькулятор ремонта
+   и «Мои цены». Сначала телефон */
+.totals {
+	--totals-over: #ff5c35;
+}
+
+:root[data-theme='dark'] .totals {
+	--totals-over: #ff7350;
+}
+
+.totals :is(h2, h4, p, ul) {
+	margin: 0;
+	padding: 0;
+}
+
+.totals ul {
+	list-style: none;
+}
+
+.totals :is(h2, h4) {
+	font-size: 20px;
+	font-weight: 700;
+	line-height: 1.2;
+	letter-spacing: -0.02em;
+}
+
+.totals .btn:focus-visible {
+	outline: 2px solid var(--site-field-ink);
+	outline-offset: 2px;
+}
+
+.totals {
+	display: grid;
+	gap: 20px;
+	padding: 20px 18px;
+	border-radius: 26px;
+	background: var(--site-field);
+	color: var(--site-field-ink);
+}
+
+.totals__sum span {
+	display: block;
+	color: var(--site-field-soft);
+	font-size: 14px;
+	line-height: 1.4;
+}
+
+.totals__sum strong {
+	display: block;
+	margin: 2px 0 4px;
+	/* «150 000 000 so'm» целиком в строке и на 320 px */
+	font-size: clamp(26px, 8.4vw, 34px);
+	font-weight: 700;
+	line-height: 1.1;
+	letter-spacing: -0.035em;
+}
+
+.totals__shops p,
+.totals .totals__none {
+	margin-top: 3px;
+	color: var(--site-field-soft);
+	font-size: 14px;
+	line-height: 1.4;
+}
+
+.totals__shops > ul {
+	display: grid;
+	gap: 14px;
+}
+
+.totals .totals__shops > ul {
+	margin-top: 14px;
+}
+
+/* На телефоне название магазина над полоской: рядом сумма в полоску не помещается */
+.totals__bar {
+	display: grid;
+	grid-template-columns: 26px minmax(0, 1fr);
+	align-items: center;
+	gap: 4px 8px;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.totals__bar :is(.totals__track, .totals__lacks) {
+	grid-column: 1 / -1;
+}
+
+:is(.totals__bar, .totals__signs) :is(img, .totals__letter) {
+	width: 26px;
+	height: 26px;
+	border-radius: 50%;
+}
+
+.totals__letter {
+	display: grid;
+	place-items: center;
+	background: var(--site-field-button);
+	color: var(--site-field-button-ink);
+	font-size: 13px;
+	font-weight: 700;
+}
+
+.totals__shop {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* 50px справа — место под «+25%» у самой длинной полоски */
+.totals__track {
+	--track: calc(100% - 50px);
+	display: flex;
+	align-items: center;
+	height: 36px;
+}
+
+.totals__base,
+.totals__over {
+	flex: none;
+	width: calc(var(--track) * var(--p));
+	height: 100%;
+}
+
+.totals__base {
+	display: flex;
+	align-items: center;
+	box-sizing: border-box;
+	padding-left: 12px;
+	border-radius: 18px;
+	background: var(--site-field-wash);
+	font-size: 13px;
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+.totals__base:has(+ .totals__over) {
+	border-radius: 18px 0 0 18px;
+}
+
+.totals__bar.is-best .totals__base {
+	background: #ffffff;
+	color: #0b2a2e;
+	font-weight: 700;
+}
+
+.totals__over {
+	border-radius: 0 18px 18px 0;
+	background: var(--totals-over);
+}
+
+.totals__pct {
+	padding-left: 7px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.totals__lacks {
+	color: var(--site-field-soft);
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1.3;
+}
+
+.totals .totals__signs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-bottom: 18px;
+}
+
+.totals__signs li {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 5px 14px 5px 5px;
+	border-radius: 999px;
+	background: var(--site-field-wash);
+	font-size: 14px;
+	font-weight: 600;
+}
+
+:root .totals .totals__shops .btn {
+	width: 100%;
+	background: var(--site-field-button);
+	color: var(--site-field-button-ink);
+	font-size: 16px;
+	font-weight: 600;
+	box-shadow: none;
+}
+
+@media (min-width: 769px) {
+	.totals {
+		padding: 24px;
+		border-radius: 32px;
+	}
+}
+
+@media (min-width: 1100px) {
+	.totals {
+		padding: 28px;
+	}
+
+	.totals__sum strong {
+		font-size: 40px;
+	}
+
+	.totals__bar {
+		grid-template-columns: 28px 108px minmax(0, 1fr);
+		gap: 10px;
+	}
+
+	.totals__bar :is(.totals__track, .totals__lacks) {
+		grid-column: auto;
+	}
+
+	.totals__track {
+		--track: calc(100% - 56px);
+	}
+
+	.totals__base {
+		padding-left: 16px;
+		font-size: 14px;
+	}
+
+	:root .totals .totals__shops .btn {
+		width: auto;
+	}
+}

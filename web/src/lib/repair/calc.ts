@@ -1,4 +1,4 @@
-import { lowestPrice } from '../catalog/prices.ts';
+import { toLine, type Line } from '../catalog/basket.ts';
 import type { Product } from '../types.ts';
 
 /* Калькулятор ремонта: размеры комнаты → что и сколько купить → где дешевле.
@@ -136,46 +136,14 @@ export function needs(room: Room, plan: Plan): Need[] {
 	return list;
 }
 
-export interface Line {
+export interface MaterialLine extends Line {
 	need: Need;
-	product: Product;
-	/* Самая низкая сумма за нужное количество; null — нигде нет в наличии */
-	sum: number | null;
 }
-
-const cost = (price: number, need: Need): number => Math.round(price * need.amount);
 
 /* Снятый с продажи товар в список не попадает */
-export function toLines(list: Need[], products: Product[]): Line[] {
+export function toLines(list: Need[], products: Product[]): MaterialLine[] {
 	return list.flatMap((need) => {
 		const product = products.find((p) => p.id === MATERIALS[need.key].id);
-		if (!product) return [];
-		const price = lowestPrice(product);
-		return [{ need, product, sum: price === null ? null : cost(price, need) }];
+		return product ? [{ need, ...toLine(product, need.amount) }] : [];
 	});
-}
-
-export const total = (lines: Line[]): number => lines.reduce((sum, l) => sum + (l.sum ?? 0), 0);
-
-export interface ShopRow {
-	platform: string;
-	/* Сумма за то, что есть в магазине. У гостя цен магазинов нет — null */
-	sum: number | null;
-	missing: MaterialKey[];
-}
-
-/* Весь список в одном магазине. Сначала те, где есть всё, от дешёвого к дорогому;
-   за ними те, где не хватает одного товара */
-export function shopRows(lines: Line[]): ShopRow[] {
-	const wanted = lines.filter((l) => l.sum !== null);
-	const priced = wanted.length > 0 && wanted.every((l) => l.product.offers.length > 0);
-	const stock = wanted.map((l) => new Map<string, number>((priced ? l.product.offers : l.product.availability).filter((o) => o.inStock).map((o) => [o.platform, 'price' in o ? cost(o.price as number, l.need) : 0])));
-	const rows = [...new Set(stock.flatMap((s) => [...s.keys()]))].map((platform) => ({
-		platform,
-		sum: priced ? stock.reduce((sum, s) => sum + (s.get(platform) ?? 0), 0) : null,
-		missing: wanted.filter((_, i) => !stock[i].has(platform)).map((l) => l.need.key)
-	}));
-	return rows
-		.filter((r) => r.missing.length === 0 || (r.missing.length === 1 && wanted.length > 2))
-		.sort((a, b) => a.missing.length - b.missing.length || (a.sum ?? 0) - (b.sum ?? 0));
 }

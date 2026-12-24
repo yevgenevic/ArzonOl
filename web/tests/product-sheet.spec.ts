@@ -148,6 +148,8 @@ test.describe('swipe on a phone', () => {
 	test('closing by swipe works with reduced motion', async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: 'reduce' });
 		await openFromHome(page);
+		// Код смахивания приходит вместе с первым открытием окна
+		await page.waitForTimeout(500);
 		await drag(page, 400, 0);
 		await expect(page).toHaveURL('/ru');
 		await expect(page.locator('#overlay')).toBeHidden();
