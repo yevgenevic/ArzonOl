@@ -7,7 +7,9 @@ import { join } from 'node:path';
 export function codeFor(email: string): string {
 	const lines = readFileSync(join(tmpdir(), 'arzonol-e2e-mail.jsonl'), 'utf8').trim().split('\n').filter(Boolean);
 	const last = lines.map((line) => JSON.parse(line) as { to: string; raw: string }).findLast((letter) => letter.to === email);
-	const body = Buffer.from(last?.raw.split('\r\n\r\n')[1] ?? '', 'base64').toString();
+	// Обычный текст письма; оформленный вид лежит рядом
+	const plain = last?.raw.split('Content-Type: text/plain')[1]?.split('\r\n\r\n')[1] ?? '';
+	const body = Buffer.from(plain, 'base64').toString();
 	return body.match(/\d{6}/)?.[0] ?? '';
 }
 

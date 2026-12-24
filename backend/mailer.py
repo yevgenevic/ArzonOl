@@ -6,8 +6,10 @@
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
 import os
+from pathlib import Path
 import smtplib
 import ssl
+from string import Template
 
 import config  # noqa: F401 — читает .env раньше, чем берутся настройки ниже
 
@@ -19,37 +21,46 @@ PASSWORD = os.environ.get("ARZONOL_SMTP_PASSWORD", "")
 SENDER = os.environ.get("ARZONOL_SMTP_FROM", "").strip() or USER
 
 CODE_MINUTES = 15
-HELLO = {
-    "ru": "Здравствуйте!\n\nВаш код: {code}\n\n{what} Код действует {minutes} минут.\n\n{ignore} Никому не сообщайте этот код.\n\nArzonOL",
-    "uz": "Assalomu alaykum!\n\nKodingiz: {code}\n\n{what} Kod {minutes} daqiqa amal qiladi.\n\n{ignore} Bu kodni hech kimga aytmang.\n\nArzonOL",
-    "en": "Hello!\n\nYour code: {code}\n\n{what} The code works for {minutes} minutes.\n\n{ignore} Never share this code.\n\nArzonOL",
+TEXT = "{title}: {code}\n\n{what} {valid}.\n\n{secret} {ignore}\n\n{about}\n"
+COMMON = {
+    "ru": {"valid": "Код действует {minutes} минут", "secret": "Никому не сообщайте этот код.",
+           "about": "ArzonOL сравнивает цены на мебель, технику и стройматериалы в Узбекистане"},
+    "uz": {"valid": "Kod {minutes} daqiqa amal qiladi", "secret": "Bu kodni hech kimga aytmang.",
+           "about": "ArzonOL O‘zbekistonda mebel, texnika va qurilish materiallari narxlarini taqqoslaydi"},
+    "en": {"valid": "The code works for {minutes} minutes", "secret": "Never share this code.",
+           "about": "ArzonOL compares prices for furniture, appliances and building materials in Uzbekistan"},
 }
-# Тема письма, что сделать с кодом, что делать, если код не просили
+# Заголовок письма, что сделать с кодом, что делать, если код не просили
 LETTERS = {
     "signup": {
-        "ru": ("Код для регистрации: {code}", "Введите его на ArzonOL, чтобы закончить регистрацию.",
+        "ru": ("Код для регистрации", "Введите его на ArzonOL, чтобы закончить регистрацию.",
                "Если вы не регистрировались, ничего не делайте: без кода аккаунт не появится."),
-        "uz": ("Ro‘yxatdan o‘tish kodi: {code}", "Ro‘yxatdan o‘tishni yakunlash uchun uni ArzonOL saytiga kiriting.",
+        "uz": ("Ro‘yxatdan o‘tish kodi", "Ro‘yxatdan o‘tishni yakunlash uchun uni ArzonOL saytiga kiriting.",
                "Agar ro‘yxatdan o‘tmagan bo‘lsangiz, hech narsa qilmang: kodsiz akkaunt ochilmaydi."),
-        "en": ("Your sign-up code: {code}", "Enter it on ArzonOL to finish signing up.",
+        "en": ("Your sign-up code", "Enter it on ArzonOL to finish signing up.",
                "If you didn’t sign up, do nothing: no account is created without the code."),
     },
     "reset": {
-        "ru": ("Код для нового пароля: {code}", "Введите его на ArzonOL и придумайте новый пароль.",
+        "ru": ("Код для нового пароля", "Введите его на ArzonOL и придумайте новый пароль.",
                "Если вы не просили новый пароль, ничего не делайте: прежний продолжит работать."),
-        "uz": ("Yangi parol uchun kod: {code}", "Uni ArzonOL saytiga kiriting va yangi parol o‘ylab toping.",
+        "uz": ("Yangi parol uchun kod", "Uni ArzonOL saytiga kiriting va yangi parol o‘ylab toping.",
                "Agar yangi parol so‘ramagan bo‘lsangiz, hech narsa qilmang: eski parol ishlayveradi."),
-        "en": ("Your code for a new password: {code}", "Enter it on ArzonOL and choose a new password.",
+        "en": ("Your code for a new password", "Enter it on ArzonOL and choose a new password.",
                "If you didn’t ask for a new password, do nothing: your current one still works."),
     },
 }
+# Оформление письма. Имени человека в письме нет: в него можно вписать что угодно
+# и разослать через нас чужим людям
+DESIGN = Path(__file__).with_name("letter")
+PAGE = Template((DESIGN / "letter.html").read_text(encoding="utf-8"))
+LOGO = (DESIGN / "logo.png").read_bytes()
 
 
 def enabled() -> bool:
     return bool(HOST and SENDER)
 
 
-def send(to: str, subject: str, text: str) -> None:
+def send(to: str, subject: str, text: str, html: str = "") -> None:
     """Отправляет письмо. Ошибки — OSError (в том числе smtplib.SMTPException)."""
     letter = EmailMessage()
     letter["Subject"], letter["To"] = subject, to
@@ -57,6 +68,10 @@ def send(to: str, subject: str, text: str) -> None:
     letter["Date"], letter["Message-ID"] = formatdate(), make_msgid(domain=SENDER.rpartition("@")[2] or None)
     letter["Auto-Submitted"] = "auto-generated"  # автоответчики на такие письма не отвечают
     letter.set_content(text)
+    if html:
+        letter.add_alternative(html, subtype="html")
+        # Логотип едет внутри письма: картинки по ссылкам почта часто прячет
+        letter.get_payload()[1].add_related(LOGO, "image", "png", cid="<logo>")
     if PORT == 465:
         smtp = smtplib.SMTP_SSL(HOST, PORT, timeout=8, context=ssl.create_default_context())
     else:
@@ -70,6 +85,13 @@ def send(to: str, subject: str, text: str) -> None:
         smtp.send_message(letter)
 
 
+def code_letter(code: str, lang: str, purpose: str) -> tuple[str, str, str]:
+    """Тема, текст и оформленный вид письма с кодом."""
+    title, what, ignore = LETTERS[purpose][lang]
+    words = {**COMMON[lang], "lang": lang, "title": title, "what": what, "ignore": ignore, "code": code}
+    words["valid"] = words["valid"].format(minutes=CODE_MINUTES)
+    return f"{title}: {code}", TEXT.format(**words), PAGE.substitute(words)
+
+
 def send_code(to: str, code: str, lang: str, purpose: str) -> None:
-    subject, what, ignore = LETTERS[purpose][lang]
-    send(to, subject.format(code=code), HELLO[lang].format(code=code, minutes=CODE_MINUTES, what=what, ignore=ignore))
+    send(to, *code_letter(code, lang, purpose))

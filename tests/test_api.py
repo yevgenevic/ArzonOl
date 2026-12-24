@@ -75,6 +75,11 @@ class MailBox(socketserver.ThreadingTCPServer):
         threading.Thread(target=self.serve_forever, daemon=True).start()
 
 
+def words_of(letter):
+    """Текст письма без оформления."""
+    return letter.get_body(('plain',)).get_content()
+
+
 class MailCodeTests(unittest.TestCase):
     """Коды из писем: регистрация и забытый пароль."""
 
@@ -119,13 +124,13 @@ class MailCodeTests(unittest.TestCase):
         self.assertEqual((status, body, headers['Set-Cookie']), (200, {'confirm': True}, None))
         to, letter = self.box.letters[-1]
         self.assertEqual(to, address)
-        return re.search(r'\b\d{6}\b', letter.get_content()).group()
+        return re.search(r'\b\d{6}\b', words_of(letter)).group()
 
     def code_for(self, address, lang='ru'):
         self.assertEqual(self.ask('/api/auth/forgot', {'email': address, 'lang': lang})[:2], (200, {'ok': True}))
         to, letter = self.box.letters[-1]
         self.assertEqual(to, address)
-        return re.search(r'\b\d{6}\b', letter.get_content()).group()
+        return re.search(r'\b\d{6}\b', words_of(letter)).group()
 
     def reset(self, address, code, password='NewPassword1'):
         return self.ask('/api/auth/reset', {'email': address, 'code': code, 'password': password})
@@ -184,8 +189,23 @@ class MailCodeTests(unittest.TestCase):
     def test_signup_letter_is_about_signing_up(self):
         for lang, words in (('ru', 'закончить регистрацию'), ('uz', 'Ro‘yxatdan o‘tishni'), ('en', 'finish signing up')):
             code = self.signup_code(f'letter-{lang}@example.com', lang=lang)
-            self.assertIn(words, self.box.letters[-1][1].get_content())
+            self.assertIn(words, words_of(self.box.letters[-1][1]))
             self.assertIn(code, self.box.letters[-1][1]['Subject'])
+
+    def test_designed_letter_carries_the_code_and_its_own_logo(self):
+        for lang in ('ru', 'uz', 'en'):
+            code = self.signup_code(f'design-{lang}@example.com', lang=lang)
+            letter = self.box.letters[-1][1]
+            html = letter.get_body(('html',)).get_content()
+            self.assertIn(f'>{code}</div>', html)
+            self.assertIn(f'<html lang="{lang}">', html)
+            self.assertNotRegex(html, r'\$[a-z]|\{[a-z]+\}')  # все места заполнены
+            # Ничего не грузится со стороны: логотип лежит в самом письме
+            self.assertNotRegex(html, r'https?://|<script')
+            logo = [part for part in letter.walk() if part.get_content_type() == 'image/png']
+            self.assertEqual([part['Content-ID'] for part in logo], ['<logo>'])
+            self.assertIn('src="cid:logo"', html)
+            self.assertLess(len(letter.as_bytes()), 30_000)
 
     def test_failed_signup_letter_is_reported(self):
         self.box.broken = True
@@ -215,7 +235,7 @@ class MailCodeTests(unittest.TestCase):
         for lang, words in (('ru', 'новый пароль'), ('uz', 'yangi parol'), ('en', 'new password')):
             code = self.code_for(address, lang)
             letter = self.box.letters[-1][1]
-            self.assertIn(words, letter.get_content())
+            self.assertIn(words, words_of(letter))
             self.assertIn(code, letter['Subject'])
             self.assertEqual(letter['From'], 'ArzonOL <shop@example.com>')
 

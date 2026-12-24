@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="$lang">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<title>$title</title>
+<style>
+@media (prefers-color-scheme: dark) {
+	.page { background: #121317 !important; }
+	.card { background: #1c1e24 !important; }
+	.ink { color: #f1f3f6 !important; }
+	.soft { color: #a8adb8 !important; }
+	.teal { color: #5ad1d2 !important; }
+}
+@media (max-width: 420px) {
+	.inner { padding: 28px 22px 26px !important; }
+}
+</style>
+</head>
+<body class="page" style="margin:0;padding:0;background:#eef6f6;-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">$what</div>
+<table role="presentation" class="page" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eef6f6">
+<tr><td align="center" style="padding:32px 12px 40px">
+	<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif">
+	<tr><td class="card inner" style="padding:36px 36px 34px;background:#ffffff;border-radius:28px">
+		<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+			<td style="padding-right:12px"><img src="cid:logo" width="44" height="44" alt="" style="display:block;border:0"></td>
+			<td class="ink" style="font-size:22px;font-weight:800;letter-spacing:-0.5px;color:#0b2a2e">Arzon<span class="teal" style="color:#00717a">OL</span></td>
+		</tr></table>
+		<h1 class="ink" style="margin:28px 0 8px;font-size:26px;line-height:1.2;font-weight:800;letter-spacing:-0.6px;color:#0b2a2e">$title</h1>
+		<p class="soft" style="margin:0 0 22px;font-size:16px;line-height:1.5;color:#4d6569">$what</p>
+		<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="padding:24px 12px 22px;background:#27c3c4;border-radius:22px">
+			<div style="font-size:40px;line-height:1.1;font-weight:800;letter-spacing:8px;padding-left:8px;white-space:nowrap;color:#0b2a2e">$code</div>
+			<div style="margin-top:8px;font-size:15px;line-height:1.4;font-weight:600;color:#0b3a3f">$valid</div>
+		</td></tr></table>
+		<p class="soft" style="margin:22px 0 0;font-size:14px;line-height:1.55;color:#4d6569">$secret $ignore</p>
+	</td></tr>
+	<tr><td class="soft" align="center" style="padding:20px 24px 0;font-size:13px;line-height:1.5;color:#4d6569">$about</td></tr>
+	</table>
+</td></tr>
+</table>
+</body>
+</html>
