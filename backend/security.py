@@ -36,6 +36,8 @@ auth_limiter = RateLimiter(20, 600)
 code_limiter = RateLimiter(5, 3600)
 sender_limiter = RateLimiter(15, 3600)
 letters_limiter = RateLimiter(400, 86400)
+# Из них о ценах — не больше половины: кодам для входа место остаётся всегда
+price_limiter = RateLimiter(200, 86400)
 analytics_limiter = RateLimiter(120, 60)
 # Сломанная страница может слать ошибку в цикле: с одного адреса — не чаще 20 в минуту
 errors_limiter = RateLimiter(20, 60)

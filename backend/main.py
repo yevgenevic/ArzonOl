@@ -1,10 +1,12 @@
 """ArzonOL demo: same-origin API and an explicit public assets directory."""
 from contextlib import asynccontextmanager
+import threading
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from config import DEMO, ROOT
 from db import get_db, init_db
+import mailer, price_letters
 import auth_routes, catalog_routes, click_routes, error_routes, profile_routes, admin_routes, ai_routes, seller_routes
 
 FRONTEND = ROOT / "frontend"
@@ -12,7 +14,11 @@ FRONTEND = ROOT / "frontend"
 @asynccontextmanager
 async def lifespan(app):
     init_db()
+    stop = threading.Event()
+    if mailer.enabled():
+        threading.Thread(target=price_letters.watch, args=(stop,), daemon=True).start()
     yield
+    stop.set()
 
 
 app = FastAPI(title="ArzonOL Demo API", version="1.1.0", lifespan=lifespan,

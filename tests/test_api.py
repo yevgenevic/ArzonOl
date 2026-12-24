@@ -19,7 +19,7 @@ import threading
 import time
 import unittest
 import urllib.error
-import urllib.request
+import urllib.parse, urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -80,8 +80,8 @@ def words_of(letter):
     return letter.get_body(('plain',)).get_content()
 
 
-class MailCodeTests(unittest.TestCase):
-    """Коды из писем: регистрация и забытый пароль."""
+class MailCase(unittest.TestCase):
+    """Сервер с подключённой почтой."""
 
     @classmethod
     def setUpClass(cls):
@@ -138,6 +138,10 @@ class MailCodeTests(unittest.TestCase):
     def rows(self, sql, *args):
         with closing(sqlite3.connect(self.db)) as conn:
             return conn.execute(sql, args).fetchall()
+
+
+class MailCodeTests(MailCase):
+    """Коды из писем: регистрация и забытый пароль."""
 
     def test_account_appears_only_with_the_code_from_the_letter(self):
         address = 'signup@example.com'
@@ -312,6 +316,183 @@ class MailCodeTests(unittest.TestCase):
         request = urllib.request.Request(base + '/api/auth/register', b'{"email":"plain@example.com","password":"OldPassword1"}', {'Content-Type': 'application/json'})
         with urllib.request.urlopen(request, timeout=10) as response:
             self.assertEqual(json.loads(response.read())['user']['email'], 'plain@example.com')
+
+
+class PriceLetterTests(MailCase):
+    """Письма «Цена опустилась». Обход запускаем сами: на сервере он раз в десять минут."""
+
+    def setUp(self):
+        super().setUp()
+        self.change('UPDATE users SET price_letters = NULL')
+        self.change("UPDATE offers SET price = 1000000, in_stock = 1, updated_at = datetime('now', '-1 day')")
+
+    def change(self, sql, *args):
+        with closing(sqlite3.connect(self.db, timeout=10)) as conn, conn:
+            conn.execute(sql, args)
+
+    def price(self, product, price, minutes=60):
+        self.change("UPDATE offers SET price = ?, updated_at = datetime('now', ?) WHERE id = (SELECT MIN(id) FROM offers WHERE product_id = ?)",
+                    price, f'-{minutes} minutes', product)
+
+    def wait_for(self, cookie, product, target, **extra):
+        self.assertEqual(self.ask('/api/tracked', {'product_id': product, 'target_price': target, **extra}, cookie)[0], 200)
+
+    def go_round(self):
+        """Один обход. Возвращает письма, которые он отправил."""
+        self.box.letters.clear()
+        done = subprocess.run([sys.executable, '-c', 'import db, price_letters; print(price_letters.run(db.connect()))'],
+                              cwd=ROOT/'backend', env=self.env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(int(done.stdout), 0 if self.box.broken else len(self.box.letters))
+        return list(self.box.letters)
+
+    def later(self):
+        self.change("UPDATE users SET price_letter_at = datetime('now', '-1 day')")
+
+    def test_one_letter_for_one_named_price(self):
+        address, cookie = self.person('drop')
+        self.box.letters.clear()
+        self.wait_for(cookie, 'f01', 900000, letters=True)
+        self.assertEqual(self.go_round(), [])
+        self.price('f01', 880000)
+        [(to, letter)] = self.go_round()
+        self.assertEqual(to, address)
+        self.assertTrue(letter['Subject'].startswith('Цена опустилась: '), letter['Subject'])
+        for text in (words_of(letter), letter.get_body(('html',)).get_content()):
+            self.assertIn('880\xa0000\xa0сум', text)
+            self.assertIn('Вы ждали 900\xa0000\xa0сум', text)
+            self.assertIn('/ru/product/f01', text)
+        # Об этой цене написали: ни новое падение, ни следующий день письма не вернут
+        self.price('f01', 700000)
+        self.later()
+        self.assertEqual(self.go_round(), [])
+        # Новая цена — новое ожидание
+        self.wait_for(cookie, 'f01', 600000)
+        self.assertEqual(self.go_round(), [])
+        self.price('f01', 600000)
+        self.assertEqual(len(self.go_round()), 1)
+
+    def test_price_must_hold_and_be_in_stock(self):
+        _, cookie = self.person('hold')
+        self.wait_for(cookie, 'f02', 900000, letters=True)
+        self.price('f02', 100000, minutes=5)  # продавец мог ошибиться нулём
+        self.assertEqual(self.go_round(), [])
+        self.price('f02', 800000)
+        self.change("UPDATE offers SET in_stock = 0 WHERE price = 800000")
+        self.assertEqual(self.go_round(), [])
+        self.change("UPDATE offers SET in_stock = 1")
+        self.assertEqual(len(self.go_round()), 1)
+
+    def test_nothing_to_wait_for_means_no_letter(self):
+        _, cookie = self.person('reached')
+        self.wait_for(cookie, 'f03', 1500000, letters=True)  # товар уже дешевле
+        self.assertEqual(self.go_round(), [])
+        self.change("UPDATE offers SET price = 2000000 WHERE product_id = 'f03'")
+        self.assertEqual(self.go_round(), [])
+        self.change("UPDATE offers SET price = 1400000 WHERE product_id = 'f03'")
+        self.assertEqual(len(self.go_round()), 1)
+
+    def test_only_those_who_asked_get_letters(self):
+        _, silent = self.person('silent')
+        _, refused = self.person('refused')
+        self.assertIsNone(self.ask('/api/auth/me', cookie=silent)[1]['user']['priceLetters'])
+        self.wait_for(silent, 'f04', 900000)
+        self.wait_for(refused, 'f04', 900000, letters=False)
+        self.assertIs(self.ask('/api/auth/me', cookie=refused)[1]['user']['priceLetters'], False)
+        self.price('f04', 800000)
+        self.assertEqual(self.go_round(), [])
+        # Включили в кабинете: о том, что уже подешевело и видно на сайте, не пишем
+        put = lambda on: APIRegressionTests.request.__func__(self, '/api/profile/letters', {'on': on}, silent, 'PUT')
+        status, body, _ = put(True)
+        self.assertEqual((status, body['user']['priceLetters']), (200, True))
+        self.assertEqual(self.go_round(), [])
+        # А прежние цели, до которых ещё далеко, начинают ждать
+        self.wait_for(silent, 'f05', 900000)
+        self.price('f05', 800000)
+        self.assertEqual(put(False)[1]['user']['priceLetters'], False)
+        self.assertEqual(self.go_round(), [])
+        self.assertEqual(self.ask('/api/profile/letters', {'on': True})[0], 405)
+
+    def test_several_products_come_in_one_letter(self):
+        address, cookie = self.person('many')
+        self.wait_for(cookie, 'q01', 900000, letters=True)
+        self.wait_for(cookie, 'q02', 900000)
+        self.wait_for(cookie, 'q03', 900000)
+        self.price('q01', 800000)
+        self.price('q02', 700000)
+        [(_, letter)] = self.go_round()
+        self.assertEqual(letter['Subject'], 'Подешевели товары, за которыми вы следите')
+        self.assertEqual(letter.get_body(('html',)).get_content().count('Посмотреть товар'), 2)
+        # Следом подешевел третий: второе письмо в тот же час не шлём, но и не теряем
+        self.price('q03', 700000)
+        self.assertEqual(self.go_round(), [])
+        self.later()
+        self.assertEqual(len(self.go_round()), 1)
+
+    def test_broken_mail_delays_the_letter_and_does_not_lose_it(self):
+        _, cookie = self.person('broken')
+        self.wait_for(cookie, 'q04', 900000, letters=True)
+        self.price('q04', 800000)
+        port = self.env['ARZONOL_SMTP_PORT']
+        self.env['ARZONOL_SMTP_PORT'] = '9'  # почтовый сервер не отвечает
+        try:
+            self.assertEqual(self.go_round(), [])
+        finally:
+            self.env['ARZONOL_SMTP_PORT'] = port
+        self.assertEqual(len(self.go_round()), 1)
+        # Адреса больше нет — повторять незачем
+        self.wait_for(cookie, 'q05', 900000)
+        self.price('q05', 800000)
+        self.later()
+        self.box.broken = True
+        self.go_round()
+        self.box.broken = False
+        self.later()
+        self.assertEqual(self.go_round(), [])
+
+    def test_letters_stop_from_the_letter_itself(self):
+        _, cookie = self.person('stop')
+        self.wait_for(cookie, 't01', 900000, letters=True)
+        self.wait_for(cookie, 't02', 900000)
+        self.price('t01', 800000)
+        [(_, letter)] = self.go_round()
+        link = re.fullmatch(r'<(https://.+)>', letter['List-Unsubscribe']).group(1)
+        self.assertEqual(letter['List-Unsubscribe-Post'], 'List-Unsubscribe=One-Click')
+        self.assertIn(f'href="{link}"', letter.get_body(('html',)).get_content())
+        path = urllib.parse.urlparse(link).path
+        wanted = lambda: self.ask('/api/auth/me', cookie=cookie)[1]['user']['priceLetters']
+        # Почта сама открывает ссылки из писем: просмотр страницы ничего не выключает
+        status, page, _ = self.ask(path)
+        self.assertEqual((status, wanted()), (200, True))
+        self.assertIn('Не присылать</button>', page)
+        # Так нажимает кнопку сама почта: без входа и обычной формой
+        request = urllib.request.Request(self.base + path, data=b'List-Unsubscribe=One-Click')
+        with urllib.request.urlopen(request, timeout=10) as response:
+            self.assertIn('писем о ценах больше не будет', response.read().decode())
+        self.assertIs(wanted(), False)
+        self.price('t02', 800000)
+        self.later()
+        self.assertEqual(self.go_round(), [])
+        for wrong in ('/api/letters/nope', '/api/letters/%20'):
+            self.assertEqual(self.ask(wrong)[0], 404)
+            self.assertEqual(self.ask(wrong, {})[0], 404)
+
+    def test_letter_speaks_the_language_and_trusts_no_names(self):
+        self.change("UPDATE products SET title_uz = 'Stol <b>1</b>\nBcc: x@example.com' WHERE id = 't03'")
+        for lang, words in (('uz', 'Narx tushdi'), ('en', 'Price drop')):
+            address = f'price-{lang}@example.com'
+            headers = self.sign_up(address, self.signup_code(address, lang=lang), lang=lang)[2]
+            self.wait_for(headers['Set-Cookie'].split(';')[0], 't03', 900000, letters=True)
+        self.price('t03', 800000)
+        letters = dict(self.go_round())
+        self.assertEqual(len(letters), 2)
+        for lang, words in (('uz', 'Narx tushdi'), ('en', 'Price drop')):
+            letter = letters[f'price-{lang}@example.com']
+            html = letter.get_body(('html',)).get_content()
+            self.assertIn(words, letter['Subject'])
+            self.assertIn(f'<html lang="{lang}">', html)
+            self.assertIsNone(letter['Bcc'])
+            self.assertNotRegex(html, r'\$[a-z]|<b>1|<script')
 
 
 class MailSetupTests(unittest.TestCase):

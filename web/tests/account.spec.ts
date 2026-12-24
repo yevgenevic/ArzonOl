@@ -131,21 +131,22 @@ test('guest heart opens sign-up; member heart tracks and the counters follow', a
 });
 
 test('price alert over the product window adds a tracked row in the cabinet', async ({ page }) => {
-	await signUp(page, 'alert');
+	const email = await signUp(page, 'alert');
 	await page.goto('/ru');
 	await card(page, 'f01').locator('.card__open').click();
 	await page.locator('#sheet-alert-btn').click();
 	await expect(page.locator('#alert-modal')).toHaveClass(/is-open/);
 	const target = Number(await page.locator('#alert-target-price').inputValue());
 	expect(target).toBeGreaterThan(0);
-	// Сайт никуда не пишет, поэтому контакт не спрашивает и отправку не обещает
-	await expect(page.locator('#alert-form input')).toHaveCount(1);
-	await expect(page.locator('#alert-modal')).not.toContainText(/telegram|email|пришл/i);
+	// Письмо уходит на почту аккаунта: другой контакт не спрашиваем
+	await expect(page.locator('#alert-form input')).toHaveCount(2);
+	await expect(page.getByLabel(`Прислать письмо на ${email}`)).toBeChecked();
+	await expect(page.locator('#alert-modal')).not.toContainText(/telegram/i);
 	const now = Number((await page.locator('#alert-now').textContent())!.replace(/\D/g, ''));
 	expect(now).toBeGreaterThan(target);
 	await page.locator('#alert-form button[type=submit]').click();
 	await expect(page.locator('#alert-modal')).toBeHidden();
-	await expect(page.locator('#toast')).toContainText('Цена сохранена');
+	await expect(page.locator('#toast')).toContainText('пришлём письмо');
 	// Цена не ниже нынешней — цель достигнута сразу, ждать нечего
 	await page.locator('#sheet-alert-btn').click();
 	await page.fill('#alert-target-price', String(now));
@@ -164,6 +165,32 @@ test('price alert over the product window adds a tracked row in the cabinet', as
 	await page.locator('.cab-row__del').click();
 	await expect(page.locator('.cab-row')).toHaveCount(0);
 	await expect(page.locator('#track-hints .track-empty')).toBeVisible();
+});
+
+test('price letters follow one choice in the tracking window and in the cabinet', async ({ page }) => {
+	await signUp(page, 'letters');
+	const saved = async () => (await (await page.request.get('/api/auth/me')).json()).user.priceLetters;
+	await page.goto('/ru/product/f01');
+	await page.locator('#sheet-alert-btn').click();
+	await page.locator('#alert-letters').uncheck();
+	await page.locator('#alert-form button[type=submit]').click();
+	await expect(page.locator('#toast')).toContainText('вы увидите это на сайте');
+	expect(await saved()).toBe(false);
+	// Отказ помнится: галочка не возвращается сама
+	await page.locator('#sheet-alert-btn').click();
+	await expect(page.locator('#alert-letters')).not.toBeChecked();
+	await page.goto('/ru/cabinet');
+	const box = page.getByLabel('Присылать письмо, когда товар подешевеет');
+	await expect(box).not.toBeChecked();
+	await box.check();
+	await expect(page.locator('#toast')).toContainText('Письма о ценах включены');
+	expect(await saved()).toBe(true);
+	// Сервер отказал — переключатель показывает правду
+	await page.route('**/api/profile/letters', (route) => route.fulfill({ status: 500, body: '{}' }));
+	await box.click();
+	await expect(page.locator('#toast')).not.toContainText('Письма о ценах');
+	await expect(box).toBeChecked();
+	expect(await saved()).toBe(true);
 });
 
 test('empty lists offer something to track, and a heart there fills them at once', async ({ page }) => {

@@ -297,6 +297,12 @@ MIGRATIONS = [
     ("platforms", "kind", "TEXT NOT NULL DEFAULT 'shop'"),
     # Когда продавец поставил цену впервые: с этого дня считаются его просмотры
     ("offers", "created_at", "TEXT NOT NULL DEFAULT ''"),
+    # Письма о ценах: NULL — ещё не спрашивали, 1 — присылать, 0 — отказ. Ключ — для ссылки «Не присылать»
+    ("users", "price_letters", "INTEGER"),
+    ("users", "price_letter_at", "TEXT"),
+    ("users", "letters_key", "TEXT NOT NULL DEFAULT ''"),
+    # Что с письмом об этой цене — см. price_letters.py
+    ("tracked_products", "letter", "TEXT NOT NULL DEFAULT ''"),
 ]
 
 # Продавец подтверждает цены сам. Не подтверждал неделю — цене нельзя верить, и её не

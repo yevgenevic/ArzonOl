@@ -51,6 +51,12 @@ class TrackIn(BaseModel):
     product_id: str = Field(min_length=1, max_length=80)
     target_price: int | None = Field(default=None, gt=0, le=10**12)
     contact: str = Field(default="", max_length=200)
+    # Присылать ли письма о ценах; None — человек сейчас не выбирал
+    letters: bool | None = None
+
+
+class LettersIn(BaseModel):
+    on: bool
 
 
 class SearchIn(BaseModel):

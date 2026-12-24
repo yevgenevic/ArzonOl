@@ -11,7 +11,7 @@
 	import { toast } from '#lib/state/toast.svelte.ts';
 
 	/* Своя цена на товар — #alert-modal старой витрины. Открывается поверх товара.
-	   Контакт не спрашиваем: ни в Telegram, ни на почту сайт пока не пишет */
+	   Письмо уходит на почту аккаунта, другой не спрашиваем */
 	const i18n = useI18n();
 	const { t, money } = i18n;
 	const text = $derived(ALERT[i18n.lang]);
@@ -23,6 +23,9 @@
 	let busy = $state(false);
 	let error = $state('');
 	let productId = $state('');
+	/* Выбор общий для всех товаров: сервер помнит его за человеком. Ещё не выбирал — предлагаем письмо */
+	let letters = $state(true);
+	const canWrite = $derived(!!catalog.refs.passwordReset && !!session.user);
 	// Нет в наличии — самой низкой цены нет
 	const best = $derived(bestOffer(catalog.products.find((p) => p.id === productId)));
 
@@ -37,6 +40,7 @@
 			// Нет в наличии — подсказать цель не от чего, человек назовёт её сам
 			const cheapest = bestOffer(catalog.products.find((p) => p.id === id));
 			target = dialogs.takeAlertTarget() ?? (cheapest ? Math.round(cheapest.price * 0.9) : null);
+			letters = untrack(() => session.user?.priceLetters) ?? true;
 			error = '';
 			const { trigger } = dialogs.takeOpener();
 			overlay.show(trigger, false);
@@ -52,9 +56,10 @@
 		busy = true;
 		try {
 			const goal = Number.isFinite(target) ? Math.trunc(target as number) : null;
-			await session.track(productId, goal);
+			await session.track(productId, goal, canWrite ? letters : undefined);
+			if (canWrite && session.user) session.setUser({ ...session.user, priceLetters: letters });
 			dialogs.closeAlert();
-			toast(best && goal !== null && goal >= best.price ? text.reached : text.saved);
+			toast(best && goal !== null && goal >= best.price ? text.reached : canWrite && letters ? text.savedLetter : text.saved);
 		} catch (ex) {
 			// Ошибка остаётся у формы, а не исчезает тостом через две секунды
 			error = t(ex instanceof ApiError ? ex.key : 'error.generic');
@@ -79,6 +84,12 @@
 				<input class="form-input" id="alert-target-price" type="number" min="1" step="1" inputmode="numeric" enterkeyhint="done" required aria-describedby={best ? 'alert-now' : undefined} bind:value={target} />
 				{#if best}<p class="alert-box__now" id="alert-now">{text.now.replace('{sum}', money(best.price))}</p>{/if}
 			</div>
+			{#if canWrite}
+				<label class="letters-choice">
+					<input type="checkbox" id="alert-letters" bind:checked={letters} />
+					<span>{text.letter.replace('{email}', session.user!.email)}</span>
+				</label>
+			{/if}
 			<p class="form-error" id="alert-error" role="alert" hidden={!error}>{error}</p>
 			<button class={['btn btn--primary alert-box__submit', busy && 'is-busy']} type="submit" disabled={busy}>{t(busy ? 'alert.busy' : 'sheet.trackPrice')}</button>
 		</form>

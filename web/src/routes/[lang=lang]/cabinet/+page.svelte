@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { ALERT } from '#lib/alert.ts';
 	import { api, ApiError } from '#lib/api.ts';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { chartDate } from '#lib/catalog/chart.ts';
@@ -106,6 +107,24 @@
 				return x === y ? 0 : x - y;
 			});
 	});
+
+	/* Письма о ценах. Переключатель меняется сразу, отказ сервера возвращает его обратно */
+	let lettersBusy = $state(false);
+	async function chooseLetters(e: Event & { currentTarget: HTMLInputElement }) {
+		const box = e.currentTarget;
+		const on = box.checked;
+		lettersBusy = true;
+		try {
+			const { user: next } = await api<{ user: User }>('/api/profile/letters', { method: 'PUT', body: { on } });
+			session.setUser(next);
+			toast(ALERT[i18n.lang][on ? 'on' : 'off']);
+		} catch (err) {
+			box.checked = !on;
+			toast(t(err instanceof ApiError ? err.key : 'error.generic'), { error: true });
+		} finally {
+			lettersBusy = false;
+		}
+	}
 
 	const letter = $derived.by(() => {
 		const first = firstGrapheme(user?.name || user?.email || '');
@@ -279,6 +298,12 @@
 			</div>
 
 			<div class="cabinet__pane" id="pane-tracked" role="tabpanel" aria-labelledby="tab-tracked" hidden={tab !== 'tracked'}>
+				{#if catalog.refs.passwordReset && rows.length}
+					<label class="letters-choice letters-choice--cabinet">
+						<input type="checkbox" id="cabinet-letters" checked={user.priceLetters === true} disabled={lettersBusy} onchange={chooseLetters} />
+						<span>{ALERT[i18n.lang].cabinetLetter}</span>
+					</label>
+				{/if}
 				<div class="cabinet__list" id="cabinet-list">
 					{#each rows as r (r.p.id)}
 						{@const change = priceChange(r.p, i18n.lang)}

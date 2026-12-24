@@ -1590,6 +1590,38 @@
 	line-height: 1.4;
 }
 
+/* Письма о ценах: выбор в окне отслеживания и в кабинете. Нажимается вся строка */
+:root .letters-choice {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 44px;
+	color: var(--color-ink-black);
+	font-size: 16px;
+	line-height: 1.4;
+	cursor: pointer;
+}
+
+:root .letters-choice input {
+	flex: none;
+	width: 22px;
+	height: 22px;
+	margin: 0;
+	accent-color: var(--site-fill);
+	cursor: inherit;
+}
+
+/* Длинный адрес переносится, а не растягивает окно */
+:root .letters-choice span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+:root .letters-choice--cabinet {
+	width: fit-content;
+	margin-bottom: 12px;
+}
+
 /* Окно о cookies: одна невысокая полоса, а не плашка поверх сравнения цен */
 :root .cookie {
 	gap: 12px 20px;

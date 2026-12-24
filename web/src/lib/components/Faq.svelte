@@ -33,7 +33,7 @@
 				{#each items as item, i (i)}
 					<details class="faq__item" name="faq-{c}" open={i === 0 && !(c > 0 && single)}>
 						<summary class="faq__q"><span>{item.q}</span><Icon name="chevron-down" /></summary>
-						<p class="faq__a">{item.a}{#if item.demo && catalog.refs.demo}{` ${item.demo}`}{/if}</p>
+						<p class="faq__a">{item.a}{#if item.demo && catalog.refs.demo}{` ${item.demo}`}{/if}{#if item.mail && catalog.refs.passwordReset}{` ${item.mail}`}{/if}</p>
 					</details>
 				{/each}
 			</div>

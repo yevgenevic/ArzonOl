@@ -57,7 +57,8 @@ def issue_session(db, user_id: int) -> str:
 def user_dict(row) -> dict:
     return {"id": row["id"], "email": row["email"], "name": row["name"],
             "region": row["region"], "lang": row["lang"],
-            "isAdmin": bool(row["is_admin"])}
+            "isAdmin": bool(row["is_admin"]),
+            "priceLetters": None if row["price_letters"] is None else bool(row["price_letters"])}
 
 
 def require_admin(user=Depends(require_user)):

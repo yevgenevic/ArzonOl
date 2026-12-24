@@ -1,11 +1,13 @@
 """profile routes for the demo application."""
 from fastapi import APIRouter, Depends, HTTPException, Request, Body
+from fastapi.responses import HTMLResponse
 from typing import Annotated
 from db import get_db
 import auth
+import price_letters
 from config import SESSION_COOKIE
 from dependencies import check_auth_limit, current_user, ensure_product, ensure_region, limit_analytics, require_user, user_dict
-from schemas import PasswordIn, ProfileIn, SearchIn, TrackIn
+from schemas import LettersIn, PasswordIn, ProfileIn, SearchIn, TrackIn
 from catalog_routes import localized
 
 router = APIRouter()
@@ -27,9 +29,12 @@ def track(body: TrackIn, user=Depends(require_user), db=Depends(get_db)):
             """INSERT INTO tracked_products (user_id, product_id, target_price, contact)
                VALUES (?,?,?,?)
                ON CONFLICT(user_id, product_id)
-               DO UPDATE SET target_price = excluded.target_price, contact = excluded.contact""",
+               DO UPDATE SET target_price = excluded.target_price, contact = excluded.contact, letter = ''""",
             (user["id"], body.product_id, body.target_price, body.contact),
         )
+        if body.letters is not None:
+            price_letters.choose(db, user["id"], body.letters)
+        price_letters.arm(db, user["id"])
     return {"ok": True}
 
 
@@ -53,6 +58,35 @@ def update_profile(body: ProfileIn, user=Depends(require_user), db=Depends(get_d
         )
     row = db.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone()
     return {"user": user_dict(row)}
+
+
+@router.put("/api/profile/letters")
+def choose_letters(body: LettersIn, user=Depends(require_user), db=Depends(get_db)):
+    with db:
+        price_letters.choose(db, user["id"], body.on)
+    return {"user": user_dict(db.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone())}
+
+
+def owner_of(db, key):
+    return db.execute("SELECT id, lang FROM users WHERE letters_key = ? AND letters_key != ''", (key,)).fetchone()
+
+
+@router.get("/api/letters/{key}", response_class=HTMLResponse)
+def letters_page(key: str, db=Depends(get_db)):
+    """Ссылка «Не присылать» из письма. Сама ничего не меняет: почта открывает ссылки для проверки."""
+    owner = owner_of(db, key)
+    return HTMLResponse(price_letters.off_page(owner["lang"], done=False) if owner else price_letters.lost_page(), 200 if owner else 404)
+
+
+@router.post("/api/letters/{key}", response_class=HTMLResponse)
+def letters_off(key: str, db=Depends(get_db)):
+    """Кнопка на этой странице или «Отписаться» в самой почте. Входа не требует."""
+    owner = owner_of(db, key)
+    if not owner:
+        return HTMLResponse(price_letters.lost_page(), 404)
+    with db:
+        price_letters.choose(db, owner["id"], False)
+    return HTMLResponse(price_letters.off_page(owner["lang"], done=True))
 
 
 @router.post("/api/profile/password")

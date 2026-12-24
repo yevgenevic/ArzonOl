@@ -16,6 +16,8 @@ export interface User {
 	region: string;
 	lang: string;
 	isAdmin: boolean;
+	/* Письма о ценах; null — ещё не выбирал */
+	priceLetters?: boolean | null;
 }
 
 export interface Tracked {
@@ -409,8 +411,8 @@ export const session = {
 	},
 
 	/* Своя цена: запись на сервере — сразу, ошибка — у формы */
-	async track(id: string, target: number | null): Promise<void> {
-		await api('/api/tracked', { method: 'POST', body: { product_id: id, target_price: target } });
+	async track(id: string, target: number | null, letters?: boolean): Promise<void> {
+		await api('/api/tracked', { method: 'POST', body: { product_id: id, target_price: target, letters } });
 		setFav(id, true);
 		void checkNotifications();
 	},
