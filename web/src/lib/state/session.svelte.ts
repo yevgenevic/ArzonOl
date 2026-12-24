@@ -346,7 +346,7 @@ export const session = {
 	},
 
 	/* Ошибку бросает вызывающему: она показывается у формы */
-	async auth(mode: 'login' | 'register', payload: Record<string, string>): Promise<void> {
+	async auth(mode: 'login' | 'register' | 'reset', payload: Record<string, string>): Promise<void> {
 		const { user: me } = await api<{ user: User }>(`/api/auth/${mode}`, { method: 'POST', body: payload });
 		turn++;
 		user = me;

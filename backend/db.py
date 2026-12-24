@@ -35,6 +35,14 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 
+-- Код из письма для нового пароля: один на человека, хранится как пароль — хешем
+CREATE TABLE IF NOT EXISTS password_resets (
+    user_id    INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    code_hash  TEXT    NOT NULL,
+    attempts   INTEGER NOT NULL DEFAULT 0,
+    expires_at TEXT    NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS categories (
     id       TEXT PRIMARY KEY,
     icon     TEXT NOT NULL,

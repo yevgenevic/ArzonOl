@@ -28,6 +28,8 @@ export interface CatalogRefs {
 	demo: boolean;
 	/* Демо без сервера (Vercel): почты и пароля нет, данные лежат в браузере */
 	standalone?: boolean;
+	/* На сервере настроена почта: можно предложить «Забыли пароль?» */
+	passwordReset?: boolean;
 	categories: Category[];
 	platforms: Platform[];
 	regions: Region[];

@@ -69,6 +69,7 @@ def change_password(body: PasswordIn, request: Request, user=Depends(require_use
         )
         # Остальные сессии закрываем: смена пароля должна выкидывать чужие входы
         db.execute("DELETE FROM sessions WHERE user_id = ? AND token != ?", (user["id"], token))
+        db.execute("DELETE FROM password_resets WHERE user_id = ?", (user["id"],))
     return {"ok": True}
 
 

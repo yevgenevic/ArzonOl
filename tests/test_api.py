@@ -2,16 +2,20 @@
 import base64
 from contextlib import closing
 import concurrent.futures
+import email
+import email.policy
 import http.cookies
 import json
 import os
 import re
 from pathlib import Path
 import socket
+import socketserver
 import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 import urllib.error
@@ -37,6 +41,189 @@ def start_server(env, log_path):
             time.sleep(.05)
     proc.terminate(); proc.wait()
     raise RuntimeError(Path(log_path).read_text())
+
+
+class MailBox(socketserver.ThreadingTCPServer):
+    """Почтовый сервер для тестов: письма никуда не уходят, а складываются в letters."""
+    daemon_threads = True
+
+    class Handler(socketserver.StreamRequestHandler):
+        def handle(self):
+            say = lambda text: self.wfile.write(text.encode() + b'\r\n')
+            say('220 test')
+            to = ''
+            while line := self.rfile.readline().decode().strip():
+                word = line.split(' ')[0].upper()
+                if word == 'RCPT':
+                    to = re.search(r'<(.+?)>', line).group(1)
+                    if self.server.broken:
+                        say('550 no')
+                        continue
+                if word == 'DATA':
+                    say('354 go')
+                    raw = b''
+                    while (part := self.rfile.readline()) != b'.\r\n':
+                        raw += part
+                    self.server.letters.append((to, email.message_from_bytes(raw, policy=email.policy.default)))
+                say('221 bye' if word == 'QUIT' else '250 ok')
+                if word == 'QUIT':
+                    return
+
+    def __init__(self):
+        super().__init__(('127.0.0.1', 0), self.Handler)
+        self.letters, self.broken = [], False
+        threading.Thread(target=self.serve_forever, daemon=True).start()
+
+
+class PasswordResetTests(unittest.TestCase):
+    """Забытый пароль: код из письма, новый пароль, вход."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory(prefix='arzonol-mail-')
+        cls.db = Path(cls.tmp.name) / 'test.db'
+        cls.box = MailBox()
+        cls.env = {**os.environ, 'ARZONOL_LOAD_ENV': '0', 'ARZONOL_DB_PATH': str(cls.db), 'OPENROUTER_API_KEY': '',
+                   'ARZONOL_SMTP_HOST': '127.0.0.1', 'ARZONOL_SMTP_PORT': str(cls.box.server_address[1]),
+                   'ARZONOL_SMTP_USER': '', 'ARZONOL_SMTP_FROM': 'shop@example.com'}
+        subprocess.run([sys.executable, 'seed.py'], cwd=ROOT/'backend', env=cls.env, check=True, stdout=subprocess.DEVNULL)
+        cls.log = Path(cls.tmp.name) / 'server.log'
+        cls.proc, cls.base = start_server(cls.env, cls.log)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.proc.terminate(); cls.proc.wait(timeout=10)
+        cls.box.shutdown(); cls.box.server_close()
+        cls.tmp.cleanup()
+
+    def setUp(self):
+        self.box.letters.clear()
+        self.box.broken = False
+
+    def ask(self, path, body=None, cookie=None):
+        # Каждый запрос — «с нового адреса»: общий предел попыток проверяет test_z_auth_rate_limit
+        ip = {'X-Forwarded-For': '10.' + '.'.join(str(b % 254 + 1) for b in os.urandom(3))}
+        return APIRegressionTests.request.__func__(self, path, body, cookie, headers=ip)
+
+    def person(self, name, password='OldPassword1'):
+        address = f'{name}@example.com'
+        status, _, headers = self.ask('/api/auth/register', {'email': address, 'password': password})
+        self.assertEqual(status, 200)
+        return address, headers['Set-Cookie'].split(';')[0]
+
+    def code_for(self, address, lang='ru'):
+        self.assertEqual(self.ask('/api/auth/forgot', {'email': address, 'lang': lang})[:2], (200, {'ok': True}))
+        to, letter = self.box.letters[-1]
+        self.assertEqual(to, address)
+        return re.search(r'\b\d{6}\b', letter.get_content()).group()
+
+    def reset(self, address, code, password='NewPassword1'):
+        return self.ask('/api/auth/reset', {'email': address, 'code': code, 'password': password})
+
+    def test_code_from_the_letter_sets_a_new_password_and_closes_old_sessions(self):
+        address, old = self.person('forgot')
+        code = self.code_for(address)
+        status, body, headers = self.reset(address, code)
+        self.assertEqual((status, body['user']['email']), (200, address))
+        self.assertNotIn('password', json.dumps(body))
+        fresh = headers['Set-Cookie'].split(';')[0]
+        self.assertEqual(self.ask('/api/auth/me', cookie=fresh)[0], 200)
+        self.assertEqual(self.ask('/api/auth/me', cookie=old)[0], 401)
+        self.assertEqual(self.ask('/api/auth/login', {'email': address, 'password': 'OldPassword1'})[0], 401)
+        self.assertEqual(self.ask('/api/auth/login', {'email': address, 'password': 'NewPassword1'})[0], 200)
+        # Второй раз тем же кодом не войти
+        self.assertEqual(self.reset(address, code)[0], 400)
+
+    def test_letter_speaks_the_language_of_the_page(self):
+        address, _ = self.person('langs')
+        for lang, words in (('ru', 'новый пароль'), ('uz', 'yangi parol'), ('en', 'new password')):
+            code = self.code_for(address, lang)
+            letter = self.box.letters[-1][1]
+            self.assertIn(words, letter.get_content())
+            self.assertIn(code, letter['Subject'])
+            self.assertEqual(letter['From'], 'ArzonOL <shop@example.com>')
+
+    def test_unknown_address_gets_the_same_answer_and_no_letter(self):
+        self.assertEqual(self.ask('/api/auth/forgot', {'email': 'nobody@example.com'})[:2], (200, {'ok': True}))
+        self.assertEqual(self.box.letters, [])
+        self.assertEqual(self.reset('nobody@example.com', '123456')[0], 400)
+
+    def test_code_dies_after_five_wrong_tries(self):
+        address, _ = self.person('guess')
+        code = self.code_for(address)
+        wrong = f'{(int(code) + 1) % 10**6:06d}'
+        for _ in range(5):
+            self.assertEqual(self.reset(address, wrong)[0], 400)
+        self.assertEqual(self.reset(address, code)[0], 400)
+        # Новый код снова работает, а прежний нет
+        self.assertEqual(self.reset(address, self.code_for(address))[0], 200)
+
+    def test_parallel_guesses_get_no_extra_tries_and_one_code_works_once(self):
+        address, _ = self.person('race')
+        code = self.code_for(address)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            statuses = list(pool.map(lambda i: self.reset(address, code, f'NewPassword{i}')[0], range(8)))
+        self.assertEqual(sorted(statuses), [200] + [400] * 7)
+
+    def test_code_expires_and_is_not_stored_openly(self):
+        address, _ = self.person('late')
+        code = self.code_for(address)
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            stored, minutes = conn.execute("SELECT code_hash, (julianday(expires_at) - julianday('now')) * 1440 FROM password_resets").fetchall()[-1]
+            self.assertNotIn(code, stored)
+            self.assertAlmostEqual(minutes, 15, delta=0.5)
+            conn.execute("UPDATE password_resets SET expires_at = datetime('now', '-1 second')")
+        self.assertEqual(self.reset(address, code)[0], 400)
+
+    def test_password_change_in_the_cabinet_cancels_the_code(self):
+        address, cookie = self.person('cabinet')
+        code = self.code_for(address)
+        self.assertEqual(self.ask('/api/profile/password', {'current_password': 'OldPassword1', 'new_password': 'Another123'}, cookie)[0], 200)
+        self.assertEqual(self.reset(address, code)[0], 400)
+
+    def test_one_address_gets_at_most_five_letters_an_hour(self):
+        address, _ = self.person('flood')
+        statuses = [self.ask('/api/auth/forgot', {'email': address})[0] for _ in range(6)]
+        self.assertEqual(statuses, [200] * 5 + [429])
+        self.assertEqual(len(self.box.letters), 5)
+
+    def test_mail_failure_is_reported_without_the_address_in_the_log(self):
+        address, _ = self.person('unlucky')
+        self.box.broken = True
+        self.assertEqual(self.ask('/api/auth/forgot', {'email': address})[0], 502)
+        log = self.log.read_text()
+        self.assertIn('SMTPRecipientsRefused', log)
+        self.assertNotIn(address, log)
+
+    def test_bad_input_is_refused(self):
+        for body in ({'code': '12345'}, {'code': '12345a'}, {'password': '123'}, {'email': 'x'}):
+            full = {'email': 'a@example.com', 'code': '123456', 'password': 'NewPassword1', **body}
+            self.assertEqual(self.ask('/api/auth/reset', full)[0], 422, body)
+
+    def test_storefront_learns_whether_mail_is_connected(self):
+        self.assertIs(self.ask('/api/catalog')[1]['passwordReset'], True)
+        proc, base = start_server({**self.env, 'ARZONOL_SMTP_HOST': ''}, Path(self.tmp.name) / 'nomail.log')
+        self.addCleanup(lambda: (proc.terminate(), proc.wait(timeout=10)))
+        with urllib.request.urlopen(base + '/api/catalog', timeout=10) as response:
+            self.assertNotIn('passwordReset', json.loads(response.read()))
+        request = urllib.request.Request(base + '/api/auth/forgot', b'{"email":"a@example.com"}', {'Content-Type': 'application/json'})
+        with self.assertRaises(urllib.error.HTTPError) as refused:
+            urllib.request.urlopen(request, timeout=10)
+        self.assertEqual(refused.exception.code, 503)
+        refused.exception.close()
+
+
+class MailSetupTests(unittest.TestCase):
+    def test_settings_file_keeps_other_lines_and_is_private(self):
+        with tempfile.TemporaryDirectory(prefix='arzonol-env-') as folder:
+            path = Path(folder) / 'arzonol.env'
+            path.write_text('OPENROUTER_API_KEY=keep\nARZONOL_SMTP_USER=old\n')
+            code = "import sys; from pathlib import Path; from mail_setup import save; " \
+                   "save(Path(sys.argv[1]), {'ARZONOL_SMTP_USER': 'new@example.com', 'ARZONOL_SMTP_PASSWORD': 'a$b \"c'})"
+            subprocess.run([sys.executable, '-c', code, str(path)], cwd=ROOT/'backend', check=True)
+            self.assertEqual(path.read_text(), 'OPENROUTER_API_KEY=keep\nARZONOL_SMTP_USER=new@example.com\nARZONOL_SMTP_PASSWORD="a\\$b \\"c"\n')
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            self.assertEqual([p.name for p in Path(folder).iterdir()], ['arzonol.env'])
 
 
 class APIRegressionTests(unittest.TestCase):

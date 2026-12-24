@@ -4,16 +4,20 @@
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import { createOverlay } from '#lib/overlay.svelte.ts';
+	import { recoveryTexts } from '#lib/recovery/texts.ts';
 	import { dialogs, type AuthMode } from '#lib/state/dialogs.svelte.ts';
 	import { region } from '#lib/state/region.svelte.ts';
 	import { session } from '#lib/state/session.svelte.ts';
 	import { toast } from '#lib/state/toast.svelte.ts';
+	import PasswordRecovery from './PasswordRecovery.svelte';
 
 	/* Окно входа и регистрации — #auth-modal и setAuthMode/submitAuth старой витрины */
 	const i18n = useI18n();
 	const { t } = i18n;
 	/* Демо без сервера: регистрироваться негде, поэтому вместо формы одна кнопка */
-	const demo = Boolean(useCatalog().refs.standalone);
+	const { standalone, passwordReset } = useCatalog().refs;
+	const demo = Boolean(standalone);
+	const recovery = $derived(recoveryTexts[i18n.lang]);
 	const overlay = createOverlay({ lockScroll: true, onEscape: () => dialogs.closeAuth() });
 
 	let node = $state<HTMLElement>();
@@ -24,6 +28,8 @@
 	let showPassword = $state(false);
 	let busy = $state(false);
 	let error = $state('');
+	/* Шаг «Забыли пароль?»; null — обычный вход */
+	let forgot = $state<'email' | 'code' | null>(null);
 
 	$effect(() => {
 		if (!node) return;
@@ -36,6 +42,7 @@
 				// Каждое открытие — с чистой формой
 				name = email = password = error = '';
 				showPassword = false;
+				forgot = null;
 				const { trigger, byPointer } = dialogs.takeOpener();
 				overlay.show(trigger, byPointer);
 			}
@@ -55,6 +62,13 @@
 			await tick();
 			document.getElementById(`tab-auth-${next}`)?.focus();
 		}
+	}
+
+	async function recover(on: boolean) {
+		forgot = on ? 'email' : null;
+		error = '';
+		await tick();
+		document.getElementById(on ? 'recovery-email' : 'auth-email')?.focus();
 	}
 
 	function tabKeys(e: KeyboardEvent) {
@@ -97,8 +111,8 @@
 				<img src="/logo-turquoise.webp" alt="ArzonOL" class="auth-card__logo-img" />
 				<span class="auth-card__brand-name">Arzon<span class="brand-green">OL</span></span>
 			</div>
-			<h2 class="auth-card__title" id="auth-title">{t(demo ? 'auth.demoTitle' : isReg ? 'auth.registerTitle' : 'auth.loginTitle')}</h2>
-			<p class="auth-card__subtitle" id="auth-subtitle">{t(demo ? 'auth.demoSub' : isReg ? 'auth.registerSub' : 'auth.loginSub')}</p>
+			<h2 class="auth-card__title" id="auth-title">{forgot ? recovery.title : t(demo ? 'auth.demoTitle' : isReg ? 'auth.registerTitle' : 'auth.loginTitle')}</h2>
+			<p class="auth-card__subtitle" id="auth-subtitle">{forgot === 'email' ? recovery.emailSub : forgot ? recovery.codeSub.replace('{email}', () => email.trim()) : t(demo ? 'auth.demoSub' : isReg ? 'auth.registerSub' : 'auth.loginSub')}</p>
 		</div>
 
 		{#if demo}
@@ -115,6 +129,8 @@
 					<span>{t('auth.demoNote')}</span>
 				</div>
 			</form>
+		{:else if forgot}
+			<PasswordRecovery bind:step={forgot} bind:email onback={() => recover(false)} />
 		{:else}
 		<!-- Плашка активной вкладки (.auth-tabs::before) едет к выбранной -->
 		<div class="auth-tabs" role="tablist" data-mode={mode} aria-label={t('auth.modeAria')} tabindex="-1" onkeydown={tabKeys}>
@@ -154,6 +170,10 @@
 					</button>
 				</div>
 			</div>
+
+			{#if passwordReset && !isReg}
+				<button type="button" class="link-btn auth-forgot" id="auth-forgot" onclick={() => recover(true)}>{recovery.link}</button>
+			{/if}
 
 			<div class="auth-card__error" id="auth-error" hidden={!error} role="alert">{error}</div>
 

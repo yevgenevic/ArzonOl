@@ -21,6 +21,17 @@ class LoginIn(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class ForgotIn(BaseModel):
+    email: EmailStr
+    lang: Literal["ru", "uz", "en"] = "ru"
+
+
+class ResetIn(BaseModel):
+    email: EmailStr
+    code: str = Field(pattern=r"^[0-9]{6}$")
+    password: str = Field(min_length=6, max_length=128)
+
+
 class ProfileIn(BaseModel):
     name: str = Field(default="", max_length=80)
     region: str = Field(default="tashkent", min_length=1, max_length=40)

@@ -557,6 +557,39 @@
 	box-shadow: none;
 }
 
+/* «Забыли пароль?»: ссылки маленькие, но высотой 44px — под палец. Лишнее съедают отступы */
+:root :is(.auth-forgot, .auth-links .link-btn) {
+	min-height: 44px;
+	font-size: 13px;
+}
+
+:root .auth-forgot {
+	justify-self: end;
+	align-self: flex-end;
+	margin: -14px 0;
+}
+
+:root .auth-links {
+	display: grid;
+	justify-items: center;
+	margin: -6px 0 -8px;
+}
+
+:root .auth-links .link-btn:disabled {
+	color: var(--color-muted-gray);
+	font-variant-numeric: tabular-nums;
+	text-decoration: none;
+	cursor: default;
+}
+
+/* Цифры кода стоят порознь: так их легче сверить с письмом */
+:root .auth-field__input--code {
+	font-size: 18px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.3em;
+}
+
 /* Демо: посмотреть админку, не входя. Тише главной кнопки, но того же размера */
 :root .auth-card__admin {
 	display: grid;
