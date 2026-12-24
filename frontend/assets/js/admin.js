@@ -8,6 +8,8 @@ import { DEMAND_I18N, renderDemand } from './admin-demand.js';
 const ADMIN_I18N = {
   uz: {
     "demo.notice": "Demo panel: do‘konlar ulanmagan. Ishga tushirish narxlarni yangilamaydi. Haqiqiy API kalitlarni kiritmang.",
+    'demo.viewOnly': 'Bu namoyish: paneldagi barcha ma’lumotlar sinov uchun, o‘zgarishlar saqlanmaydi.',
+    'toast.viewOnly': 'Bu namoyish: o‘zgarishlar saqlanmaydi',
     'title': 'Boshqaruv paneli',
     'nav.back': 'Saytga qaytish',
     'tab.integrations': 'Do‘konlar',
@@ -128,6 +130,8 @@ const ADMIN_I18N = {
   },
   ru: {
     "demo.notice": "Демо-панель: магазины не подключены. Запуски не обновляют цены. Не вводите настоящие API-ключи.",
+    'demo.viewOnly': 'Это демонстрация: все данные в панели тестовые, изменения не сохраняются.',
+    'toast.viewOnly': 'Это демонстрация: изменения не сохраняются',
     'title': 'Панель управления',
     'nav.back': 'На витрину',
     'tab.integrations': 'Магазины',
@@ -240,6 +244,8 @@ const ADMIN_I18N = {
   },
   en: {
     "demo.notice": "Demo panel: no stores are connected. Runs do not update prices. Do not enter real API keys.",
+    'demo.viewOnly': 'This is a demonstration: all data in the panel is test data, changes are not saved.',
+    'toast.viewOnly': 'This is a demonstration: changes are not saved',
     'title': 'Admin Dashboard',
     'nav.back': 'Back to the store',
     'tab.integrations': 'Shops',
@@ -354,8 +360,11 @@ const ADMIN_I18N = {
 
 for (const lang in DEMAND_I18N) Object.assign(ADMIN_I18N[lang], DEMAND_I18N[lang]);
 
-let ADMIN_LANG = localStorage.getItem('arzonol:lang') || 'uz';
-if (!ADMIN_I18N[ADMIN_LANG]) ADMIN_LANG = 'uz';
+// С витрины приходят на её языке: /admin?lang=ru. Дальше язык помнит браузер
+const askedLang = new URLSearchParams(location.search).get('lang');
+let ADMIN_LANG = askedLang || localStorage.getItem('arzonol:lang') || 'uz';
+if (askedLang) history.replaceState(null, '', location.pathname + location.hash);
+if (!Object.hasOwn(ADMIN_I18N, ADMIN_LANG)) ADMIN_LANG = 'uz';
 
 const t = (k) => ADMIN_I18N[ADMIN_LANG]?.[k] || ADMIN_I18N['uz']?.[k] || k;
 const fmt = n => Number(n || 0).toLocaleString('ru-RU');
@@ -376,7 +385,8 @@ const pl = (key, n) => {
 const trField = field => (field && typeof field === 'object' ? field[ADMIN_LANG] ?? field.ru : field);
 
 /* Текст ошибки API. На 422 FastAPI отдаёт detail массивом — раньше в тосте было «[object Object]» */
-const errorText = (data, status) => (typeof data?.detail === 'string' ? data.detail
+const errorText = (data, status) => (data?.detail === 'view-only' ? t('toast.viewOnly') // демо без сервера
+  : typeof data?.detail === 'string' ? data.detail
   : Array.isArray(data?.detail) ? data.detail.map(e => e.msg).join('; ') : `HTTP ${status}`);
 
 let currentIntegrations = [];
@@ -384,6 +394,7 @@ let currentIntegrations = [];
 function applyLanguage(lang) {
   ADMIN_LANG = lang;
   localStorage.setItem('arzonol:lang', lang);
+  document.cookie = `lang=${lang}; Path=/; Max-Age=31536000; SameSite=Lax`; // по ней витрина выбирает язык на «/»
   document.documentElement.lang = lang;
   document.title = `${t('title')} | ArzonOL`;
   renderThemeToggle();
@@ -456,15 +467,19 @@ function formatInterval(mins) {
 
 /* Tabs: каждая вкладка — свой <main id="tab-…-content"> и своя загрузка */
 const TAB_LOADERS = { integrations: () => loadIntegrations(), analytics: () => loadAnalytics(), errors: () => loadErrors() };
+function markTab(current) {
+  document.querySelectorAll('.admin-tab').forEach(tab => {
+    tab.classList.toggle('is-active', tab.dataset.tab === current);
+    tab.setAttribute('aria-selected', String(tab.dataset.tab === current));
+  });
+  for (const name of Object.keys(TAB_LOADERS)) {
+    document.getElementById(`tab-${name}-content`).hidden = name !== current;
+  }
+}
 document.querySelectorAll('.admin-tab').forEach(tab => {
   tab.addEventListener('click', () => {
-    document.querySelectorAll('.admin-tab').forEach(other => {
-      other.classList.toggle('is-active', other === tab);
-      other.setAttribute('aria-selected', String(other === tab));
-    });
-    for (const name of Object.keys(TAB_LOADERS)) {
-      document.getElementById(`tab-${name}-content`).hidden = name !== tab.dataset.tab;
-    }
+    markTab(tab.dataset.tab);
+    history.replaceState(null, '', `#${tab.dataset.tab}`); // обновление страницы оставляет на той же вкладке
     TAB_LOADERS[tab.dataset.tab]();
   });
 });
@@ -474,8 +489,10 @@ const cellLabel = key => t(key).replace(/:$/, '');
 
 // Значок магазина тот же, что на витрине. Площадку без значка рисуем буквой на её цвете
 const SHOP_ICONS = new Set(['uzum', 'olcha', 'texnomart', 'mediapark', 'asaxiy', 'idea', 'elmakon', 'zoodmall']);
+// На демо значки лежат по другому адресу: его пишет web/src/lib/server/demo/panel-page.ts
+const LOGOS = document.documentElement.dataset.logos || '/assets/img/logos/';
 const shopMark = (id, name, color, size = '') => SHOP_ICONS.has(id)
-  ? `<img class="marketplace-card__avatar ${size}" src="/assets/img/logos/${id}.webp" alt="" width="32" height="32">`
+  ? `<img class="marketplace-card__avatar ${size}" src="${LOGOS}${id}.webp" alt="" width="32" height="32">`
   : `<span class="marketplace-card__avatar ${size}" style="--shop: ${esc(color || '')}" aria-hidden="true">${esc(firstGrapheme(name || id))}</span>`;
 
 function renderIntegrationCards(platforms) {
@@ -880,7 +897,7 @@ function renderErrors(errors) {
       <td class="cell-wrap" data-label="${esc(t('err.page'))}">${esc(e.page)}</td>
       <td class="cell-nowrap" data-label="${esc(t('err.browser'))}">${esc(String(e.browser || '').replace(' · ', ', '))}</td>
       <td class="num" data-label="${esc(t('err.count'))}"><strong>${fmt(e.count)}</strong></td>
-      <td><button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" data-resolve-error="${Number(e.id)}">${esc(t('err.resolve'))}</button></td>
+      <td class="cell-end"><button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" data-resolve-error="${Number(e.id)}">${esc(t('err.resolve'))}</button></td>
     </tr>
   `).join('');
 }
@@ -924,7 +941,9 @@ document.getElementById('admin-theme-toggle').addEventListener('click', () => {
 });
 
 // Initial Boot with selected language
-applyLanguage(ADMIN_LANG); // она же загружает первую вкладку
+if (Object.hasOwn(TAB_LOADERS, location.hash.slice(1))) markTab(location.hash.slice(1));
+applyLanguage(ADMIN_LANG); // она же загружает открытую вкладку
+document.documentElement.dataset.hydrated = ''; // тексты на своём языке: панель можно показать (admin.css)
 
 // Delegated controls are compatible with a strict script CSP.
 document.addEventListener('click', event => {

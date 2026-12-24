@@ -68,7 +68,7 @@ test('a guest gets no closed price from any answer', () => {
 test('signing in opens prices and remembers no email or password', () => {
 	const { ask, jar } = visitor();
 	const { data } = ask('POST', '/api/auth/register', { email: 'real@person.uz', password: 'secret-word', name: 'Real', lang: 'uz', region: 'samarkand' });
-	expect(data.user).toMatchObject({ name: 'Demo mehmon', region: 'samarkand', lang: 'uz', isAdmin: false });
+	expect(data.user).toMatchObject({ name: 'Demo mehmon', region: 'samarkand', lang: 'uz', isAdmin: true });
 	expect(JSON.stringify([...jar])).not.toMatch(/real@person|secret-word|Real/);
 	const list = ask('GET', '/api/products').data;
 	expect(list.unlocked).toBe(true);
@@ -109,7 +109,7 @@ test('broken input is refused and never breaks the answer', () => {
 	expect(ask('POST', '/api/tracked', { product_id: 'f10', target_price: -5 }).status).toBe(422);
 	expect(ask('PUT', '/api/compare', ['f01', 'f02', 'f03', 'f04', 'f05']).status).toBe(422);
 	expect(ask('POST', '/api/ai/bundle-builder', { query: 'x' }).status).toBe(422);
-	expect(ask('GET', '/api/admin/errors').status).toBe(404);
+	expect(ask('GET', '/api/admin/unknown').status).toBe(404);
 	jar.set('demo-compare', '{oops');
 	jar.set('demo-searches', '[1,2]');
 	jar.set('demo-track-f01', 'NaN');

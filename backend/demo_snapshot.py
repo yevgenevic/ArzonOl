@@ -67,21 +67,27 @@ def build(db) -> dict[str, object]:
         },
         "kits": [{"query": q, "budget": b, "ids": [it["id"] for it in kits.pick_kit(items, q, b)]} for q, b in KIT_QUERIES],
     }
-    # Отчёт о спросе — последним: для него в базу добавляются демо-покупатели
-    files["demand"] = demand(db)
+    # Админка — последней: для неё в базу добавляются демо-покупатели
+    files.update(panel(db))
     return files
 
 
-def demand(db) -> dict[str, object]:
-    """Отчёт о спросе для страницы /{язык}/analytics. День постоянный, к сегодняшнему даты двигает demand.ts."""
+def panel(db) -> dict[str, object]:
+    """Ответы админки для демо: /admin только для просмотра. День постоянный, к сегодняшнему время двигает panel.ts."""
     import admin_routes
+    import error_routes
     import seed_demo
 
     seed_demo.now = lambda: DEMAND_NOW
     with contextlib.redirect_stdout(io.StringIO()):
         seed_demo.seed_demo()
     today = (DEMAND_NOW + timedelta(hours=5)).date()
-    return {str(days): admin_routes.demand_report(db, days, today) for days in admin_routes.PERIODS}
+    return {
+        "demand": {str(days): admin_routes.demand_report(db, days, today) for days in admin_routes.PERIODS},
+        "panel": {"now": DEMAND_NOW.strftime("%Y-%m-%d %H:%M:%S"),
+                  "integrations": admin_routes.admin_integrations(None, db),
+                  "errors": error_routes.list_errors(None, db)["errors"]},
+    }
 
 
 def path_of(name: str) -> Path:

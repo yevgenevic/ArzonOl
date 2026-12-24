@@ -108,6 +108,8 @@
 					<span id="auth-submit-label">{t(busy ? 'auth.busyLogin' : 'auth.demoEnter')}</span>
 					<svg class="auth-card__submit-arrow" aria-hidden="true"><use href="#i-arrow-right" /></svg>
 				</button>
+				<!-- Входить не нужно: панель в демо открыта всем и только для просмотра -->
+				<a class="auth-card__admin" href="/admin?lang={i18n.lang}#analytics" data-sveltekit-reload>{t('auth.demoAdmin')}</a>
 				<div class="auth-card__security">
 					<svg aria-hidden="true"><use href="#i-shield" /></svg>
 					<span>{t('auth.demoNote')}</span>

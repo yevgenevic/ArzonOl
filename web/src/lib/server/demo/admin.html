@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boshqaruv paneli | ArzonOL</title>
+<link rel="icon" type="image/png" href="/assets/img/logo-blue.png">
+<!-- Тема до первой отрисовки: тот же выбор, что на витрине (arzonol:theme-choice) -->
+<script src="/assets/js/theme-init.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/styles.css?v=25">
+<!-- Общие стили старой витрины. Новые цвета, шрифт и скругления задаёт admin.css -->
+<link rel="stylesheet" href="/assets/css/theme-tsennik.css?v=25">
+<link rel="stylesheet" href="/assets/css/admin.css?v=14">
+</head>
+<body>
+
+<div class="admin-layout">
+<p class="demo-notice" data-i18n="demo.notice"></p>
+  <!-- Top Head -->
+  <header class="admin-head">
+    <div class="admin-title-wrap">
+      <img src="/assets/img/logo-blue.png" alt="ArzonOL" class="admin-logo" width="36" height="36">
+      <h1 class="admin-title" data-i18n="title">Boshqaruv paneli</h1>
+    </div>
+    <div class="admin-nav-actions">
+      <!-- Language switcher -->
+      <div class="admin-lang-switch">
+        <button type="button" class="admin-lang-btn" data-admin-lang="uz">UZ</button>
+        <button type="button" class="admin-lang-btn" data-admin-lang="ru">RU</button>
+        <button type="button" class="admin-lang-btn" data-admin-lang="en">EN</button>
+      </div>
+      <button class="admin-btn-back" type="button" id="admin-theme-toggle"></button>
+      <a class="admin-btn-back" href="/" data-i18n="nav.back">Saytga qaytish</a>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="admin-tabs" role="tablist">
+    <button class="admin-tab is-active" type="button" role="tab" aria-selected="true" data-tab="integrations">
+      <span data-i18n="tab.integrations">Do‘konlar</span>
+    </button>
+    <button class="admin-tab" type="button" role="tab" aria-selected="false" data-tab="analytics">
+      <span data-i18n="tab.analytics">Talab va tahlil</span>
+    </button>
+    <button class="admin-tab" type="button" role="tab" aria-selected="false" data-tab="errors">
+      <span data-i18n="tab.errors">Xatolar</span>
+    </button>
+  </nav>
+
+  <!-- TAB 1: INTEGRATIONS -->
+  <main id="tab-integrations-content">
+    <!-- KPI Tiles -->
+    <div class="tiles" id="integration-tiles">
+      <div class="tile-stat">
+        <div class="tile-stat__value" id="kpi-total-platforms">0</div>
+        <div class="tile-stat__label" data-i18n="kpi.platforms">Ro‘yxatdagi do‘konlar</div>
+      </div>
+      <div class="tile-stat">
+        <div class="tile-stat__value" id="kpi-active-platforms">0</div>
+        <div class="tile-stat__label" data-i18n="kpi.active">Ulangan do‘konlar</div>
+      </div>
+      <div class="tile-stat">
+        <div class="tile-stat__value" id="kpi-total-offers">0</div>
+        <div class="tile-stat__label" data-i18n="kpi.offers">Katalogdagi narxlar</div>
+      </div>
+      <div class="tile-stat">
+        <div class="tile-stat__value tile-stat__value--text" id="kpi-last-sync">…</div>
+        <div class="tile-stat__label" data-i18n="kpi.lastSync">Narxlar oxirgi yangilangan</div>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="section-toolbar">
+      <h2 class="section-title" data-i18n="section.sources">Narx manbalari</h2>
+      <div class="section-actions">
+        <button class="btn-admin btn-admin--secondary" type="button" id="btn-sync-all">
+          <span class="spinner" id="sync-all-icon" aria-hidden="true"></span><span data-i18n="btn.syncAll">Barchasini demo ishga tushirish</span>
+        </button>
+        <button class="btn-admin btn-admin--primary" type="button" id="btn-add-platform">
+          <span data-i18n="btn.addPlatform">Do‘kon qo‘shish</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Cards Grid -->
+    <div class="table-wrap marketplaces-grid" id="marketplaces-grid"></div>
+
+    <!-- Sync Logs -->
+    <div class="logs-panel">
+      <div class="section-toolbar">
+        <h2 class="section-title section-title--sm" data-i18n="section.logs">Yangilanishlar jurnali</h2>
+        <button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" id="btn-refresh-logs">
+          <span data-i18n="btn.refreshLogs">Yangilash</span>
+        </button>
+      </div>
+      <div class="table-wrap">
+        <table class="logs-table logs-table--cards">
+          <thead>
+            <tr>
+              <th data-i18n="th.time">Vaqt</th>
+              <th data-i18n="th.platform">Do‘kon</th>
+              <th data-i18n="th.status">Holat</th>
+              <th data-i18n="th.updated">Yangilandi</th>
+              <th data-i18n="th.message">Xabar</th>
+            </tr>
+          </thead>
+          <tbody id="logs-tbody">
+            <tr><td colspan="5" class="cell-empty" data-i18n="logs.loading">Yuklanmoqda…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- TAB 2: ANALYTICS -->
+  <main id="tab-analytics-content" hidden>
+    <div class="section-toolbar">
+      <h2 class="section-title" data-i18n="an.title">Talab</h2>
+      <div class="periods" role="group" data-i18n-label="an.period">
+        <button type="button" data-days="30" aria-pressed="true" data-i18n="an.p30">30 kun</button>
+        <button type="button" data-days="90" aria-pressed="false" data-i18n="an.p90">90 kun</button>
+        <button type="button" data-days="364" aria-pressed="false" data-i18n="an.p364">Yil</button>
+      </div>
+    </div>
+    <div id="analytics-body"></div>
+    <p class="admin-note" data-i18n="an.notice">
+      Ko‘rish va qidiruvlar hamma uchun, mehmonlar uchun ham hisoblanadi.
+    </p>
+  </main>
+
+  <!-- TAB 3: ERRORS — сбои скриптов у покупателей, приходят с витрины в /api/errors -->
+  <main id="tab-errors-content" hidden>
+    <div class="logs-panel">
+      <div class="section-toolbar">
+        <h2 class="section-title section-title--sm" data-i18n="err.title">Xaridorlardagi xatolar</h2>
+        <div class="section-actions">
+          <button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" id="btn-refresh-errors">
+            <span data-i18n="btn.refreshLogs">Yangilash</span>
+          </button>
+          <button class="btn-admin btn-admin--secondary btn-admin--sm" type="button" id="btn-clear-errors">
+            <span data-i18n="err.resolveAll">Hammasini tuzatildi deb belgilash</span>
+          </button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="logs-table logs-table--cards">
+          <thead>
+            <tr>
+              <th data-i18n="err.last">Oxirgi marta</th>
+              <th data-i18n="err.message">Xato</th>
+              <th data-i18n="err.page">Sahifa</th>
+              <th data-i18n="err.browser">Brauzer</th>
+              <th data-i18n="err.count">Necha marta</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="errors-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <p class="admin-note" data-i18n="err.notice">
+      Bir xil xatolar bitta qatorga birlashtiriladi. Manzillar so‘rov parametrlarisiz saqlanadi; foydalanuvchi ma’lumotlari yozilmaydi.
+    </p>
+  </main>
+</div>
+
+<!-- Modal: Configure Marketplace -->
+<div class="admin-modal-overlay" id="settings-modal" hidden>
+  <div class="admin-modal">
+    <div class="admin-modal__head">
+      <div class="admin-modal__brand">
+        <div id="modal-brand-avatar"></div>
+        <h3 class="admin-modal__title" id="modal-platform-name" data-i18n="modal.settingsTitle">Do‘kon sozlamalari</h3>
+      </div>
+      <button class="admin-modal__close" type="button" data-close-modal aria-label="Close">×</button>
+    </div>
+
+    <form id="settings-form">
+      <input type="hidden" id="form-platform-id">
+
+      <div class="form-group">
+        <label class="form-label" data-i18n="modal.integrationType">Narxlar qayerdan olinadi</label>
+        <div class="type-radios">
+          <label class="type-radio" id="type-radio-api">
+            <input type="radio" name="integration_type" value="api">
+            <span data-i18n="type.api">Do‘kon API</span>
+          </label>
+          <label class="type-radio" id="type-radio-feed">
+            <input type="radio" name="integration_type" value="feed">
+            <span data-i18n="type.feed">Narxlar fayli</span>
+          </label>
+          <label class="type-radio" id="type-radio-scraper">
+            <input type="radio" name="integration_type" value="scraper">
+            <span data-i18n="type.scraper">Saytdan yig‘ish</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="form-api-key" data-i18n="modal.apiKey">Kirish kaliti (API)</label>
+        <input class="form-input" id="form-api-key" type="text" autocomplete="off" maxlength="2048">
+        <div class="form-hint" data-i18n="modal.apiKeyHint">Do‘kon beradigan maxfiy kalit</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="form-feed-url" data-i18n="modal.feedUrl">Narxlar havolasi</label>
+        <input class="form-input" id="form-feed-url" type="url" placeholder="https://marketplace.uz/feed.xml" required maxlength="2048">
+        <div class="form-hint" data-i18n="modal.feedUrlHint">Tovarlar yozilgan XML, YML yoki JSON fayl yoki API manzili</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="form-affiliate" data-i18n="modal.affiliate">Hamkorlik havolasi parametrlari</label>
+        <input class="form-input" id="form-affiliate" type="text" placeholder="ref=arzonol&amp;sub={click_id}" maxlength="500" autocomplete="off">
+        <div class="form-hint" data-i18n="modal.affiliateHint">Do‘konga o‘tish havolasiga qo‘shiladi. {click_id}: o‘tish raqami. Bo‘sh bo‘lsa, utm belgilari qo‘yiladi</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="form-interval" data-i18n="modal.interval">Qanchalik tez-tez yangilansin (hozircha faqat sozlama)</label>
+        <select class="form-select" id="form-interval">
+          <option value="15">15 daqiqa</option>
+          <option value="30">30 daqiqa</option>
+          <option value="60">1 soat</option>
+          <option value="360">6 soat</option>
+          <option value="1440">1 kunda 1 marta</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="form-status" data-i18n="modal.status">Holati</label>
+        <select class="form-select" id="form-status">
+          <option value="active" data-i18n="modal.activeOpt">Yoqilgan</option>
+          <option value="paused" data-i18n="modal.pausedOpt">To‘xtatilgan</option>
+        </select>
+      </div>
+
+      <div class="test-result-box" id="modal-test-result"></div>
+
+      <div class="form-actions">
+        <button class="btn-admin btn-admin--secondary" type="button" id="btn-test-connection">
+          <span data-i18n="modal.btnTest">Aloqani tekshirish</span>
+        </button>
+        <button class="btn-admin btn-admin--primary" type="submit">
+          <span data-i18n="modal.btnSave">Saqlash</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Add Platform -->
+<div class="admin-modal-overlay" id="add-platform-modal" hidden>
+  <div class="admin-modal">
+    <div class="admin-modal__head">
+      <h3 class="admin-modal__title" data-i18n="modal.addTitle">Yangi do‘kon</h3>
+      <button class="admin-modal__close" type="button" data-close-modal aria-label="Close">×</button>
+    </div>
+
+    <form id="add-platform-form">
+      <div class="form-group">
+        <label class="form-label" for="new-platform-name" data-i18n="modal.nameLabel">Do‘kon nomi</label>
+        <input class="form-input" id="new-platform-name" type="text" placeholder="Masalan: Sello Market" data-i18n-placeholder="modal.namePlaceholder" required minlength="2" maxlength="50">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="new-platform-id" data-i18n="modal.idLabel">Lotincha qisqa nom</label>
+        <input class="form-input" id="new-platform-id" type="text" placeholder="sello" required minlength="2" maxlength="30" pattern="[a-z0-9][a-z0-9_-]*">
+        <div class="form-hint" data-i18n="modal.idHint">Kichik lotin harflari va raqamlar, probellarsiz</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="new-platform-color" data-i18n="modal.colorLabel">Brend rangi</label>
+        <div class="color-field">
+          <input class="form-input" id="new-platform-color" type="text" value="#1550e6" required pattern="#[0-9a-fA-F]{6}" maxlength="7">
+          <input class="color-field__picker" type="color" id="new-platform-color-picker" value="#1550e6" aria-label="HEX">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="new-platform-site" data-i18n="modal.siteLabel">Do‘kon sayti</label>
+        <input class="form-input" id="new-platform-site" type="url" placeholder="https://sello.uz" maxlength="2048">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="new-platform-type" data-i18n="modal.integrationType">Narxlar qayerdan olinadi</label>
+        <select class="form-select" id="new-platform-type">
+          <option value="api" data-i18n="type.api">Do‘kon API</option>
+          <option value="feed" data-i18n="type.feed">Narxlar fayli</option>
+          <option value="scraper" data-i18n="type.scraper">Saytdan yig‘ish</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="new-platform-feed" data-i18n="modal.feedLabel">Narxlar havolasi</label>
+        <input class="form-input" id="new-platform-feed" type="url" placeholder="https://sello.uz/export/feed.xml" maxlength="2048">
+      </div>
+
+      <div class="form-actions">
+        <button class="btn-admin btn-admin--primary" type="submit">
+          <span data-i18n="modal.btnAddSubmit">Do‘kon qo‘shish</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<noscript><p class="admin-note">JavaScript yoqilmagan · Включите JavaScript · Turn on JavaScript</p></noscript>
+<div class="toast-notify" id="admin-toast" role="status" aria-live="polite"></div>
+
+<script src="/assets/js/api.js?v=4"></script>
+<!-- Модуль: сам берёт admin-demand.js и admin-charts.js -->
+<script type="module" src="/assets/js/admin.js?v=17"></script>
+</body>
+</html>

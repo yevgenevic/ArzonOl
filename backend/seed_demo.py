@@ -48,6 +48,14 @@ QUERIES = [
 POPULAR = ["t01", "t03", "t02", "t04", "f01", "f10", "q01", "t09", "f03", "q02", "t11", "f04"]
 
 
+# Образцы для вкладки «Ошибки»: текст, страница, браузер, сколько раз, первый и последний раз (часов назад)
+SAMPLE_ERRORS = [
+    ("Example: Failed to fetch", "/ru/search", "Safari · iOS", 7, 74, 3),
+    ("Example: The operation was aborted", "/uz/category/mebel", "Chrome · Android", 4, 52, 20),
+    ("Example: Script error", "/ru/compare", "Chrome · Windows", 2, 49, 47),
+]
+
+
 def now() -> datetime:
     """Сейчас, UTC. Снимок для демо (demo_snapshot.py) подставляет сюда постоянный день."""
     return datetime.now(timezone.utc)
@@ -184,6 +192,20 @@ def seed_demo() -> None:
                 "INSERT INTO outbound_clicks (product_id, platform_id, user_id, price, source, created_at) VALUES (?,?,?,?,?,?)",
                 (pid, offer["platform_id"], uid, offer["price"], random.choice(["sheet", "page", "buy", "compare"]), rand_visit()),
             )
+
+        # Вкладки «Магазины» и «Ошибки» в админке: без строк их не показать
+        def ago(hours: int) -> str:
+            return (now() - timedelta(hours=hours)).strftime("%Y-%m-%d %H:%M:%S")
+
+        for shop, hours in (("uzum", 2), ("olcha", 2), ("asaxiy", 2), ("texnomart", 27), ("mediapark", 51)):
+            conn.execute(
+                "INSERT INTO sync_logs (platform_id, status, items_updated, message, created_at) VALUES (?, 'demo', 0, ?, ?)",
+                (shop, "Демо-запуск: цены не обновлялись, внешний запрос не выполнялся", ago(hours)))
+        for n, (message, page, browser, count, first, last) in enumerate(SAMPLE_ERRORS):
+            conn.execute(
+                """INSERT INTO client_errors (fingerprint, message, source, stack, page, browser, count, first_seen, last_seen)
+                   VALUES (?,?,?,?,?,?,?,?,?)""",
+                (f"sample-{n}", message, "/_app/example.js", "at example (/_app/example.js:1:1)", page, browser, count, ago(first), ago(last)))
 
     counts = {t: conn.execute(f"SELECT COUNT(*) c FROM {t}").fetchone()["c"]
               for t in ("users", "tracked_products", "compare_items",

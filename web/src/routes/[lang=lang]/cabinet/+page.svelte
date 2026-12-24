@@ -248,7 +248,7 @@
 
 				<div class="cab-profile-card__actions">
 					<!-- Админ-панель — только тому, у кого есть права -->
-					<a class="btn btn--ghost cab-profile-card__admin" id="cabinet-admin" href="/admin" hidden={!user.isAdmin} data-sveltekit-reload>{t('cabinet.admin')}</a>
+					<a class="btn btn--ghost cab-profile-card__admin" id="cabinet-admin" href="/admin?lang={i18n.lang}{catalog.refs.standalone ? '#analytics' : ''}" hidden={!user.isAdmin} data-sveltekit-reload>{t('cabinet.admin')}</a>
 					<button class="btn-cab-logout" type="button" id="cab-logout-btn" onclick={logout}>
 						<svg aria-hidden="true"><use href="#i-close" /></svg>
 						<span>{t('auth.logout')}</span>

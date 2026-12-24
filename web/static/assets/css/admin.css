@@ -137,6 +137,21 @@ body {
   color: var(--ad-muted);
 }
 
+/* Демо только для просмотра: сюда приходят по ссылке, поэтому оговорка заметнее */
+.admin-layout .demo-notice--view {
+  margin-bottom: 20px;
+  padding: 14px 20px;
+  border-radius: var(--ad-panel);
+  background: var(--ad-tile);
+  color: var(--ad-ink);
+  font-size: var(--ad-t-md);
+}
+
+/* В разметке узбекские тексты: до перевода на язык человека панель не показываем */
+html:not([data-hydrated]) .admin-layout {
+  visibility: hidden;
+}
+
 .admin-head {
   display: flex;
   flex-wrap: wrap;
@@ -470,6 +485,11 @@ body {
 
 .ledger__actions .btn-admin + .btn-admin {
   margin-left: 4px;
+}
+
+/* Кнопка в конце строки стоит у правого края, под кнопками над таблицей */
+.logs-table .cell-end {
+  text-align: right;
 }
 
 .shop {
@@ -1634,6 +1654,10 @@ body {
 
   .logs-table.logs-table--cards tbody td:not([data-label]) {
     padding: 0;
+  }
+
+  .logs-table .cell-end {
+    text-align: left;
   }
 }
 

@@ -452,6 +452,30 @@
 	box-shadow: none;
 }
 
+/* Демо: посмотреть админку, не входя. Тише главной кнопки, но того же размера */
+:root .auth-card__admin {
+	display: grid;
+	place-items: center;
+	min-height: 48px;
+	padding: 6px 16px;
+	border: 1px solid var(--color-faint-border);
+	border-radius: 14px;
+	color: var(--color-ink-black);
+	font-size: 15px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	text-align: center;
+	text-decoration: none;
+	transition: border-color 160ms ease, color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	:root .auth-card__admin:hover {
+		border-color: var(--color-shop-violet);
+		color: var(--color-shop-violet);
+	}
+}
+
 :root .ai-fab {
 	background: var(--color-shop-violet);
 	color: var(--color-pure-white);

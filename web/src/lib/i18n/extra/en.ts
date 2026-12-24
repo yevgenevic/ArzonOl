@@ -64,7 +64,6 @@ export default {
 	// Подвал: вместо «Политика · Условия · Демо-версия» — этих документов ещё нет
 	"footer.demo": "Demo version",
 	"cookie.short": "ArzonOL uses cookies. If you allow it, we will also remember your searches.",
-	"footer.analytics": "Demand analytics",
 	"footer.faq": "Questions and answers",
 	"footer.contacts": "Contacts",
 	// Главная: разброс цен, плитки категорий, комплект под бюджет, как это работает
@@ -103,6 +102,7 @@ export default {
 	"auth.demoTitle": "Demo sign-in",
 	"auth.demoSub": "No email or password needed. Signing in opens every shop's price, tracking and comparison.",
 	"auth.demoEnter": "Enter the demo",
+	"auth.demoAdmin": "View as administrator",
 	"auth.demoNote": "Tracking, comparison and history are kept in this browser and erased when you sign out.",
 	"cabinet.demoTitle": "Demo access",
 	"aiChat.fastest": "{shop} delivers fastest: {n} days on average across {count} products in stock."

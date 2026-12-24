@@ -1,6 +1,6 @@
 /* Отчёт о спросе: показатели, графики, рейтинги. Один и тот же код рисует его в админке
-   (admin.js) и на странице /{язык}/analytics демо-версии сайта. Там лежат копии этого файла,
-   admin-charts.js и admin.css — web/static/demand/; совпадение проверяет demand-page.test.ts */
+   (admin.js), настоящей и на демо-ссылке. Копии файлов админки для демо лежат в
+   web/static/assets/ и web/src/lib/server/demo/admin.html; совпадение проверяет panel.test.ts */
 import { Charts } from './admin-charts.js';
 
 export const DEMAND_I18N = {

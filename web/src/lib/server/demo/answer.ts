@@ -7,6 +7,7 @@ import closed from './offers.json';
 import { demoGet } from './index.ts';
 import { upToNow } from './months.ts';
 import { DEFAULT_BUDGET, kindWords, kitTopic, mentions, pickKit, wordsOf, type KitItem } from './kits.ts';
+import { panelAnswer } from './panel.ts';
 
 /* Сервер для демо без бэкенда: те же ответы, что у FastAPI, но памяти у него нет.
    Всё, что накопил человек (вход, отслеживание, сравнение, просмотры), лежит в
@@ -86,17 +87,18 @@ const signIn: DemoAnswer = { status: 401, data: { detail: 'Требуется в
 
 /* ---------- Человек ---------- */
 
+// isAdmin: в демо админка открыта всем, но только для просмотра (panel.ts)
 const NAMES: Record<Lang, string> = { ru: 'Гость демо', uz: 'Demo mehmon', en: 'Demo guest' };
 
 function readUser(cookies: Cookies) {
 	const saved = object(parsed(cookies.get(USER)));
 	if (!Object.keys(saved).length) return null;
-	return { id: 1, email: 'demo@example.com', name: string(saved.name, 80), region: regionOf(saved.region), lang: langOf(saved.lang), isAdmin: false };
+	return { id: 1, email: 'demo@example.com', name: string(saved.name, 80), region: regionOf(saved.region), lang: langOf(saved.lang), isAdmin: true };
 }
 
 function writeUser(cookies: Cookies, name: string, region: unknown, lang: unknown) {
 	cookies.set(USER, JSON.stringify({ name, region: regionOf(region), lang: langOf(lang) }), OPTIONS);
-	return { status: 200, data: { user: { id: 1, email: 'demo@example.com', name, region: regionOf(region), lang: langOf(lang), isAdmin: false } } };
+	return { status: 200, data: { user: { id: 1, email: 'demo@example.com', name, region: regionOf(region), lang: langOf(lang), isAdmin: true } } };
 }
 
 /* Записи вида demo-track-f10=2900000, по одной на товар */
@@ -289,6 +291,9 @@ export function demoAnswer({ method, path, query, body }: DemoRequest, cookies: 
 	const route = `${method} ${path}`;
 	const [, id] = path.match(/^\/api\/(?:products|tracked|ai\/price-advisor|ai\/reviews-summary|analytics\/view)\/([^/]+)$/) ?? [];
 	const product = id ? byId.get(id) : undefined;
+
+	const admin = panelAnswer(method, path, query);
+	if (admin) return admin;
 
 	if (route === 'GET /api/products') return { status: 200, data: { unlocked: Boolean(user), products: user ? member.map(dated) : guest } };
 	if (method === 'GET' && path.startsWith('/api/products/') && id)

@@ -64,7 +64,6 @@ export default {
 	// Подвал: вместо «Политика · Условия · Демо-версия» — этих документов ещё нет
 	"footer.demo": "Demo-versiya",
 	"cookie.short": "ArzonOL cookies ishlatadi. Ruxsat bersangiz, qidiruv so'rovlaringizni ham eslab qolamiz.",
-	"footer.analytics": "Talab tahlili",
 	"footer.faq": "Savol va javoblar",
 	"footer.contacts": "Aloqa",
 	// Главная: разброс цен, плитки категорий, комплект под бюджет, как это работает
@@ -103,6 +102,7 @@ export default {
 	"auth.demoTitle": "Demoga kirish",
 	"auth.demoSub": "Pochta va parol kerak emas. Kirgandan so'ng barcha do'konlar narxi, kuzatuv va taqqoslash ochiladi.",
 	"auth.demoEnter": "Demoga kirish",
+	"auth.demoAdmin": "Administrator sifatida ko‘rish",
 	"auth.demoNote": "Kuzatuv, taqqoslash va tarix shu brauzerda saqlanadi va chiqqandan so'ng o'chiriladi.",
 	"cabinet.demoTitle": "Demo kirish",
 	"aiChat.fastest": "Eng tez yetkazadigan do'kon: {shop}, mavjud tovarlar bo'yicha o'rtacha {n} kun ({count} ta tovar)."
