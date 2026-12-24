@@ -3,6 +3,7 @@
 	import { createSearch } from '#lib/catalog/search.ts';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
+	import { photoSet } from '#lib/photo.ts';
 	import { groupDigits, priceInput } from '#lib/seller/input.ts';
 	import { glue, type SellerTexts } from '#lib/seller/texts.ts';
 	import type { Cabinet, SellerItem } from '#lib/seller/types.ts';
@@ -124,7 +125,7 @@
 				{#each found as p (p.id)}
 					<li>
 						<button type="button" onclick={() => pick(p)}>
-							<img src={p.image} alt="" width="56" height="56" loading="lazy" />
+							<img src={p.image} srcset={photoSet(p.image)} sizes="56px" alt="" width="56" height="56" loading="lazy" />
 							<span><b>{glue(i18n.tr(p.title))}</b><span>{mine.has(p.id) ? s.mine : p.minPrice ? `${s.siteFrom} ${groupDigits(p.minPrice)} ${s.sum}` : s.siteNone}</span></span>
 							<svg aria-hidden="true"><use href="#i-chevron-right" /></svg>
 						</button>
@@ -139,7 +140,7 @@
 		{:else if step === 'price' && picked}
 			<form class="seller-form" novalidate onsubmit={savePrice}>
 				<div class="seller-picked">
-					<img src={picked.image} alt="" width="72" height="72" />
+					<img src={picked.image} srcset={photoSet(picked.image)} sizes="72px" alt="" width="72" height="72" />
 					<span><b>{glue(i18n.tr(picked.title))}</b><span>{picked.low === null ? s.siteNone : `${mine.has(picked.id) ? s.col.low : s.siteFrom} ${groupDigits(picked.low)} ${s.sum}`}</span></span>
 				</div>
 				{@render priceField(s.price)}

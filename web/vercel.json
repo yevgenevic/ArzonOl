@@ -1,0 +1,13 @@
+{
+	"$schema": "https://openapi.vercel.sh/vercel.json",
+	"headers": [
+		{
+			"source": "/(photos|logos|winter|assets/img)/(.*)",
+			"headers": [{ "key": "cache-control", "value": "public, max-age=604800, stale-while-revalidate=2592000" }]
+		},
+		{
+			"source": "/(logo-blue.webp|icon.png)",
+			"headers": [{ "key": "cache-control", "value": "public, max-age=604800, stale-while-revalidate=2592000" }]
+		}
+	]
+}

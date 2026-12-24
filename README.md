@@ -78,6 +78,18 @@ npm run test:e2e            # сквозные тесты в браузере (P
 Включается сам 1 декабря и убирается 1 марта по ташкентскому времени, даты — в
 `web/src/lib/season.ts`, вид — в `web/src/lib/styles/winter.css`.
 
+## Фото товаров
+
+Покупателю отдаются лёгкие копии снимков из `web/static/photos/` — три ширины в WebP, браузер сам
+берёт нужную. Исходник из `/assets/img/products/` остаётся запасным. Добавили или заменили фото —
+пересоздайте копии, иначе не пройдёт `npx vitest run` (нужен `cwebp`: `brew install webp`):
+
+```bash
+cd web && node scripts/photos.mjs
+```
+
+На Vercel браузер помнит картинки неделю (`web/vercel.json`).
+
 ## Демо без сервера (Vercel)
 
 С `API_ORIGIN=demo` (на Vercel — по умолчанию) витрина работает без FastAPI: каталог берётся из снимка в

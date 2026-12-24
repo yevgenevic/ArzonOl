@@ -4,6 +4,7 @@
 	import { shopIcon } from '#lib/catalog/logos.ts';
 	import { lowestPrice, savings } from '#lib/catalog/prices.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
+	import { photoSet } from '#lib/photo.ts';
 	import { dialogs } from '#lib/state/dialogs.svelte.ts';
 	import { isPlainClick, productSheet } from '#lib/state/product.svelte.ts';
 	import type { Product, Showcase } from '#lib/types.ts';
@@ -52,7 +53,7 @@
 		<p class="home-sub">{t('gap.sub')}</p>
 		<div class="gap__grid">
 			<div class="gap__main">
-				<div class="gap__photo"><img src={product.image} alt="" loading="lazy" /></div>
+				<div class="gap__photo"><img src={product.image} srcset={photoSet(product.image)} sizes="(max-width: 1023px) 186px, 320px" alt="" loading="lazy" /></div>
 				<div class="gap__body">
 					<span class="gap__brand">{product.brand}</span>
 					<h3 class="gap__name"><a href={productPath(product, i18n.lang)} onclick={(e) => open(product, e)}>{tr(product.title)}</a></h3>
@@ -89,7 +90,7 @@
 				{#each more as item (item.product.id)}
 					<li>
 						<a class="gap__row" href={productPath(item.product, i18n.lang)} onclick={(e) => open(item.product, e)}>
-							<span class="gap__thumb"><img src={item.product.image} alt="" loading="lazy" /></span>
+							<span class="gap__thumb"><img src={item.product.image} srcset={photoSet(item.product.image)} sizes="92px" alt="" loading="lazy" /></span>
 							<span class="gap__info">
 								<b>{tr(item.product.title)}</b>
 								<span>{formatPriceFrom(item.price)}</span>

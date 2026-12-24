@@ -5,6 +5,7 @@
 	import { lowestPrice } from '#lib/catalog/prices.ts';
 	import { createSearch } from '#lib/catalog/search.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
+	import { photoSet } from '#lib/photo.ts';
 	import { readRecent, rememberSearch, searchBox } from '#lib/state/search.svelte.ts';
 	import type { Product } from '#lib/types.ts';
 	import { productSheet } from '#lib/state/product.svelte.ts';
@@ -195,7 +196,7 @@
 {#snippet item(product: Product, index: number)}
 	{@const price = lowestPrice(product)}
 	<button class={['suggest__item', active === index && 'is-active']} type="button" id={optionId(index)} data-suggest={product.id} role="option" tabindex="-1" aria-selected={active === index} onclick={() => pickProduct(product)}>
-		<img class="suggest__thumb" src={product.thumbs?.[0] || product.image} alt="" loading="lazy" />
+		<img class="suggest__thumb" src={product.thumbs?.[0] || product.image} srcset={photoSet(product.thumbs?.[0] || product.image)} sizes="64px" alt="" loading="lazy" />
 		<span>
 			<span class="suggest__title">{tr(product.title)}</span><br />
 			<span class="suggest__brand">{product.brand}, {price === null ? t('sheet.outOfStock') : formatPriceFrom(price)}</span>

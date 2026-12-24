@@ -3,6 +3,7 @@
 	import { bestOffer, inStockCount, offersCount, priceRange, savings, totalBundleSavings } from '#lib/catalog/prices.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import { createOverlay } from '#lib/overlay.svelte.ts';
+	import { photoSet } from '#lib/photo.ts';
 	import { dialogs } from '#lib/state/dialogs.svelte.ts';
 	import { productSheet } from '#lib/state/product.svelte.ts';
 	import { session } from '#lib/state/session.svelte.ts';
@@ -73,7 +74,7 @@
 									<th class="matrix-col">
 										<div class="matrix-product-card">
 											<button class="matrix-remove-btn" type="button" data-del-compare={p.id} aria-label={t('compare.remove')} onclick={() => remove(p.id)}><svg aria-hidden="true"><use href="#i-close" /></svg></button>
-											<img src={p.thumbs[0] || p.image} alt="" loading="lazy" />
+											<img src={p.thumbs[0] || p.image} srcset={photoSet(p.thumbs[0] || p.image)} sizes="100px" alt="" loading="lazy" />
 											<div class="matrix-product-brand">{p.brand}</div>
 											<div class="matrix-product-title">{tr(p.title)}</div>
 										</div>

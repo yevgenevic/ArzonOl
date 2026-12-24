@@ -9,6 +9,7 @@
 	import Stars from './Stars.svelte';
 	import { productSheet } from '#lib/state/product.svelte.ts';
 	import { lowestPrice } from '#lib/catalog/prices.ts';
+	import { photoSet } from '#lib/photo.ts';
 
 	const i18n = useI18n();
 	const { t, tr } = i18n;
@@ -35,7 +36,7 @@
 	<div class="page hero__grid">
 		<div class="hero__copy">
 			<h1 class="wordmark">
-				<span class="wordmark__main">Arzon</span><span class="wordmark__ol"><img src="/logo-blue.png" alt="O" class="wordmark__emblem-o" />L</span>
+				<span class="wordmark__main">Arzon</span><span class="wordmark__ol"><img src="/logo-blue.webp" alt="O" class="wordmark__emblem-o" />L</span>
 			</h1>
 			<p class="hero__tagline">{t('hero.tagline')}</p>
 
@@ -53,10 +54,10 @@
 							{@const alt = `${product.brand} — ${tr(product.title)}`}
 							<button class="orbit orbit--{kind}" type="button" data-open={product.id} style="--w:{w}px;animation-delay:{(-index * 0.9).toFixed(1)}s" tabindex={clone ? -1 : undefined} aria-hidden={clone ? 'true' : undefined} onclick={(e) => productSheet.open(product, i18n.lang, e.currentTarget, e.detail > 0)}>
 								{#if kind === 'bare'}
-									<img src={product.image} {alt} loading="lazy" />
+									<img src={product.image} srcset={photoSet(product.image)} sizes="240px" {alt} loading="lazy" />
 								{:else}
 									{@const price = lowestPrice(product)}
-									<div class="orbit__media"><img src={product.image} {alt} loading="lazy" /></div>
+									<div class="orbit__media"><img src={product.image} srcset={photoSet(product.image)} sizes="240px" {alt} loading="lazy" /></div>
 									<div class="orbit__meta">
 										<div class="orbit__brand">{product.brand}</div>
 										{#if price !== null}<div class="orbit__price">{priceLine(price)}</div>{/if}

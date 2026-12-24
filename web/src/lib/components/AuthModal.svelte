@@ -94,7 +94,7 @@
 
 		<div class="auth-card__head">
 			<div class="auth-card__brand">
-				<img src="/logo-blue.png" alt="ArzonOL" class="auth-card__logo-img" />
+				<img src="/logo-blue.webp" alt="ArzonOL" class="auth-card__logo-img" />
 				<span class="auth-card__brand-name">Arzon<span class="brand-green">OL</span></span>
 			</div>
 			<h2 class="auth-card__title" id="auth-title">{t(demo ? 'auth.demoTitle' : isReg ? 'auth.registerTitle' : 'auth.loginTitle')}</h2>

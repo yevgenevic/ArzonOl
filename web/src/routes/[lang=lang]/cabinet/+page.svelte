@@ -11,6 +11,7 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import TrackHints from '#lib/components/TrackHints.svelte';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
+	import { photoSet } from '#lib/photo.ts';
 	import { dialogs } from '#lib/state/dialogs.svelte.ts';
 	import { productSheet } from '#lib/state/product.svelte.ts';
 	import { region } from '#lib/state/region.svelte.ts';
@@ -283,7 +284,7 @@
 						{@const change = priceChange(r.p, i18n.lang)}
 						<div class={['cab-row', r.reached && 'is-reached', leaving.has(r.p.id) && 'is-leaving']}>
 							<button class="cab-row__open" type="button" data-open={r.p.id} onclick={(e) => productSheet.open(r.p, i18n.lang, e.currentTarget, e.detail > 0)}>
-								<img src={r.p.thumbs[0] || r.p.image} alt="" loading="lazy" />
+								<img src={r.p.thumbs[0] || r.p.image} srcset={photoSet(r.p.thumbs[0] || r.p.image)} sizes="80px" alt="" loading="lazy" />
 								<span class="cab-row__main">
 									<span class="cab-row__name">{r.p.brand}, {tr(r.p.title)}</span>
 									<span class="cab-row__meta">{r.current === null ? t('sheet.outOfStock') : `${t('cabinet.now')} ${money(r.current)}`}</span>
@@ -317,7 +318,7 @@
 							{#each activity?.viewed ?? [] as v, i (i)}
 								{@const p = catalog.products.find((x) => x.id === v.id)}
 								<button class="cab-mini" type="button" data-open={v.id} onclick={(e) => p && productSheet.open(p, i18n.lang, e.currentTarget, e.detail > 0)}>
-									<img src={v.image} alt="" loading="lazy" />
+									<img src={v.image} srcset={photoSet(v.image)} sizes="64px" alt="" loading="lazy" />
 									<span class="cab-mini__text">
 										<span class="cab-mini__name">{v.brand}, {tr(v.title as never)}</span>
 										<span class="cab-mini__date">{formatDate(v.at)}</span>

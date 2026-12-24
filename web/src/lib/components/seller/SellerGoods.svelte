@@ -3,6 +3,7 @@
 	import { createSearch } from '#lib/catalog/search.ts';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
+	import { photoSet } from '#lib/photo.ts';
 	import { groupDigits } from '#lib/seller/input.ts';
 	import { shopPath } from '#lib/seller/shop.ts';
 	import { form, glue, type SellerTexts } from '#lib/seller/texts.ts';
@@ -95,7 +96,7 @@
 			{#each shown as o (o.id)}
 				{@const low = Boolean(o.daysLeft) && o.low !== null && o.price < o.low}
 				<tr class={['good', !o.daysLeft && 'is-hidden']}>
-					<td class="good__photo"><img src={o.image} alt="" width="48" height="48" loading="lazy" /></td>
+					<td class="good__photo"><img src={o.image} srcset={photoSet(o.image)} sizes="60px" alt="" width="48" height="48" loading="lazy" /></td>
 					<td class="good__name"><a href={productPath(o, i18n.lang)}>{glue(i18n.tr(o.title))}</a></td>
 					<td class="good__price">
 						<button type="button" aria-label="{s.edit}: {i18n.tr(o.title)}" onclick={() => onEdit(o)}>

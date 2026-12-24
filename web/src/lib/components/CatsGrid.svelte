@@ -3,6 +3,7 @@
 	import { TILES, tilePhoto } from '#lib/catalog/home.ts';
 	import { createSearch } from '#lib/catalog/search.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
+	import { photoSet } from '#lib/photo.ts';
 
 	const i18n = useI18n();
 	const { t, tr, plural } = i18n;
@@ -35,7 +36,7 @@
 					{/each}
 					<li class="tile__all" aria-hidden="true">{t('cats.all')}</li>
 				</ul>
-				{#if photo}<div class="tile__photo"><img src={photo} alt="" loading="lazy" /></div>{/if}
+				{#if photo}<div class="tile__photo"><img src={photo} srcset={photoSet(photo)} sizes="184px" alt="" loading="lazy" /></div>{/if}
 			</div>
 		{/each}
 	</div>

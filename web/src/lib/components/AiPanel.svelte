@@ -3,6 +3,7 @@
 	import { aiText, assistantProductAdvice, assistantReply, prompts, type ReplyContext } from '#lib/ai/assistant.ts';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
+	import { photoSet } from '#lib/photo.ts';
 	import { assistant } from '#lib/state/assistant.svelte.ts';
 	import { dialogs } from '#lib/state/dialogs.svelte.ts';
 	import { region } from '#lib/state/region.svelte.ts';
@@ -127,7 +128,7 @@
 
 	<div class="ai-context" id="ai-assistant-context" hidden={!product}>
 		{#if product}
-			<img src={product.image} alt="" />
+			<img src={product.image} srcset={photoSet(product.image)} sizes="64px" alt="" />
 			<div class="ai-context__text">
 				<strong>{product.brand} {i18n.tr(product.title)}</strong>
 				<span>{aiText(i18n, 'contextHint')}</span>

@@ -5,6 +5,7 @@
 	import { soldByUnit } from '#lib/catalog/home.ts';
 	import { lowestPrice } from '#lib/catalog/prices.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
+	import { photoSet } from '#lib/photo.ts';
 	import { isPlainClick, productSheet } from '#lib/state/product.svelte.ts';
 	import type { Product, Showcase } from '#lib/types.ts';
 
@@ -100,7 +101,7 @@
 				{#each items as { product, price } (product.id)}
 					<li>
 						<a class="kit__item" href={productPath(product, i18n.lang)} data-kit-item={product.id} onclick={(e) => open(product, e)}>
-							<span class="kit__thumb"><img src={product.image} alt="" loading="lazy" /></span>
+							<span class="kit__thumb"><img src={product.image} srcset={photoSet(product.image)} sizes="68px" alt="" loading="lazy" /></span>
 							<span class="kit__name"><small>{product.brand}</small>{tr(product.title)}</span>
 							<b class="kit__price">{group(price)}</b>
 						</a>

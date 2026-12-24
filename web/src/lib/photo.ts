@@ -10,6 +10,16 @@ export const IMG_FALLBACK =
 			'<circle cx="51" cy="54" r="4"/><path d="M40 74l13-13 9 9 6-6 12 12"/></g></svg>'
 	);
 
+/* Лёгкие копии фото каталога (scripts/photos.mjs): браузер берёт подходящую под экран.
+   В src остаётся исходный снимок — запасной, если копии нет. У фото продавцов и у
+   внешних адресов копий нет */
+export const PHOTO_WIDTHS = [240, 560, 900];
+
+export function photoSet(src: string | null | undefined): string | undefined {
+	const path = src?.match(/^\/assets\/img\/products\/([\w-]+\/[\w-]+)\.jpg$/)?.[1];
+	return path && PHOTO_WIDTHS.map((width) => `/photos/${path}-${width}.webp ${width}w`).join(', ');
+}
+
 /* Неквадратное фото в квадратной рамке показываем целиком, а каждую свободную
    полосу закрашиваем средним цветом того края снимка, к которому она примыкает */
 export const PHOTO_SELECTOR = '.card__media img, .orbit__media img, .orbit--bare img, .sheet__photo > img';
@@ -64,10 +74,15 @@ function isPhoto(el: EventTarget | null): el is HTMLImageElement {
 	return el instanceof HTMLImageElement && el.matches(PHOTO_SELECTOR);
 }
 
+/* Не открылась лёгкая копия — пробуем исходный снимок, не открылся и он — заглушка */
+function recover(img: HTMLImageElement) {
+	if (img.hasAttribute('srcset')) img.removeAttribute('srcset');
+	else if (img.getAttribute('src') !== IMG_FALLBACK) img.src = IMG_FALLBACK;
+}
+
 function settle(img: HTMLImageElement) {
-	if (img.naturalWidth === 0) {
-		if (img.getAttribute('src') !== IMG_FALLBACK) img.src = IMG_FALLBACK;
-	} else fitPhoto(img);
+	if (img.naturalWidth === 0) recover(img);
+	else if (isPhoto(img)) fitPhoto(img);
 }
 
 /* load не всплывает, поэтому ловим его (и error) на фазе перехвата. Снимки,
@@ -78,13 +93,11 @@ export function installPhotoHandlers(root: Document): () => void {
 	};
 	// Битое или пустое фото: вместо него браузер рисовал alt, и текст наезжал на ♡
 	const onError = (e: Event) => {
-		const img = e.target;
-		if (!(img instanceof HTMLImageElement) || img.getAttribute('src') === IMG_FALLBACK) return;
-		img.src = IMG_FALLBACK;
+		if (e.target instanceof HTMLImageElement) recover(e.target);
 	};
 	root.addEventListener('load', onLoad, true);
 	root.addEventListener('error', onError, true);
-	for (const img of root.querySelectorAll<HTMLImageElement>(PHOTO_SELECTOR)) {
+	for (const img of root.querySelectorAll<HTMLImageElement>(`${PHOTO_SELECTOR}, img[srcset]`)) {
 		if (img.complete) settle(img);
 	}
 	return () => {

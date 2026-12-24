@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
+	import { photoSet } from '#lib/photo.ts';
 	import { productSheet } from '#lib/state/product.svelte.ts';
 	import { session, type Notification } from '#lib/state/session.svelte.ts';
 
@@ -53,7 +54,7 @@
 				{#each shown as n, i (key(n))}
 					{@const p = catalog.products.find((x) => x.id === n.product_id)!}
 					<button class={['notif__item', fresh.has(key(n)) && 'is-new']} type="button" data-open={p.id} style="--i:{Math.min(i, 5)}" onclick={(e) => productSheet.open(p, i18n.lang, e.currentTarget, e.detail > 0)}>
-						<img src={p.thumbs[0] || p.image} alt="" loading="lazy" />
+						<img src={p.thumbs[0] || p.image} srcset={photoSet(p.thumbs[0] || p.image)} sizes="80px" alt="" loading="lazy" />
 						<span class="notif__text">
 							<span class="notif__name">{p.brand}, {tr(p.title)}</span>
 							<span class="notif__prices">{t('notif.reached')} {money(n.current)} <s>{money(n.target)}</s></span>

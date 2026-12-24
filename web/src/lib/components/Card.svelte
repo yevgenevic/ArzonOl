@@ -10,6 +10,7 @@
 	import { toast } from '#lib/state/toast.svelte.ts';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
+	import { photoSet } from '#lib/photo.ts';
 	import type { Product } from '#lib/types.ts';
 	import Icon from './Icon.svelte';
 	import Stars from './Stars.svelte';
@@ -55,7 +56,7 @@
 <div class="card" data-id={product.id}>
 	<button class={['fav', on && 'is-on']} type="button" data-fav={product.id} aria-label={t('sheet.trackPrice')} aria-pressed={on} onclick={fav}><Icon name={on ? 'heart-fill' : 'heart'} /></button>
 	<a class="card__open" href={productPath(product, i18n.lang)} data-open={product.id} onclick={open}>
-		<div class="card__media"><img src={product.image} alt="{product.brand} — {title}" loading="lazy" /></div>
+		<div class="card__media"><img src={product.image} srcset={photoSet(product.image)} sizes="(max-width: 768px) 46vw, (max-width: 1199px) 320px, 280px" alt="{product.brand} — {title}" loading="lazy" /></div>
 		<div class="card__body">
 			<div class="card__meta">
 				<span class="card__brand" title={product.brand}>{product.brand}</span>

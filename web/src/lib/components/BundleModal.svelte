@@ -3,6 +3,7 @@
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import { createOverlay } from '#lib/overlay.svelte.ts';
+	import { photoSet } from '#lib/photo.ts';
 	import { dialogs } from '#lib/state/dialogs.svelte.ts';
 	import { COMPARE_LIMIT, session } from '#lib/state/session.svelte.ts';
 	import { toast } from '#lib/state/toast.svelte.ts';
@@ -132,7 +133,7 @@
 				<div class="bundle-results__list">
 					{#each items as it (it.id)}
 						<div class="bundle-product-card">
-							<img src={it.image} alt={it.title ?? ''} loading="lazy" />
+							<img src={it.image} srcset={photoSet(it.image)} sizes="80px" alt={it.title ?? ''} loading="lazy" />
 							<div class="bundle-product-card__info">
 								<div class="bundle-product-card__brand">{it.brand ?? ''}</div>
 								<div class="bundle-product-card__title">{it.title ?? ''}</div>

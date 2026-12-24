@@ -3,6 +3,7 @@
 	import { savings, totalBundleSavings } from '#lib/catalog/prices.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import { createOverlay } from '#lib/overlay.svelte.ts';
+	import { photoSet } from '#lib/photo.ts';
 	import { dialogs } from '#lib/state/dialogs.svelte.ts';
 	import { session } from '#lib/state/session.svelte.ts';
 	import { toast } from '#lib/state/toast.svelte.ts';
@@ -91,7 +92,7 @@
 			{@const sav = savings(p)}
 			{@const label = priceLabel(p)}
 			<div class="compare-item" data-id={p.id}>
-				<img src={p.thumbs[0] || p.image} alt="" loading="lazy" />
+				<img src={p.thumbs[0] || p.image} srcset={photoSet(p.thumbs[0] || p.image)} sizes="80px" alt="" loading="lazy" />
 				<div class="compare-item__meta">
 					<div class="compare-item__brand">{p.brand}</div>
 					<div class="compare-item__title">{tr(p.title)}</div>
