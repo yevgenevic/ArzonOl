@@ -1041,6 +1041,14 @@
 		padding-inline: 32px;
 	}
 
+	:root .compare-modal__title-wrap {
+		padding-right: 16px;
+	}
+
+	:root .compare-modal__title {
+		text-wrap: balance;
+	}
+
 	/* Строка поиска под шапкой — продолжение белой шапки, а не подложка */
 	:root .topnav__search {
 		background: var(--blue-page);

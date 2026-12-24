@@ -3,8 +3,10 @@
 	import { api, ApiError } from '#lib/api.ts';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { trackStatus } from '#lib/catalog/prices.ts';
+	import { priceChange } from '#lib/catalog/tracking.ts';
 	import { firstGrapheme } from '#lib/catalog/card.ts';
 	import Seo from '#lib/components/Seo.svelte';
+	import TrackHints from '#lib/components/TrackHints.svelte';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import { dialogs } from '#lib/state/dialogs.svelte.ts';
 	import { productSheet } from '#lib/state/product.svelte.ts';
@@ -50,11 +52,7 @@
 		if (!user || loadedFor === user.id) return;
 		loadedFor = user.id;
 		fillProfile(user);
-		try {
-			({ tracked } = await api<{ tracked: Tracked[] }>('/api/tracked'));
-		} catch (err) {
-			toast(t(err instanceof ApiError ? err.key : 'error.generic'), { error: true });
-		}
+		await refresh();
 		try {
 			activity = await api('/api/profile/activity');
 		} catch {
@@ -62,10 +60,29 @@
 		}
 	}
 
+	async function refresh() {
+		try {
+			({ tracked } = await api<{ tracked: Tracked[] }>('/api/tracked'));
+		} catch (err) {
+			toast(t(err instanceof ApiError ? err.key : 'error.generic'), { error: true });
+		}
+	}
+
+	/* Свою цену можно задать и отсюда, в окне товара: окно закрылось — список свежий */
+	let alertOpen = false;
+	$effect(() => {
+		const open = dialogs.alertFor !== null;
+		if (alertOpen && !open && loadedFor) void refresh();
+		alertOpen = open;
+	});
+
 	type Row = { p: Product; target: number | null; current: number | null; gap: number | null; reached: boolean };
 	const rows = $derived.by((): Row[] => {
 		if (!tracked) return [];
-		return tracked
+		// Отмеченное сердечком прямо здесь видно сразу, не дожидаясь сервера
+		const known = new Set(tracked.map((r) => r.product_id));
+		const added = [...session.favorites].filter((id) => !known.has(id)).map((id): Tracked => ({ product_id: id, target_price: null }));
+		return [...tracked, ...added]
 			.map((r) => {
 				const p = catalog.products.find((x) => x.id === r.product_id);
 				return p ? { p, target: r.target_price, ...trackStatus(p, r.target_price) } : null;
@@ -114,11 +131,7 @@
 		next.delete(id);
 		leaving = next;
 		if (leaving.size) return;
-		try {
-			({ tracked } = await api<{ tracked: Tracked[] }>('/api/tracked'));
-		} catch (err) {
-			toast(t(err instanceof ApiError ? err.key : 'error.generic'), { error: true });
-		}
+		await refresh();
 		void session.checkNotifications();
 	}
 
@@ -248,12 +261,14 @@
 			<div class="cabinet__pane" id="pane-tracked" role="tabpanel" aria-labelledby="tab-tracked" hidden={tab !== 'tracked'}>
 				<div class="cabinet__list" id="cabinet-list">
 					{#each rows as r (r.p.id)}
+						{@const change = priceChange(r.p, i18n.lang)}
 						<div class={['cab-row', r.reached && 'is-reached', leaving.has(r.p.id) && 'is-leaving']}>
 							<button class="cab-row__open" type="button" data-open={r.p.id} onclick={(e) => productSheet.open(r.p, i18n.lang, e.currentTarget, e.detail > 0)}>
 								<img src={r.p.thumbs[0] || r.p.image} alt="" loading="lazy" />
 								<span class="cab-row__main">
 									<span class="cab-row__name">{r.p.brand}, {tr(r.p.title)}</span>
 									<span class="cab-row__meta">{r.current === null ? t('sheet.outOfStock') : `${t('cabinet.now')} ${money(r.current)}`}</span>
+									{#if change}<span class={['cab-row__trend', !change.down && 'is-flat']}>{change.text}</span>{/if}
 								</span>
 							</button>
 							<span class="cab-row__target">
@@ -270,10 +285,9 @@
 								<svg aria-hidden="true"><use href="#i-trash" /></svg>
 							</button>
 						</div>
-					{:else}
-						{#if tracked}<p class="empty">{t('cabinet.empty')}</p>{/if}
 					{/each}
 				</div>
+				<TrackHints empty={!rows.length} ready={tracked !== null} />
 			</div>
 
 			<div class="cabinet__pane" id="pane-activity" role="tabpanel" aria-labelledby="tab-activity" hidden={tab !== 'activity'}>

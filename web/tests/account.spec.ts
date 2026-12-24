@@ -157,7 +157,43 @@ test('price alert over the product window adds a tracked row in the cabinet', as
 	await expect(page.locator('#cabinet-count')).toHaveText('1');
 	await page.locator('.cab-row__del').click();
 	await expect(page.locator('.cab-row')).toHaveCount(0);
-	await expect(page.locator('#cabinet-list .empty')).toBeVisible();
+	await expect(page.locator('#track-hints .track-empty')).toBeVisible();
+});
+
+test('empty lists offer something to track, and a heart there fills them at once', async ({ page }) => {
+	// Гостю история цен закрыта: популярное, вход и ни одного процента
+	await page.goto('/ru/favorites');
+	await expect(page.locator('#track-picks .card')).toHaveCount(4);
+	await expect(page.locator('#track-picks-title')).toHaveText('Популярные товары');
+	await expect(page.locator('#track-hints')).not.toContainText('%');
+	await expect(page.locator('#controls-bar')).toBeHidden();
+	await page.locator('.track-empty [data-auth]').click();
+	await expect(page.locator('#auth-modal')).toHaveClass(/is-open/);
+
+	await signUp(page, 'hints');
+	await page.goto('/ru/cabinet');
+	await expect(page.locator('.track-empty')).toBeVisible();
+	const picks = page.locator('#track-picks .card');
+	await expect(picks).toHaveCount(4);
+	for (const text of await picks.locator('.tag__gap').allTextContents()) expect(text).toMatch(/^−\d+% за 5 месяцев$/);
+	await picks.first().locator('.fav').click();
+	await expect(page.locator('.cab-row')).toHaveCount(1);
+	await expect(page.locator('.cab-row__trend')).toHaveText(/^−\d+% за 5 месяцев$/);
+	await expect(page.locator('#cabinet-count')).toHaveText('1');
+	// Карточка не исчезает из-под пальца, а заголовок не прилипает к списку
+	await expect(picks.first().locator('.fav')).toHaveAttribute('aria-pressed', 'true');
+	const row = (await page.locator('.cab-row').boundingBox())!;
+	expect((await page.locator('#track-picks-title').boundingBox())!.y - row.y - row.height).toBeGreaterThanOrEqual(24);
+
+	// Своя цена, заданная прямо из кабинета, сразу видна в строке
+	await page.locator('.cab-row__open').click();
+	await page.locator('#sheet-alert-btn').click();
+	await page.locator('#alert-form button[type=submit]').click();
+	await expect(page.locator('.cab-row__goal')).toContainText('цель');
+	await page.goto('/ru/favorites');
+	await expect(page.locator('#results-grid .card')).toHaveCount(1);
+	await expect(page.locator('#results-grid .tag__gap')).toHaveText(/^−\d+% за 5 месяцев$/);
+	await expect(page.locator('.track-empty')).toHaveCount(0);
 });
 
 test('compare takes four products, refuses the fifth and shows the table', async ({ page }) => {

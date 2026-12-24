@@ -1,4 +1,5 @@
 """catalog routes for the demo application."""
+from datetime import date, datetime, timedelta, timezone
 import json
 from fastapi import APIRouter, Depends
 import kits
@@ -52,6 +53,28 @@ def product_payload(row, offers: list[dict], history: list[dict], images: list[s
     }
 
 
+def up_to_now(history: list[dict], today: date | None = None) -> list[dict]:
+    """Демо-история сдвигается так, чтобы кончаться текущим месяцем.
+
+    Месяцы в демо-данных записаны раз и навсегда, и график со временем показывал бы
+    давно прошедшие. Настоящую историю (ARZONOL_DEMO=0) не трогаем. Копия для демо
+    без сервера — web/src/lib/server/demo/months.ts.
+    """
+    if not DEMO or not history or any(len(h["date"]) != 7 for h in history):
+        return history
+    today = today or datetime.now(timezone(timedelta(hours=5))).date()  # Ташкент
+    index = lambda period: int(period[:4]) * 12 + int(period[5:]) - 1
+    shift = today.year * 12 + today.month - 1 - index(history[-1]["date"])
+    if shift <= 0:
+        return history
+    moved = [index(h["date"]) + shift for h in history]
+    return [{**h, "date": f"{m // 12}-{m % 12 + 1:02d}"} for h, m in zip(history, moved)]
+
+
+def current_products(db, unlocked: bool, product_id: str | None = None) -> list[dict]:
+    return [{**p, "history": up_to_now(p["history"])} for p in load_products(db, unlocked, product_id)]
+
+
 def load_products(db, unlocked: bool, product_id: str | None = None) -> list[dict]:
     """Товары с картинками, предложениями и историей; product_id сужает до одного."""
     where, args = ("WHERE product_id = ?", (product_id,)) if product_id else ("", ())
@@ -90,7 +113,7 @@ def products(user=Depends(current_user), db=Depends(get_db)):
     вообще: размытие в CSS обходится инспектором, а отсутствие данных — нет.
     """
     unlocked = user is not None
-    return {"unlocked": unlocked, "products": load_products(db, unlocked)}
+    return {"unlocked": unlocked, "products": current_products(db, unlocked)}
 
 
 @router.get("/api/products/{product_id}")
@@ -98,7 +121,7 @@ def product(product_id: str, user=Depends(current_user), db=Depends(get_db)):
     """Один товар — в том же виде и с тем же гейтом, что в списке."""
     ensure_product(db, product_id)
     unlocked = user is not None
-    return {"unlocked": unlocked, "product": load_products(db, unlocked, product_id)[0]}
+    return {"unlocked": unlocked, "product": current_products(db, unlocked, product_id)[0]}
 
 
 @router.get("/api/products/{product_id}/details")

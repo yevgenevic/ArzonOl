@@ -5,6 +5,7 @@ import type { CatalogRefs, Offer, PricePoint, Product } from '#lib/types.ts';
 import ai from './ai.json';
 import closed from './offers.json';
 import { demoGet } from './index.ts';
+import { upToNow } from './months.ts';
 import { DEFAULT_BUDGET, kindWords, kitTopic, mentions, pickKit, wordsOf, type KitItem } from './kits.ts';
 
 /* Сервер для демо без бэкенда: те же ответы, что у FastAPI, но памяти у него нет.
@@ -41,6 +42,8 @@ const member: Product[] = guest.map((p) => ({
 	availability: prices[p.id].offers.map(({ platform, inStock }) => ({ platform, inStock }))
 }));
 const byId = new Map(member.map((p) => [p.id, p]));
+/* Сдвиг — при ответе, а не при запуске: сервер может пережить смену месяца */
+const dated = (p: Product): Product => ({ ...p, history: upToNow(p.history) });
 
 type Item = KitItem & { product: Product; max: number; platform: string };
 const items: Item[] = member.flatMap((product) => {
@@ -287,9 +290,9 @@ export function demoAnswer({ method, path, query, body }: DemoRequest, cookies: 
 	const [, id] = path.match(/^\/api\/(?:products|tracked|ai\/price-advisor|ai\/reviews-summary|analytics\/view)\/([^/]+)$/) ?? [];
 	const product = id ? byId.get(id) : undefined;
 
-	if (route === 'GET /api/products') return { status: 200, data: { unlocked: Boolean(user), products: user ? member : guest } };
+	if (route === 'GET /api/products') return { status: 200, data: { unlocked: Boolean(user), products: user ? member.map(dated) : guest } };
 	if (method === 'GET' && path.startsWith('/api/products/') && id)
-		return product ? { status: 200, data: { unlocked: Boolean(user), product: user ? product : guest.find((p) => p.id === product.id) } } : missing;
+		return product ? { status: 200, data: { unlocked: Boolean(user), product: user ? dated(product) : guest.find((p) => p.id === product.id) } } : missing;
 	if (route === 'POST /api/auth/login' || route === 'POST /api/auth/register') return writeUser(cookies, NAMES[langOf(data.lang)], data.region, data.lang);
 	if (route === 'GET /api/auth/me') return user ? { status: 200, data: { user } } : signIn;
 	if (route === 'POST /api/auth/logout') {

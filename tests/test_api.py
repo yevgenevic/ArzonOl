@@ -518,6 +518,24 @@ class APIRegressionTests(unittest.TestCase):
         self.assertIn(429,statuses)
 
 
+class DemoMonthsTests(unittest.TestCase):
+    """График цены в демо кончается текущим месяцем, а настоящая история не сдвигается."""
+
+    def run_code(self, code, demo='1'):
+        env = {**os.environ, 'ARZONOL_DEMO': demo, 'ARZONOL_LOAD_ENV': '0'}
+        done = subprocess.run([sys.executable, '-c', 'import json; from datetime import date; from catalog_routes import up_to_now; '
+                               'h=lambda *d: [{"date": x, "price": 1} for x in d]; ' + code],
+                              cwd=ROOT/'backend', capture_output=True, text=True, env=env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return json.loads(done.stdout)
+
+    def test_history_ends_with_the_current_month(self):
+        code = 'print(json.dumps([[x["date"] for x in up_to_now(h(*d), date(2026, 12, 24))] for d in ' \
+               '(["2025-11","2025-12","2026-02"], ["2026-11","2026-12"], ["2026-02-01","2026-02-26"], [])]))'
+        self.assertEqual(self.run_code(code), [['2026-09', '2026-10', '2026-12'], ['2026-11', '2026-12'], ['2026-02-01', '2026-02-26'], []])
+        self.assertEqual(self.run_code(code, demo='0')[0], ['2025-11', '2025-12', '2026-02'])
+
+
 class DemoSnapshotTests(unittest.TestCase):
     def test_snapshot_for_the_serverless_demo_is_fresh(self):
         """Каталог или подбор изменились — снимок пора переписать: python3 backend/demo_snapshot.py"""

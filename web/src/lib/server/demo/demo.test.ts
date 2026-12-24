@@ -160,3 +160,16 @@ test('the comparison is told from the catalogue', () => {
 	}
 	expect(ask('POST', '/api/ai/compare-verdict', { product_ids: ['t04'] }).status).toBe(404);
 });
+
+test('price history is current, different for every product and closed to a guest', () => {
+	const list = (v: ReturnType<typeof visitor>) => v.ask('GET', '/api/products').data.products as Product[];
+	const now = new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 7);
+	const mine = list(signedIn());
+	expect(new Set(mine.map((p) => p.history.at(-1)!.date))).toEqual(new Set([now]));
+	expect(signedIn().ask('GET', '/api/products/f01').data.product.history.at(-1).date).toBe(now);
+	// Одинаковые «−12%» у всех товаров выглядели подделкой
+	const shapes = mine.map((p) => p.history.map((h) => Math.round((h.price / p.history.at(-1)!.price) * 100)).join());
+	expect(new Set(shapes).size).toBe(mine.length);
+	expect(mine.some((p) => p.history[0].price < p.history.at(-1)!.price)).toBe(true);
+	expect(list(visitor()).every((p) => !p.history.length)).toBe(true);
+});

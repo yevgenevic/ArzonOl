@@ -1,0 +1,117 @@
+/* «Мои цены» и кабинет: пустой список и подборка подешевевшего */
+
+/* Пока проверяется вход, место занято: подвал не прыгает */
+.track-hints[aria-busy='true'] {
+	min-height: 60svh;
+}
+
+.track-hints {
+	padding-bottom: var(--spacing-64);
+}
+
+.track-empty {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 24px 48px;
+	margin-bottom: 40px;
+	padding: 28px 32px;
+	border-radius: 24px;
+	background: var(--blue-price);
+}
+
+.track-empty__title {
+	margin: 0;
+	font-size: 22px;
+	font-weight: 700;
+	line-height: 1.25;
+	text-wrap: balance;
+}
+
+.track-empty__text {
+	max-width: 60ch;
+	margin: 8px 0 0;
+	color: var(--color-muted-gray);
+	font-size: 16px;
+	line-height: 1.45;
+	text-wrap: pretty;
+}
+
+.track-empty__actions {
+	display: flex;
+	flex: none;
+	gap: 12px;
+}
+
+.track-empty__actions .btn {
+	flex: none;
+	text-decoration: none;
+}
+
+.track-hints__title {
+	margin: 0 0 20px;
+	font-size: 22px;
+	font-weight: 700;
+	line-height: 1.25;
+}
+
+#cabinet-list:has(.cab-row) + .track-hints {
+	margin-top: 48px;
+}
+
+/* Пустой список сортировать и фильтровать нечего */
+.page:has(.track-empty) #controls-bar {
+	display: none;
+}
+
+.page:has(.track-empty) #results {
+	margin-bottom: 0;
+	padding-block: 40px 0;
+}
+
+.page:has(.track-empty) #results .section__head {
+	margin-bottom: 24px;
+}
+
+/* Подорожал или не изменился — спокойным цветом: синий здесь значит «выгодно» */
+:root .tag__gap.is-flat,
+.cab-row__trend.is-flat {
+	color: var(--color-muted-gray);
+}
+
+.cab-row__trend {
+	color: var(--color-success-green);
+	font-size: 13px;
+	font-weight: 600;
+}
+
+@media (max-width: 768px) {
+	.track-hints {
+		padding-bottom: 40px;
+	}
+
+	.track-empty {
+		flex-direction: column;
+		align-items: stretch;
+		margin-bottom: 32px;
+		padding: 20px;
+	}
+
+	.track-empty__title,
+	.track-hints__title {
+		font-size: 20px;
+	}
+
+	.track-empty__actions {
+		flex-wrap: wrap;
+	}
+
+	.track-empty__actions .btn {
+		flex: 1 1 auto;
+		white-space: nowrap;
+	}
+
+	.page:has(.track-empty) #results {
+		padding-block: 28px 0;
+	}
+}

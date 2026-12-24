@@ -13,7 +13,8 @@
 	import Icon from './Icon.svelte';
 	import Stars from './Stars.svelte';
 
-	let { product }: { product: Product } = $props();
+	/* note — как изменилась цена: в «Моих ценах» это важнее разброса по магазинам */
+	let { product, note }: { product: Product; note?: { text: string; down: boolean } | null } = $props();
 
 	const i18n = useI18n();
 	const { t, tr, fill } = i18n;
@@ -72,7 +73,7 @@
 				<div class="tag__legend">
 					{#if member}
 						<span>{t('tag.cheapestAt')} <b>{member.shop}</b></span>
-						{#if member.gap > 0}<span class="tag__gap">{fill('tag.gap', { n: member.gap })}</span>{/if}
+						{#if note}<span class={['tag__gap', !note.down && 'is-flat']}>{note.text}</span>{:else if member.gap > 0}<span class="tag__gap">{fill('tag.gap', { n: member.gap })}</span>{/if}
 					{:else}
 						<span>{fill('tag.inStock', { n: view.inStock, m: view.total })}</span>
 					{/if}
