@@ -456,7 +456,7 @@ class PriceLetterTests(MailCase):
         self.wait_for(cookie, 't02', 900000)
         self.price('t01', 800000)
         [(_, letter)] = self.go_round()
-        link = re.fullmatch(r'<(https://.+)>', letter['List-Unsubscribe']).group(1)
+        link = re.fullmatch(r'<(https://.+)>', letter['List-Unsubscribe'].strip()).group(1)  # Python 3.11 оставляет пробел от переноса строки
         self.assertEqual(letter['List-Unsubscribe-Post'], 'List-Unsubscribe=One-Click')
         self.assertIn(f'href="{link}"', letter.get_body(('html',)).get_content())
         path = urllib.parse.urlparse(link).path
