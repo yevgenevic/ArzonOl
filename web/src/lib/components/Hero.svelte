@@ -5,6 +5,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import CategoryPills from './CategoryPills.svelte';
 	import SearchBox from './SearchBox.svelte';
+	import Snow from './Snow.svelte';
 	import Stars from './Stars.svelte';
 	import { productSheet } from '#lib/state/product.svelte.ts';
 	import { lowestPrice } from '#lib/catalog/prices.ts';
@@ -18,6 +19,8 @@
 	/* На главной шапка — витрина: слева поиск, справа полка с товарами. На категории,
 	   поиске и «Моих ценах» она сжимается в строку, чтобы список был на первом экране */
 	const home = $derived(page.route.id === '/[lang=lang]/(catalog)');
+	// Зимой главная в снегу: признак приходит только с её данными
+	const snow = $derived(home && page.data.snow === true);
 	/* Цена на полке — та же, что гость видит на карточке: самая низкая, без магазина.
 	   Разряды — неразрывным пробелом, «от» в узбекском после суммы */
 	function priceLine(price: number) {
@@ -27,7 +30,8 @@
 	}
 </script>
 
-<section class={['hero', home ? 'hero--home' : 'hero--compact']}>
+<section class={['hero', home ? 'hero--home' : 'hero--compact', snow && 'hero--snow']}>
+	{#if snow}<Snow />{/if}
 	<div class="page hero__grid">
 		<div class="hero__copy">
 			<h1 class="wordmark">

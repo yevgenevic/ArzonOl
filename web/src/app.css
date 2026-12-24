@@ -347,7 +347,7 @@ a.rail__link {
 		white-space: nowrap;
 	}
 	.hero__tagline {
-		margin: 0 0 10px;
+		margin: 0 auto 10px;
 		font-size: 13px;
 	}
 	.hero .categories {

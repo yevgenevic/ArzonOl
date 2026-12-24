@@ -1,0 +1,196 @@
+/* Зима на главной: небо, сугробы, снегопад и снег на верхних краях.
+   Снег на краях — картинка, растянутая по ширине блока. Для каждого вида блока своя,
+   поэтому тянется она немного и подходит кнопкам на любом языке. Нарисовано для сайта */
+
+:root {
+	--snow-sky: linear-gradient(var(--blue-page), #f3f7ff 30%, #cfdefb 88%);
+	--snow-letters: url('/winter/letters.webp');
+	--snow-search: url('/winter/search.webp');
+	--snow-pill: url('/winter/pill.webp');
+	--snow-card: url('/winter/card.webp');
+	--snow-photo: url('/winter/photo.webp');
+	--hill-1: #ffffff;
+	--hill-1-low: #c3d5f8;
+	--hill-2: #ffffff;
+	--hill-2-low: #d5e2fb;
+	--hill-3: #ffffff;
+	--hill-3-low: var(--blue-page);
+}
+
+:root[data-theme='dark'] {
+	--snow-sky: linear-gradient(var(--blue-page), #131a2b 45%, #1f3363);
+	--snow-letters: url('/winter/letters-dark.webp');
+	--snow-search: url('/winter/search-dark.webp');
+	--snow-pill: url('/winter/pill-dark.webp');
+	--snow-card: url('/winter/card-dark.webp');
+	--snow-photo: url('/winter/photo-dark.webp');
+	--hill-1: #5f80c9;
+	--hill-1-low: #1b2a4e;
+	--hill-2: #3f5ea6;
+	--hill-2-low: #16203a;
+	--hill-3: #2a4177;
+}
+
+:root .hero--snow {
+	position: relative;
+	padding-bottom: 120px;
+	background: var(--snow-sky);
+}
+
+/* Без z-index: подсказки поиска должны и дальше ложиться поверх следующих блоков */
+.hero--snow .hero__grid {
+	position: relative;
+}
+
+.snow {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.snow__hills {
+	position: absolute;
+	left: 0;
+	bottom: -1px;
+	width: 100%;
+	height: 128px;
+}
+
+/* Плитка едет вниз ровно на свою высоту — шва не видно. Дальние хлопья мельче и медленнее */
+.snow__sway {
+	position: absolute;
+	inset: 0 -20px;
+	animation: snow-sway 9s ease-in-out infinite alternate;
+}
+
+.snow__fall {
+	position: absolute;
+	inset: -560px 0 0;
+	background: url('/winter/fall-far.webp') 0 0 / 560px;
+	opacity: 0.85;
+	animation: snow-fall 34s linear infinite;
+}
+
+.snow__sway--near {
+	animation-duration: 6s;
+	animation-direction: alternate-reverse;
+}
+
+.snow__sway--near .snow__fall {
+	background-image: url('/winter/fall-near.webp');
+	animation-duration: 21s;
+}
+
+@keyframes snow-fall {
+	to {
+		transform: translate3d(0, 560px, 0);
+	}
+}
+
+@keyframes snow-sway {
+	from {
+		transform: translate3d(-14px, 0, 0);
+	}
+
+	to {
+		transform: translate3d(14px, 0, 0);
+	}
+}
+
+/* ---------- Снег на краях ---------- */
+
+.hero--snow :is(.wordmark__main, .search__field, .pill, .orbit) {
+	position: relative;
+}
+
+.hero--snow :is(.search__field, .pill, .orbit)::before,
+.hero--snow .wordmark__main::after {
+	content: '';
+	position: absolute;
+	pointer-events: none;
+}
+
+/* Снято со слова при размере 96px, поэтому всё в em */
+.hero--snow .wordmark__main::after {
+	z-index: 1;
+	left: -0.0417em;
+	top: -0.2083em;
+	width: 4.2604em;
+	height: 1.25em;
+	background: var(--snow-letters) 0 0 / 100% 100% no-repeat;
+}
+
+.hero--snow :is(.search__field, .pill, .orbit)::before {
+	z-index: 1;
+	inset: -17px -1px auto;
+	height: 44px;
+	background: var(--snow-search) 0 0 / 100% 100% no-repeat;
+}
+
+.hero--snow .pill::before {
+	top: -15px;
+	height: 30px;
+	background-image: var(--snow-pill);
+}
+
+.hero--snow .orbit::before {
+	height: 42px;
+	background-image: var(--snow-card);
+}
+
+.hero--snow .orbit--bare::before {
+	height: 40px;
+	background-image: var(--snow-photo);
+}
+
+/* Чтобы сугробики на соседних кнопках не были одинаковыми */
+.hero--snow .pill:nth-child(even)::before {
+	transform: scaleX(-1);
+}
+
+.hero--snow .orbit {
+	overflow: visible;
+}
+
+.hero--snow .orbit--bare img {
+	border-radius: inherit;
+}
+
+@media (max-width: 768px) {
+	:root .hero--snow {
+		padding-top: 14px;
+		padding-bottom: 78px;
+	}
+
+	.snow__hills {
+		height: 62px;
+	}
+
+	.hero--snow .hero__tagline {
+		margin-bottom: 20px;
+	}
+
+	/* Ряд кнопок листается вбок и обрезал бы снег сверху */
+	.hero--snow .categories {
+		margin-top: 4px;
+		padding-top: 18px;
+	}
+}
+
+@media (max-width: 480px) {
+	:root {
+		--snow-search: url('/winter/search-phone.webp');
+	}
+
+	:root[data-theme='dark'] {
+		--snow-search: url('/winter/search-phone-dark.webp');
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.snow__sway,
+	.snow__fall {
+		animation: none;
+	}
+}

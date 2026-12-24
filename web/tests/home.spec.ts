@@ -1,3 +1,4 @@
+import { isWinter } from '../src/lib/season.ts';
 import { expect, test, type Page } from './fixtures.ts';
 
 const API = 'http://127.0.0.1:8100';
@@ -221,4 +222,28 @@ test('questions: one answer open at a time, the assistant opens from here', asyn
 	await expect(items.nth(3).locator('.faq__a')).toBeHidden();
 	await page.locator('#faq-ask').click();
 	await expect(page.locator('#ai-assistant')).toBeVisible();
+});
+
+// Летом тот же тест следит, что снег убрался сам
+test('snow lies on the home page only, and only in winter', async ({ page }) => {
+	const snow = isWinter(new Date()) ? 1 : 0;
+	const html = await (await page.request.get('/ru')).text();
+	expect(html.includes('hero--snow')).toBe(snow === 1);
+	await page.goto('/ru');
+	await expect(page.locator('.snow')).toHaveCount(snow);
+	// Снег лежит поверх кнопок, но нажатию не мешает; подсказки поиска — поверх снега
+	await page.locator('.hero #q').fill('диван');
+	const first = page.locator('.hero .suggest__item').first();
+	await expect(first).toBeVisible();
+	expect(await first.evaluate((el) => {
+		const { x, y, width, height } = el.getBoundingClientRect();
+		return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+	})).toBe(true);
+	await page.keyboard.press('Escape');
+	const pill = page.locator('.hero .pill').first();
+	const box = (await pill.boundingBox())!;
+	await page.mouse.click(box.x + box.width / 2, box.y + 4);
+	await expect(page).toHaveURL(/\/ru\/category\/mebel$/);
+	await expect(page.locator('.hero--compact')).toBeVisible();
+	await expect(page.locator('.snow, .hero--snow')).toHaveCount(0);
 });
