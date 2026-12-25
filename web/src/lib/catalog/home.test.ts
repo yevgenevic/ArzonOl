@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import type { Category, Product } from '../types.ts';
 import { DEFAULT_FILTERS } from './view.ts';
-import { CONSTELLATION, PARTNERS, SECTIONS, TILES, constellation, homeSections, partnerCount, soldByUnit, tilePhoto } from './home.ts';
+import { CONSTELLATION, PARTNERS, SECTIONS, TILES, constellation, homeSections, partnerCount, tilePhoto } from './home.ts';
 import { createSearch } from './search.ts';
 
 const cat = (id: string): Category => ({ id, icon: '#000', glyph: 'g', label: { ru: id, uz: id, en: id }, hint: { ru: '', uz: '', en: '' } });
@@ -62,9 +62,4 @@ test('a tile takes its own photo, else the first one of the category', () => {
 	expect(tilePhoto('mebel', [p('a', 'a.jpg'), p('f01', 'sofa.jpg')])).toBe('sofa.jpg');
 	expect(tilePhoto('mebel', [p('a', ''), p('b', 'b.jpg')])).toBe('b.jpg');
 	expect(tilePhoto('texnika', [p('a', 'a.jpg')])).toBeUndefined();
-});
-
-test('building materials sold by unit are told from single items', () => {
-	const byUnit = demo.PRODUCTS.filter(soldByUnit).map((p) => p.id);
-	expect(byUnit).toEqual(['q01', 'q02', 'q03', 'q04', 'q05', 'q06', 'q07', 'q09', 'q10', 'q11', 'q12']);
 });

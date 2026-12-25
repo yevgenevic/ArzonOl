@@ -67,7 +67,7 @@ test('scroller arrows move the rail', async ({ page }) => {
 	await expect(scroller.locator('[data-scroll="-1"]')).toBeEnabled();
 });
 
-/* Новые блоки главной (2026-12-23): разброс цен, плитки категорий, комплект, как это работает */
+/* Новые блоки главной (2026-12-23): разброс цен, плитки категорий, конструктор, как это работает */
 type P = { id: string; cat: string; minPrice: number; offers: { platform: string; price: number; inStock: boolean }[] };
 const showcase = async (page: Page) => (await page.request.get(`${API}/api/showcase`)).json();
 
@@ -130,37 +130,31 @@ test('category tile: the whole tile opens the category, a line opens the search'
 	await expect(page).toHaveURL(/\/ru\/category\/texnika$/);
 });
 
-test('kit: ready examples open at once, own request goes to the server', async ({ page }) => {
-	const { kits } = await showcase(page);
-	const { products } = await (await page.request.get(`${API}/api/products`)).json();
-	const sum = (ids: string[]) => String(ids.reduce((s, id) => s + products.find((p: P) => p.id === id).minPrice, 0));
-	const shown = () => page.locator('[data-kit-item]').evaluateAll((els) => els.map((el) => el.getAttribute('data-kit-item')));
-	let asked = 0;
-	page.on('request', (r) => r.url().includes('/bundle-builder') && asked++);
+test('kit: the room, the list and the sum follow the choice, the link opens the same room', async ({ page }) => {
+	test.slow(); // в тестах 3D рисует процессор, без видеокарты
 	await page.goto('/ru');
-	await expect(page.locator('#kit-query')).toHaveValue('Техника для кухни');
-	expect(await shown()).toEqual(kits[0].ids);
-	expect(digits(await page.locator('#kit-total').textContent())).toBe(sum(kits[0].ids));
-	await page.locator('[data-kit=bedroom]').click();
-	await expect(page.locator('#kit-query')).toHaveValue('Мебель для спальни');
-	expect(await shown()).toEqual(kits[1].ids);
-	expect(asked).toBe(0);
-
-	await page.fill('#kit-query', 'диван');
-	await page.fill('#kit-budget', '12000000');
-	await page.locator('.kit__submit').click();
-	await expect.poll(shown).toContain('f01');
-	expect(asked).toBe(1);
-	expect(Number(digits(await page.locator('#kit-total').textContent()))).toBeLessThanOrEqual(12000000);
-	await expect(page.locator('#kit-budget')).toHaveValue(/^12\s000\s000$/);
-	await expect(page.locator('[data-kit][aria-pressed=true]')).toHaveCount(0);
-
-	// Холодильника за эти деньги нет: честный ответ вместо чужих товаров
-	await page.fill('#kit-query', 'холодильник');
-	await page.fill('#kit-budget', '5000000');
-	await page.locator('.kit__submit').click();
-	await expect(page.locator('.kit__empty')).toContainText('не нашлось');
-	await expect(page.locator('[data-kit-item]')).toHaveCount(0);
+	const total = async () => Number(digits(await page.locator('#kit-total').textContent()));
+	const flat = await total();
+	expect(flat).toBeGreaterThan(50_000_000);
+	await expect(page.locator('[data-kit-item]')).toHaveCount(5);
+	await page.locator('#kit [data-object=office]').click();
+	await expect(page.locator('[data-kit-item=f04]')).toContainText('12 шт');
+	await page.locator('#kit').getByRole('button', { name: 'Рабочих мест: добавить' }).click();
+	await expect(page.locator('[data-kit-item=f04]')).toContainText('13 шт');
+	await expect(page.locator('#build-number')).toHaveValue('13');
+	const office = await total();
+	expect(office).not.toBe(flat);
+	// В тестах видеокарты нет: главная не тормозит и показывает 3D только по кнопке
+	const stage = page.locator('#kit .stage__box');
+	await stage.scrollIntoViewIfNeeded();
+	await expect(stage).toHaveAttribute('data-look', 'ask');
+	await expect(stage.locator('.plan')).toBeVisible();
+	await stage.getByRole('button', { name: 'Показать в 3D' }).click();
+	await expect(stage).toHaveAttribute('data-look', 'live', { timeout: 20_000 });
+	await expect(stage.locator('[data-tag=f04]')).toHaveClass(/is-shown/);
+	await page.locator('.kit__open').click();
+	await expect(page).toHaveURL(/\/ru\/constructor\?object=office&n=13/);
+	expect(Number(digits(await page.locator('#build-total').textContent()))).toBe(office);
 });
 
 for (const width of [1280, 1241, 1130, 1000, 800, 390, 360])
@@ -172,11 +166,11 @@ for (const width of [1280, 1241, 1130, 1000, 800, 390, 360])
 			const cut = await page.locator('.gap__bar *, .gap__info *, .tile__name, .tile__links li, .kit__item *, .kit__sum *, .how *').evaluateAll((els) =>
 				els.filter((el) => !el.matches('.visually-hidden, .gap__shop') && getComputedStyle(el).display !== 'inline' && el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent));
 			expect(cut).toEqual([]);
-			// Обе половины комплекта кончаются на одной линии, рядом стоящие плитки — одной высоты
+			// Обе половины конструктора кончаются на одной линии, рядом стоящие плитки — одной высоты
 			const heights = await page.locator('.tile').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
 			expect(new Set(heights).size).toBe(1);
-			if (width > 768) {
-				const [form, result] = await Promise.all(['.kit__form', '.kit__result'].map(async (s) => (await page.locator(s).boundingBox())!.height));
+			if (width >= 1000) {
+				const [form, result] = await Promise.all(['.kit__form', '.kit__stage'].map(async (s) => (await page.locator(s).boundingBox())!.height));
 				expect(Math.abs(form - result)).toBeLessThanOrEqual(1);
 			}
 		});

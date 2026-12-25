@@ -16,6 +16,7 @@ export const GET: RequestHandler = async ({ url }) => {
 	const shops = refs.platforms.filter((s) => s.kind === 'seller' && products.some((p) => p.availability.some((a) => a.platform === s.id)));
 	const paths = LANGS.flatMap(({ id: lang }) => [
 		`/${lang}`,
+		`/${lang}/constructor`,
 		`/${lang}/calculator`,
 		...refs.categories.map((c) => `/${lang}/category/${c.id}`),
 		...products.map((p) => productPath(p, lang)),

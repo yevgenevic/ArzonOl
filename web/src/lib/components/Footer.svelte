@@ -17,6 +17,7 @@
 		{
 			title: t('footer.help'),
 			links: [
+				{ href: `${home}/constructor`, text: t('builder.title') },
 				{ href: `${home}/calculator`, text: t('calculator.title') },
 				{ href: `${home}#how`, text: t('how.title') },
 				{ href: `${home}#faq`, text: t('footer.faq') },

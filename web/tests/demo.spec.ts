@@ -89,16 +89,11 @@ test('tracking, compare and the cabinet work and survive a reload', async ({ pag
 	expect(failed).toEqual([]);
 });
 
-test('own kit and the assistant answer without a server', async ({ page }) => {
+test('the constructor and the assistant answer without a server', async ({ page }) => {
 	const failed = watchApi(page);
 	await page.goto('/ru');
-	await page.fill('#kit-query', 'диван');
-	await page.fill('#kit-budget', '12000000');
-	await page.locator('.kit__submit').click();
+	await page.locator('#kit [data-object=living]').click();
 	await expect(page.locator('[data-kit-item=f01]')).toBeVisible();
-	await page.fill('#kit-query', 'космический корабль');
-	await page.locator('.kit__submit').click();
-	await expect(page.locator('.kit__empty')).toContainText('не нашлось');
 	await enter(page);
 	await page.locator('.ai-fab').click();
 	const panel = page.locator('#ai-assistant');

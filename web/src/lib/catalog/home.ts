@@ -121,8 +121,3 @@ export function tilePhoto(category: string, products: Product[]): string | undef
 	const own = products.filter((p) => p.cat === category && p.image);
 	return (own.find((p) => p.id === TILES[category]?.photo) ?? own[0])?.image;
 }
-
-/* Кирпич, ламинат, краска продаются листами, мешками и квадратными метрами:
-   цена в комплекте — за одну единицу, об этом надо предупредить */
-const UNIT = /м²|лист|мешок|рулон|\d\s(шт|кг|л|м)(?=[\s,.]|$)/i;
-export const soldByUnit = (p: Product): boolean => p.cat === 'qurilish' && UNIT.test(p.title.ru);

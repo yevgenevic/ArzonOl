@@ -43,17 +43,17 @@ export const OPTIONS: { floor: Partial<Record<Floor, MaterialKey>>; walls: Parti
 	ceiling: { paint: 'paint', drywall: 'drywall' }
 };
 
-const SPARE = 1.1; // подрезка при прямой укладке: 5–10 %, берём верхнюю границу
-const DOOR = 0.9 * 2.1;
-const WINDOW = 1.5 * 1.4;
+export const SPARE = 1.1; // подрезка при прямой укладке: 5–10 %, берём верхнюю границу
+export const DOOR = 0.9 * 2.1;
+export const WINDOW = 1.5 * 1.4;
 const PAPER_WIDTH = 1.06;
 const PAPER_TRIM = 0.1; // припуск на подрезку полосы
-const PAINT_PER_LITRE = 8; // м² в один слой
-const COATS = 2;
+export const PAINT_PER_LITRE = 8; // м² в один слой
+export const COATS = 2;
 const PROFILE_PER_M2 = 2.9; // м, система КНАУФ П113
 /* Затирка, кг/м² при шве 3 мм: таблица расхода Ceresit CE 40 для плитки 60×60 и 30×60 */
-const GROUT_FLOOR = 0.3;
-const GROUT_WALL = 0.4;
+export const GROUT_FLOOR = 0.3;
+export const GROUT_WALL = 0.4;
 
 export const LIMITS = { side: [0.5, 30], height: [2, 6], doors: [0, 4], windows: [0, 6] } as const;
 
@@ -93,6 +93,19 @@ export const wallArea = (r: Room): number => Math.max(0, 2 * (r.length + r.width
 /* Вверх до целого, но 3.0000000001 из-за дробей — это всё ещё 3 */
 const up = (n: number): number => Math.ceil(n - 1e-9);
 
+/* Сколько упаковок купить и на что умножить цену: м² у плитки и ламината, упаковки у остального */
+export function toBuy(key: MaterialKey, quantity: number): { packs: number; amount: number } {
+	const { pack, byArea } = MATERIALS[key];
+	const packs = up(quantity / pack);
+	return { packs, amount: byArea ? Math.round(packs * pack * 100) / 100 : packs };
+}
+
+/* Обои на стены такой длины, в метрах рулона: полосы целые, обрезки не идут в дело */
+export function paperLength(perimeter: number, height: number): number {
+	const strips = up(perimeter / PAPER_WIDTH);
+	return up(strips / Math.floor(MATERIALS.wallpaper.pack / (height + PAPER_TRIM))) * MATERIALS.wallpaper.pack;
+}
+
 export interface Need {
 	key: MaterialKey;
 	places: Place[];
@@ -107,20 +120,15 @@ export function needs(room: Room, plan: Plan): Need[] {
 	const walls = wallArea(room);
 	const list: Need[] = [];
 	const add = (key: MaterialKey, places: Place[], quantity: number) => {
-		const { pack, byArea } = MATERIALS[key];
-		const packs = up(quantity / pack);
-		if (packs > 0) list.push({ key, places, packs, amount: byArea ? Math.round(packs * pack * 100) / 100 : packs });
+		const { packs, amount } = toBuy(key, quantity);
+		if (packs > 0) list.push({ key, places, packs, amount });
 	};
 
 	if (plan.floor === 'laminate') add('laminate', ['floor'], floor * SPARE);
 	if (plan.floor === 'tile') add('floorTile', ['floor'], floor * SPARE);
 
-	if (plan.walls === 'wallpaper') {
-		// Полосы идут по всему периметру: обрезки уходят над дверями и под окнами
-		const strips = up((2 * (room.length + room.width)) / PAPER_WIDTH);
-		const fromRoll = Math.floor(MATERIALS.wallpaper.pack / (room.height + PAPER_TRIM));
-		add('wallpaper', ['walls'], up(strips / fromRoll) * MATERIALS.wallpaper.pack);
-	}
+	// Полосы идут по всему периметру: обрезки уходят над дверями и под окнами
+	if (plan.walls === 'wallpaper') add('wallpaper', ['walls'], paperLength(2 * (room.length + room.width), room.height));
 	if (plan.walls === 'tile') add('wallTile', ['walls'], walls * SPARE);
 
 	// Затирка и краска общие: одна упаковка на пол и стены, одно ведро на стены и потолок

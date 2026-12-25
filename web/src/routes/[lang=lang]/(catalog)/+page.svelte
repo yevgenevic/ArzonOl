@@ -1,10 +1,10 @@
 <script lang="ts">
+	import BuilderPromo from '#lib/components/builder/BuilderPromo.svelte';
 	import CatsGrid from '#lib/components/CatsGrid.svelte';
 	import ControlsBar from '#lib/components/ControlsBar.svelte';
 	import Faq from '#lib/components/Faq.svelte';
 	import HomeSections from '#lib/components/HomeSections.svelte';
 	import HowItWorks from '#lib/components/HowItWorks.svelte';
-	import KitBuilder from '#lib/components/KitBuilder.svelte';
 	import PriceGap from '#lib/components/PriceGap.svelte';
 	import RepairPromo from '#lib/components/repair/RepairPromo.svelte';
 	import Seo from '#lib/components/Seo.svelte';
@@ -21,9 +21,7 @@
 
 <Seo title={t('meta.home.title')} description={t('meta.home.description')} />
 
-{#snippet kit()}
-	{#if data.showcase?.kits.length}<KitBuilder presets={data.showcase.kits} />{/if}
-{/snippet}
+{#snippet kit()}<BuilderPromo />{/snippet}
 
 <Viewed />
 {#if data.showcase}<PriceGap showcase={data.showcase} />{/if}
