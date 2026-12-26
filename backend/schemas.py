@@ -67,7 +67,8 @@ class SearchIn(BaseModel):
 
 class ChatTurn(BaseModel):
     role: Literal["user", "assistant"]
-    content: str = Field(max_length=600)
+    # Длинный прошлый ответ не повод отказать в новом: модели уходит начало, см. build_messages
+    content: str = Field(max_length=4000)
 
 
 class ChatIn(BaseModel):

@@ -25,7 +25,8 @@ def ai_chat(body: ChatIn, request: Request, user=Depends(current_user), db=Depen
 
     # Цены гейтятся так же, как в /api/products: гостю модель их не назовёт
     context = ai.build_context(
-        db, body.message, body.product_id, body.lang, unlocked=user is not None
+        db, body.message, body.product_id, body.lang, unlocked=user is not None,
+        earlier=" ".join(turn.content for turn in body.history if turn.role == "user"),
     )
     messages = ai.build_messages(
         context, [turn.model_dump() for turn in body.history], body.message, body.lang

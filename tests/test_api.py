@@ -1361,3 +1361,42 @@ class GuestVerdictOrderTests(unittest.TestCase):
         self.assertEqual(guest[0]['platforms'], ['Olcha', 'Uzum', 'Zood'])
         self.assertNotIn('min_price', guest[0])
         self.assertEqual(member[0]['platforms'], ['Zood', 'Uzum', 'Olcha'])
+
+
+class AssistantContextTests(unittest.TestCase):
+    """Помощник видит товары, о которых идёт разговор, и понимает слова с окончаниями."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / 'backend'))
+        cls.db = sqlite3.connect(':memory:')
+        cls.db.row_factory = sqlite3.Row
+        cls.db.execute('CREATE TABLE products (id TEXT, brand TEXT, title_ru TEXT, title_uz TEXT, title_en TEXT, reviews INT)')
+        cls.db.executemany('INSERT INTO products VALUES (?,?,?,?,?,?)', [
+            ('fridge', 'Samsung', 'Холодильник Side-by-Side', 'Muzlatkich Side-by-Side', 'Side-by-Side fridge', 10),
+            ('chair', 'Ergo', 'Кресло офисное', 'Ofis kreslosi', 'Office armchair', 5),
+            ('paint', 'Tikkurila', 'Краска интерьерная', 'Ichki bo‘yoq', 'Interior paint', 90),
+        ])
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.db.close()
+
+    def test_word_endings_do_not_hide_the_product(self):
+        import ai
+        self.assertEqual(ai._pick_products(self.db, 'Что взять для офиса?', None), ['chair'])
+
+    def test_products_from_earlier_questions_stay_in_the_context(self):
+        import ai
+        picked = ai._pick_products(self.db, 'А что для офиса?', None, earlier='Посоветуйте холодильник')
+        self.assertEqual(picked, ['chair', 'fridge'])
+
+    def test_empty_model_reply_is_an_error_and_not_a_blank_bubble(self):
+        import ai, io
+        original = ai.urllib.request.urlopen
+        ai.urllib.request.urlopen = lambda *a, **kw: io.BytesIO(b'{"choices":[{"message":{"content":null}}]}')
+        try:
+            with self.assertRaises(RuntimeError):
+                ai.ask([{'role': 'user', 'content': 'x'}])
+        finally:
+            ai.urllib.request.urlopen = original
