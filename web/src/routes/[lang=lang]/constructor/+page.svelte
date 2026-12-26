@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { Builder } from '#lib/builder/builder.svelte.ts';
 	import { NUMBER } from '#lib/builder/layout.ts';
-	import { build, FLOORS, groups, projectQuery, readProject, shopping, start, WALLS, type BuyLine, type Slot } from '#lib/builder/plan.ts';
+	import { build, floorsFor, groups, projectQuery, readProject, shopping, start, wallsFor, type BuyLine, type Slot } from '#lib/builder/plan.ts';
 	import { builderTexts } from '#lib/builder/texts.ts';
 	import type { ThingId } from '#lib/builder/things.ts';
 	import { brief, listOf, num, priceFor, refusalText } from '#lib/builder/words.ts';
@@ -108,7 +108,7 @@
 		...(used.has('laminate') || used.has('floorTile') || used.has('wallTile') ? [x.note.spare] : []),
 		...(used.has('paint') ? [x.note.paint] : []),
 		...(used.has('wallpaper') ? [x.note.paper] : []),
-		...(used.has('wallTile') ? [x.note.bath] : []),
+		...(project.kind === 'bath' ? [x.note.plumbing] : used.has('wallTile') ? [x.note.bath] : []),
 		...(used.has('t03') ? [x.note.cool] : []),
 		...(project.kind === 'cafe' ? [x.note.cafe] : [])
 	]);
@@ -177,8 +177,8 @@
 						</div>
 					{/if}
 					{#if builder.missing.length}<p class="build__cramped" role="status">{fill(x.cramped, { what: builder.missing.map(({ id, n }) => `${listOf([id], i18n.lang)}\u00a0(${n})`).join(', ') })}</p>{/if}
-					{@render choice('floor', FLOORS, x.floors)}
-					{@render choice('walls', WALLS, x.wallsBy)}
+					{@render choice('floor', floorsFor(project.kind), x.floors)}
+					{@render choice('walls', wallsFor(project.kind), x.wallsBy)}
 					{#if changed}<button class="build__reset" type="button" onclick={() => builder.kind(project.kind)}>{x.reset}</button>{/if}
 				</form>
 			</div>

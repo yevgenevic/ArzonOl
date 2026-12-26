@@ -1,11 +1,11 @@
 import { usual, type Variant } from './fits.ts';
 import { shift, sizeOf, Space, type Left, type Side, type Spot } from './space.ts';
-import { thing, type ThingId } from './things.ts';
+import { thing, type GhostId, type ThingId } from './things.ts';
 
 /* Объект → комнаты, стены и расставленные вещи. Чистый расчёт без рисования: по нему
    рисуют 3D и план, по нему же считают список покупок. Что стоит в комнате, то и в списке */
 
-export const KINDS = ['flat', 'office', 'cafe', 'hotel', 'bedroom', 'living', 'kitchen'] as const;
+export const KINDS = ['flat', 'office', 'cafe', 'hotel', 'bedroom', 'living', 'kitchen', 'bath'] as const;
 export type Kind = (typeof KINDS)[number];
 export type RoomKind = 'living' | 'bedroom' | 'kitchen' | 'bath' | 'hall' | 'office' | 'cafe';
 
@@ -122,6 +122,7 @@ export function autoSize(kind: Kind, n: number): Size {
 	}
 	if (kind === 'bedroom') return { w: 4.2, d: 3.6 };
 	if (kind === 'living') return { w: 5, d: 4 };
+	if (kind === 'bath') return { w: 2.4, d: 2 };
 	return { w: 4.2, d: 3.6 };
 }
 
@@ -134,6 +135,7 @@ export function sizeLimits(kind: Kind, n: number): { w: [number, number]; d: [nu
 	}
 	if (kind === 'office') return { w: [3, 24], d: [3, 24] };
 	if (kind === 'cafe') return { w: [4.5, 28], d: [4.5, 28] };
+	if (kind === 'bath') return { w: [1.6, 5], d: [1.6, 5] };
 	return { w: [3, 9], d: [3, 9] };
 }
 
@@ -153,6 +155,7 @@ export function defaults(kind: Kind, n: number, { w, d }: Size): Counts {
 	if (kind === 'bedroom') return sleep;
 	if (kind === 'living') return rest;
 	if (kind === 'kitchen') return cook;
+	if (kind === 'bath') return { t02: 1, t10: 1 };
 	return { ...rest, ...cook, f02: n - 1, f10: n - 1, f03: Math.max(1, n - 1), f06: n - 1, f12: 1, t02: 1, t10: 1, t03: n };
 }
 
@@ -164,7 +167,8 @@ export const EXTRAS: Record<Kind, ThingId[]> = {
 	hotel: ['f08', 'f05', 't05'],
 	bedroom: ['t04', 'f08', 'f05', 'f04', 't09'],
 	living: ['f06', 'f04', 'f11', 'f05', 't09', 'f03'],
-	kitchen: ['t11', 't02', 't03', 'f06', 't04', 't09']
+	kitchen: ['t11', 't02', 't03', 'f06', 't04', 't09'],
+	bath: []
 };
 
 /* Без чего вещи негде стоять */
@@ -254,6 +258,15 @@ function bath(s: Space) {
 	s.wall('sink', ['e', 'w', 'n', 's'], { front: 0.35, gap: 0.08 });
 	s.wall('t02', ['w', 'e', 'n', 's'], { front: 0.35 });
 	s.hang('t10', ['w', 'e', 's']);
+}
+
+/* Санузел отдельным объектом: туалет без душа. Унитаз напротив двери, водонагреватель над
+   стиральной машиной. В тесной комнате подход к вещам уже */
+function washroom(s: Space) {
+	const machine = s.wall('t02', ['w', 'n', 'e'], { front: 0.35 });
+	for (const [id, sides] of [['toilet', ['n', 'e', 'w']], ['sink', ['e', 'n', 'w']]] as [GhostId, Side[]][])
+		[0.35, 0.2, 0].some((front) => s.wall(id, sides, { from: 'middle', front, room: front && 0.12 }) !== null);
+	s.hang('t10', ['w', 'e', 'n'], machine === null ? undefined : 0.4);
 }
 
 /* Рабочее место: кресло перед столом и ноутбук на нём, экраном к креслу */
@@ -415,7 +428,7 @@ function cells(kind: Kind, n: number, { w, d }: Size): Cell[] {
 		return out;
 	}
 	const room: RoomKind = kind;
-	return [{ kind: room, x: 0, z: 0, w, d, turn: 0, doors: [{ side: 's', at: 0.7 }], windows: room === 'cafe' ? windowsAlong(d, 'e').filter((o) => o.at > 1.4) : room === 'kitchen' ? [{ side: 'n', at: w * 0.42 }] : windowsAlong(w, 'n') }];
+	return [{ kind: room, x: 0, z: 0, w, d, turn: 0, doors: [{ side: 's', at: room === 'bath' ? 0.6 : 0.7 }], windows: room === 'bath' ? [] : room === 'cafe' ? windowsAlong(d, 'e').filter((o) => o.at > 1.4) : room === 'kitchen' ? [{ side: 'n', at: w * 0.42 }] : windowsAlong(w, 'n') }];
 }
 
 /* Точка комнаты → точка объекта */
@@ -470,7 +483,8 @@ export function layout(kind: Kind, n: number, size: Size, want: Counts, parts: P
 	}
 
 	for (const { cell, s, tops, kind: room } of spaces) {
-		if (room === 'bath') bath(s);
+		if (kind === 'bath') washroom(s);
+		else if (room === 'bath') bath(s);
 		else if (cell.suite) suite(s, tops);
 		else if (room === 'living') living(s);
 		else if (room === 'bedroom') bedroom(s, tops);

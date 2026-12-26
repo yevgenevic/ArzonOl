@@ -7,7 +7,7 @@ import { isThing, packOf, type Shape, type ThingId } from './things.ts';
 
 /* Выбор человека → комната и список покупок */
 export type FloorFinish = 'laminate' | 'tile' | 'none';
-export type WallFinish = 'paint' | 'wallpaper' | 'none';
+export type WallFinish = 'paint' | 'wallpaper' | 'tile' | 'none';
 export interface Project {
 	kind: Kind;
 	n: number;
@@ -28,10 +28,12 @@ export interface Choice {
 }
 export type Slot = ThingId | MaterialKey;
 export type Picks = Partial<Record<Slot, Choice>>;
-export const FLOORS: FloorFinish[] = ['laminate', 'tile', 'none'];
-export const WALLS: WallFinish[] = ['paint', 'wallpaper', 'none'];
+/* В санузле только плитка. В квартире и гостинице он облицован при любом выборе, поэтому
+   плитки для стен там в списке нет */
+export const floorsFor = (kind: Kind): FloorFinish[] => (kind === 'bath' ? ['tile', 'none'] : ['laminate', 'tile', 'none']);
+export const wallsFor = (kind: Kind): WallFinish[] => (kind === 'bath' ? ['tile', 'none'] : ['paint', 'wallpaper', 'none']);
 
-export const start = (kind: Kind): Project => ({ kind, n: NUMBER[kind]?.start ?? 0, size: null, floor: kind === 'cafe' || kind === 'kitchen' ? 'tile' : 'laminate', walls: 'paint', counts: {} });
+export const start = (kind: Kind): Project => ({ kind, n: NUMBER[kind]?.start ?? 0, size: null, floor: kind === 'cafe' || kind === 'kitchen' ? 'tile' : floorsFor(kind)[0], walls: wallsFor(kind)[0], counts: {} });
 
 export const sizeFor = (p: Project): Size => p.size ?? autoSize(p.kind, p.n);
 
@@ -260,7 +262,7 @@ export function swap(p: Project, slot: Slot, product: string, products: Product[
 /* Чем жертвуем первым, если денег не хватает */
 const SPARE_FIRST: ThingId[] = ['t09', 't11', 't05', 'f01', 't04', 't01', 'f08', 'f06', 't08', 'f12', 't03', 'f09', 't02', 't07', 'f03', 'f11', 't12'];
 /* Без чего объект теряет смысл */
-const CORE: Record<Kind, ThingId[]> = { flat: ['f01'], office: [], cafe: ['f11', 'f07', 't12'], hotel: ['t10'], bedroom: [], living: ['f01'], kitchen: ['t12', 'f11'] };
+const CORE: Record<Kind, ThingId[]> = { flat: ['f01'], office: [], cafe: ['f11', 'f07', 't12'], hotel: ['t10'], bedroom: [], living: ['f01'], kitchen: ['t12', 'f11'], bath: [] };
 
 export function fit(p: Project, budget: number, products: Product[]): Project {
 	let next = p;
@@ -297,8 +299,8 @@ export function readProject(query: Pick<URLSearchParams, 'get'>): Project | null
 	const range = NUMBER[kind];
 	const n = range ? Number(query.get('n') ?? range.start) : 0;
 	if (range && !(Number.isInteger(n) && n >= range.min && n <= range.max && (n - range.min) % range.step === 0)) return null;
-	const floor = FLOORS.find((f) => f === (query.get('floor') ?? base.floor));
-	const walls = WALLS.find((f) => f === (query.get('walls') ?? base.walls));
+	const floor = floorsFor(kind).find((f) => f === (query.get('floor') ?? base.floor));
+	const walls = wallsFor(kind).find((f) => f === (query.get('walls') ?? base.walls));
 	if (!floor || !walls) return null;
 
 	let size: Size | null = null;

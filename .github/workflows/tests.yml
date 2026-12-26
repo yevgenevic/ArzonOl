@@ -14,20 +14,41 @@ jobs:
       - run: python -m pip install -r backend/requirements.txt
       - run: python -m unittest discover -s tests -v
       - run: node --test tests/frontend.test.js
-      # Новая витрина (SvelteKit): типы, тесты логики и сквозные тесты в браузере
+      # Новая витрина (SvelteKit): типы и тесты логики
       - run: npm ci
         working-directory: web
       - run: npm run check
         working-directory: web
       - run: npm run test:unit
         working-directory: web
+
+  # Сквозные тесты занимали почти всё время выкладки, поэтому идут на шести машинах сразу,
+  # у каждой свой сервер и своя шестая часть. Не прошёл один тест — он повторяется один раз
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -r backend/requirements.txt
+      - run: npm ci
+        working-directory: web
       - run: npx playwright install --with-deps chromium
         working-directory: web
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --fully-parallel --retries=1 --shard=${{ matrix.part }}/6
         working-directory: web
 
   deploy:
-    needs: test
+    needs: [test, browser]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15

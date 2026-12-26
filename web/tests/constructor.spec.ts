@@ -36,6 +36,27 @@ test('the list is ready on the server, with the lowest prices and no closed ones
 	}
 });
 
+test('a bathroom: tiles and appliances are in the total, the plumbing is grey', async ({ page }) => {
+	test.slow();
+	const errors = watch(page);
+	await page.goto('/ru/constructor');
+	await page.locator('[data-object=bath]').click();
+	for (const id of ['t02', 't10', 'q11', 'q01', 'q12']) await expect(page.locator(`[data-buy=${id}]`)).toBeVisible();
+	await expect(page.locator('.buy__row')).toHaveCount(5);
+	await expect(page.locator('.build__notes')).toContainText('Унитаза и раковины в каталоге пока нет');
+	// Ламината, краски и обоев для санузла нет
+	expect(await page.locator('.build__choice input').evaluateAll((all) => all.map((i) => `${(i as HTMLInputElement).name}=${(i as HTMLInputElement).value}`))).toEqual(['build-floor=tile', 'build-floor=none', 'build-walls=tile', 'build-walls=none']);
+	const all = await sum(page);
+	await page.locator('input[name=build-walls][value=none]').check();
+	await expect(page.locator('[data-buy=q11]')).toHaveCount(0);
+	expect(await sum(page)).toBeLessThan(all);
+	await expect(page).toHaveURL(/object=bath&floor=tile&walls=none/);
+	await page.reload();
+	await expect(page.locator('[data-object=bath]')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('[data-buy=q11]')).toHaveCount(0);
+	expect(errors).toEqual([]);
+});
+
 test('object, number, size and finishes change the list at once', async ({ page }) => {
 	test.slow(); // в тестах 3D рисует процессор, без видеокарты: это долго
 	const errors = watch(page);

@@ -42,7 +42,7 @@ export class Builder {
 	tints = $derived.by(() => {
 		const { floor, walls, picks } = this.project;
 		const tint = (key: MaterialKey | null) => (key ? material(key, picks, this.products)?.tint : undefined);
-		return { floor: tint(floor === 'tile' ? 'floorTile' : floor === 'none' ? null : floor), walls: tint(walls === 'none' ? null : walls) };
+		return { floor: tint(floor === 'tile' ? 'floorTile' : floor === 'none' ? null : floor), walls: tint(walls === 'tile' ? 'wallTile' : walls === 'none' ? null : walls) };
 	});
 	area = $derived.by(() => floorTotal(this.layout));
 	extra = $derived.by(() => addable(this.project, this.layout, this.products));

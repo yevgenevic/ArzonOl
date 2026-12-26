@@ -105,6 +105,15 @@ const wallpaper = () =>
 		c.fillStyle = 'rgb(0 113 122 / 0.22)';
 		for (let x = 0; x < 256; x += 64) c.fillRect(x + 44, 0, 2.5, 64);
 	});
+/* Плитка 30×60, широкой стороной по стене */
+const wallTiles = () =>
+	texture(256, 256, [1.2, 1.2], (c) => {
+		c.fillStyle = '#f3f6f6';
+		c.fillRect(0, 0, 256, 256);
+		c.fillStyle = '#b7c5c7';
+		for (let row = 0; row < 4; row++) c.fillRect(0, row * 64, 256, 2);
+		for (const x of [0, 128]) c.fillRect(x, 0, 2, 256);
+	});
 
 /* ---------- Сцена ---------- */
 
@@ -171,6 +180,7 @@ export class Stage {
 		none: new MeshStandardMaterial({ color: '#c3caca', roughness: 0.95 })
 	};
 	private paper = wallpaper();
+	private wallTile = wallTiles();
 
 	/* Камера: где стоит и куда едет */
 	private azimuth = FRONT;
@@ -247,8 +257,8 @@ export class Stage {
 		const { w, d } = layout;
 		this.centre.set(w / 2, HEIGHT * 0.3, d / 2);
 
-		this.wall.map = walls === 'wallpaper' ? this.paper : null;
-		this.wall.color.set(walls === 'none' ? '#c9cfce' : (tints.walls ?? (walls === 'wallpaper' ? '#ffffff' : '#f6f3ec')));
+		this.wall.map = walls === 'wallpaper' ? this.paper : walls === 'tile' ? this.wallTile : null;
+		this.wall.color.set(walls === 'none' ? '#c9cfce' : (tints.walls ?? (walls === 'wallpaper' || walls === 'tile' ? '#ffffff' : '#f6f3ec')));
 		this.wall.needsUpdate = true;
 		if (floor !== 'none') this.floors[floor].color.set(tints.floor ?? '#ffffff');
 
@@ -724,6 +734,7 @@ export class Stage {
 		this.floors.laminate.map?.dispose();
 		this.floors.tile.map?.dispose();
 		this.paper.dispose();
+		this.wallTile.dispose();
 		for (const material of [this.matte, this.gloss, this.mark, this.hint, this.cap, this.handle, this.slab, this.glass, this.frameMat, this.wall, ...Object.values(this.floors)]) material.dispose();
 		this.renderer.dispose();
 	}

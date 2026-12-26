@@ -109,6 +109,21 @@ test('finishes: bathrooms are tiled, a hotel bathroom is not counted twice', () 
 	expect(tiles.packs).toBe(Math.ceil((7 * 4 * 1.1) / 1.44));
 });
 
+test('a bathroom: tiles only, what the catalogue has is in the total, the plumbing is only drawn', () => {
+	const bath = start('bath');
+	const l = build(bath, products);
+	expect(l.placed).toEqual({ t02: 1, t10: 1 });
+	expect(l.spots.map((s) => s.id).sort()).toEqual(['sink', 't02', 't10', 'toilet']);
+	expect(build(start('flat'), products).spots.some((s) => s.id === 'shower')).toBe(true);
+	expect(shopping(l, bath, products).map((x) => x.id).sort()).toEqual(['q01', 'q11', 'q12', 't02', 't10']);
+	// Стены 2 × (2,4 + 2) × 2,7 м без двери, запас 10%, в упаковке 1,44 м²
+	expect(finishes(l, 'tile', 'tile').find((f) => f.key === 'wallTile')!.packs).toBe(Math.ceil(((2 * 4.4 * 2.7 - 0.9 * 2.1) * 1.1) / 1.44));
+	expect(finishes(l, 'none', 'none')).toEqual([]);
+	expect(readProject(new URLSearchParams(projectQuery(bath)))).toEqual(bath);
+	// Обоев в санузле нет, а плитки на стенах спальни
+	for (const bad of ['object=bath&walls=paint', 'object=bath&floor=laminate', 'object=bedroom&walls=tile']) expect(readProject(new URLSearchParams(bad)), bad).toBeNull();
+});
+
 test('changing a quantity: it fits, it does not fit, it has nothing to stand on', () => {
 	const more = setCount(office, 'f08', 4, products) as Project;
 	expect(build(more, products).placed.f08).toBe(4);
