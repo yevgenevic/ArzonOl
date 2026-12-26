@@ -209,7 +209,7 @@ export class Stage {
 			// В новую комнату камера въезжает небольшим поворотом
 			if (!this.calm) this.azimuth = this.goal.azimuth + (before ? angle(this.goal.azimuth, this.azimuth) : 0.25);
 		}
-		if (before?.layout !== view.layout || before.floor !== view.floor || before.walls !== view.walls) this.buildShell(view);
+		if (before?.layout !== view.layout || before.floor !== view.floor || before.walls !== view.walls) this.buildShell(view, before?.kind === view.kind);
 		if (before?.layout !== view.layout) this.placeThings(view.layout, before !== null);
 		this.highlight();
 		this.invalidate();
@@ -223,7 +223,8 @@ export class Stage {
 		group.clear();
 	}
 
-	private buildShell({ layout, floor, walls }: View) {
+	private buildShell({ layout, floor, walls }: View, same: boolean) {
+		const was = this.sides;
 		this.clear(this.shell);
 		this.sides = {};
 		const { w, d } = layout;
@@ -236,8 +237,10 @@ export class Stage {
 		for (const room of layout.rooms) this.addFloor(room, floor);
 
 		for (const side of ['n', 'e', 's', 'w'] as const) {
-			this.sides[side] = new Group();
-			this.shell.add(this.sides[side]);
+			const group = (this.sides[side] = new Group());
+			// Та же комната другого размера: опущенные стены не поднимаются заново
+			if (same) group.scale.y = was[side]?.scale.y ?? 1;
+			this.shell.add(group);
 		}
 		for (const wall of layout.walls) this.addWall(wall, wall.outer ? this.sides[wall.outer]! : this.shell, wall.outer ? HEIGHT : CUT);
 		this.addBacks(layout);

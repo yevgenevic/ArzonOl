@@ -637,6 +637,8 @@
 }
 
 :root .sheet__savings-badge {
+	/* Во flex пробелы между словами пропадают */
+	column-gap: 0.3em;
 	border-color: transparent;
 	background: var(--site-field-wash);
 	color: var(--site-field-ink);
