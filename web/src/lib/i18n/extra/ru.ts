@@ -87,6 +87,7 @@ export default {
 	"footer.seller": "Стать продавцом",
 	"builder.title": "3D-конструктор комнаты",
 	"calculator.title": "Калькулятор ремонта",
+	"list.title": "Поиск по списку",
 	"nav.assistant": "Помощник",
 	"filter.shops": "Магазины",
 	"filter.allShops": "Все магазины",

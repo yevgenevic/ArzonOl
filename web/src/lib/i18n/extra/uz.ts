@@ -87,6 +87,7 @@ export default {
 	"footer.seller": "Sotuvchi bo‘lish",
 	"builder.title": "Xonaning 3D konstruktori",
 	"calculator.title": "Ta’mirlash kalkulyatori",
+	"list.title": "Ro‘yxat bo‘yicha qidirish",
 	"nav.assistant": "Yordamchi",
 	"filter.shops": "Do'konlar",
 	"filter.allShops": "Barcha do'konlar",

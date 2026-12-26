@@ -83,6 +83,9 @@ function latToCyr(str: string): string {
 		.join('');
 }
 
+/* Как ещё пишут бренд: «самсунг», «сяоми» */
+export const brandSpellings = (brand: string): string[] => SEARCH_SYNONYMS[brand.toLowerCase()] ?? [];
+
 export interface CatalogSearch {
 	/* Пустой запрос ничего не фильтрует; запрос, пустой после нормализации, не находит ничего */
 	match(product: Product, query: string): boolean;
@@ -99,7 +102,7 @@ export function createSearch(products: Product[], categories: Category[]): Catal
 			const cat = categories.find((c) => c.id === p.cat);
 			const catLabels = cat ? `${cat.label?.ru || ''} ${cat.label?.uz || ''} ${cat.label?.en || ''}` : '';
 			const catSynonyms = (SEARCH_SYNONYMS[p.cat] || []).join(' ');
-			const brandSynonyms = (SEARCH_SYNONYMS[(p.brand || '').toLowerCase()] || []).join(' ');
+			const brandSynonyms = brandSpellings(p.brand || '').join(' ');
 			const titles = `${p.title?.ru || ''} ${p.title?.uz || ''} ${p.title?.en || ''}`;
 			const norm = normalizeSearchText(
 				`${p.brand || ''} ${titles} ${p.cat || ''} ${catLabels} ${catSynonyms} ${brandSynonyms}`

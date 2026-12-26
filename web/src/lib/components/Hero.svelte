@@ -4,6 +4,7 @@
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import CategoryPills from './CategoryPills.svelte';
+	import ListSearch from './ListSearch.svelte';
 	import SearchBox from './SearchBox.svelte';
 	import Snow from './Snow.svelte';
 	import Stars from './Stars.svelte';
@@ -40,7 +41,7 @@
 			</h1>
 			<p class="hero__tagline">{t('hero.tagline')}</p>
 
-			<SearchBox variant="hero" />
+			<SearchBox variant="hero"><ListSearch /></SearchBox>
 
 			<CategoryPills active={category} />
 		</div>

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { productPath } from '#lib/catalog/address.ts';
 	import { basketTexts } from '#lib/catalog/basket-texts.ts';
-	import { isAmount, MAX_AMOUNT } from '#lib/catalog/amounts.ts';
 	import type { Line } from '#lib/catalog/basket.ts';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { bestOffer } from '#lib/catalog/prices.ts';
@@ -10,6 +9,7 @@
 	import { fill } from '#lib/seller/words.ts';
 	import { isPlainClick, productSheet } from '#lib/state/product.svelte.ts';
 	import type { Product } from '#lib/types.ts';
+	import Amount from './Amount.svelte';
 	import ShopTotals from './ShopTotals.svelte';
 	import '#lib/styles/track-total.css';
 
@@ -26,12 +26,6 @@
 		const offer = bestOffer(product);
 		return offer && (catalog.refs.platforms.find((p) => p.id === offer.platform)?.name ?? offer.platform);
 	};
-
-	// Пустое поле и ноль — ещё не количество: итог ждёт, а при уходе из поля вернётся прежнее
-	function typed(id: string, value: string) {
-		const n = /^\d+$/.test(value) ? Number(value) : 0;
-		if (isAmount(n)) onAmount(id, n);
-	}
 
 	function open(product: Product, e: MouseEvent & { currentTarget: HTMLElement }) {
 		if (!isPlainClick(e)) return;
@@ -56,11 +50,7 @@
 						{#if sum === null}
 							<span class="together__sum is-out">{t('sheet.outOfStock')}</span>
 						{:else}
-							<span class="together__count">
-								<button type="button" aria-label={fill(x.less, { name })} disabled={amount <= 1} onclick={() => onAmount(product.id, amount - 1)}>−</button>
-								<input type="text" inputmode="numeric" autocomplete="off" maxlength="3" aria-label={fill(x.amount, { name })} value={amount} oninput={(e) => typed(product.id, e.currentTarget.value)} onblur={(e) => (e.currentTarget.value = String(amount))} />
-								<button type="button" aria-label={fill(x.more, { name })} disabled={amount >= MAX_AMOUNT} onclick={() => onAmount(product.id, amount + 1)}>+</button>
-							</span>
+							<Amount {name} {amount} onAmount={(n) => onAmount(product.id, n)} />
 							<b class="together__sum">{money(sum)}</b>
 						{/if}
 					</div>

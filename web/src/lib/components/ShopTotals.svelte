@@ -11,7 +11,8 @@
 
 	/* Самая низкая сумма за список и сколько он стоит в одном магазине. У гостя цен магазинов
 	   нет: он видит, где есть всё, и кнопку входа */
-	let { lines, heading }: { lines: Line[]; heading: 'h2' | 'h4' } = $props();
+	/* all — подпись для гостя, когда в сумму вошёл не весь его список */
+	let { lines, heading, all }: { lines: Line[]; heading: 'h2' | 'h4'; all?: string } = $props();
 
 	const i18n = useI18n();
 	const { tr, money } = i18n;
@@ -64,7 +65,7 @@
 		</div>
 	{:else if full.length}
 		<div class="totals__shops">
-			<svelte:element this={heading}>{x.guest}</svelte:element>
+			<svelte:element this={heading}>{all ?? x.guest}</svelte:element>
 			<ul class="totals__signs">
 				{#each full as row (row.platform)}<li data-shop={row.platform}>{@render sign(row.platform)}<span>{shopName(row.platform)}</span></li>{/each}
 			</ul>

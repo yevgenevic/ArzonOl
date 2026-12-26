@@ -87,6 +87,7 @@ export default {
 	"footer.seller": "Become a seller",
 	"builder.title": "3D room builder",
 	"calculator.title": "Renovation calculator",
+	"list.title": "Search by list",
 	"nav.assistant": "Assistant",
 	"filter.shops": "Shops",
 	"filter.allShops": "All shops",

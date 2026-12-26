@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
@@ -13,8 +14,8 @@
 	/* Поле поиска с подсказками — перенос wireSearch и renderSuggest старой
 	   витрины. Полей два: большое на странице (hero) и в навбаре (top); текст у
 	   них общий. Подсказки — комбобокс: фокус остаётся в поле, ↑/↓ двигают
-	   активный вариант, Enter выбирает его. */
-	let { variant }: { variant: 'hero' | 'top' } = $props();
+	   активный вариант, Enter выбирает его. children — своя кнопка внутри поля. */
+	let { variant, children }: { variant: 'hero' | 'top'; children?: Snippet } = $props();
 
 	const i18n = useI18n();
 	const { t, tr, fill, formatPriceFrom } = i18n;
@@ -248,6 +249,7 @@
 			onfocus={show}
 			onblur={hide}
 		/>
+		{@render children?.()}
 		<span class="search__keyhint" aria-hidden="true" title={t('search.keyhint')}>/</span>
 		<button class="search__clear" type="button" id={ids.clear} hidden={!value} aria-label={t('search.clear')} onclick={clear}><svg aria-hidden="true"><use href="#i-close" /></svg></button>
 		<button class="search__submit" type="submit" aria-label={t('search.submit')}><svg aria-hidden="true"><use href="#i-arrow-right" /></svg></button>

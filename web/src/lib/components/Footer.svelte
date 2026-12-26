@@ -19,6 +19,7 @@
 			links: [
 				{ href: `${home}/constructor`, text: t('builder.title') },
 				{ href: `${home}/calculator`, text: t('calculator.title') },
+				{ href: `${home}/list`, text: t('list.title') },
 				{ href: `${home}#how`, text: t('how.title') },
 				{ href: `${home}#faq`, text: t('footer.faq') },
 				{ href: `${home}#partners`, text: t('partners.title') },

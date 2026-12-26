@@ -11,6 +11,8 @@
 	let { children }: LayoutProps = $props();
 
 	const home = $derived(page.route.id === '/[lang=lang]/(catalog)');
+	// Список из файла идёт в своём порядке: сортировать и фильтровать там нечего
+	const list = $derived(page.route.id === '/[lang=lang]/(catalog)/list');
 </script>
 
 <!-- Общая рамка главной, категории и поиска. Шапка с поиском не
@@ -20,7 +22,7 @@
 
 <div class="page">
 	<!-- На главной панель стоит ниже, у лент: её рисует сама страница -->
-	{#if !home}<ControlsBar />{/if}
+	{#if !home && !list}<ControlsBar />{/if}
 	<!-- Уведомления бывают только у вошедших: гостю их код не грузится -->
 	<Lazy load={() => import('#lib/components/Notifications.svelte')} when={session.notifications.length > 0} />
 	{@render children()}

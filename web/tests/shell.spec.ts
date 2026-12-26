@@ -15,7 +15,7 @@ for (const { lang, home, furniture } of cases) {
 		expect(html).toContain(home);
 		expect(html).toContain(furniture);
 		expect(html).toContain(`href="/${lang}/category/mebel"`);
-		expect(html.match(/<symbol /g)).toHaveLength(32);
+		expect(html.match(/<symbol /g)).toHaveLength(33);
 		expect(html).not.toMatch(/data-i18n/);
 	});
 }
@@ -33,7 +33,7 @@ test('header marks home as active and links the logo to the language root', asyn
 test('every footer link leads to an existing page or block', async ({ page, request }) => {
 	await page.goto('/ru');
 	const links = await page.locator('footer.footer .footer__col a[href^="/"]').evaluateAll((all) => all.map((a) => a.getAttribute('href')!));
-	expect(links).toHaveLength(9);
+	expect(links).toHaveLength(10);
 	for (const link of links) {
 		const [path, id] = link.split('#');
 		const answer = await request.get(path);
