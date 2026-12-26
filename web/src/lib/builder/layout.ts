@@ -1,5 +1,6 @@
-import { shift, Space, type Side, type Spot } from './space.ts';
-import { GHOSTS, thing, type ThingId } from './things.ts';
+import { usual, type Variant } from './fits.ts';
+import { shift, sizeOf, Space, type Left, type Side, type Spot } from './space.ts';
+import { thing, type ThingId } from './things.ts';
 
 /* Объект → комнаты, стены и расставленные вещи. Чистый расчёт без рисования: по нему
    рисуют 3D и план, по нему же считают список покупок. Что стоит в комнате, то и в списке */
@@ -36,6 +37,12 @@ export interface Wall {
 	openings: Opening[];
 }
 export type Counts = Partial<Record<ThingId, number>>;
+/* Какие товары и сколько покупок каждого стоит на месте вещи */
+export interface Part {
+	of: Variant;
+	count: number;
+}
+export type Parts = Partial<Record<ThingId, Part[]>>;
 export interface Layout {
 	w: number;
 	d: number;
@@ -44,6 +51,8 @@ export interface Layout {
 	spots: Spot[];
 	/* Сколько покупок поместилось: стулья считаются комплектами */
 	placed: Counts;
+	/* То же по товарам, если на одном месте их несколько */
+	parts: Parts;
 }
 export interface Size {
 	w: number;
@@ -172,13 +181,17 @@ class Tops {
 	}
 	kitchen(on: number | null) {
 		if (on === null) return;
-		this.s.top('q08', on, -0.9, -0.2, 0.89);
-		this.s.top('t12', on, 0.3, 0.02, 0.86);
-		this.s.top('t07', on, 0.3, 0.035, 0.14);
-		this.free.push({ on, dx: 0.9, y: 0.89 }, { on, dx: -0.3, y: 0.89 });
+		// Места на столешнице сдвигаются вместе с длиной кухни
+		const k = sizeOf(this.s.spots[on])[0] / thing('f07').size[0];
+		this.s.top('q08', on, -0.9 * k, -0.2, 0.89);
+		this.s.top('t12', on, 0.3 * k, 0.02, 0.86);
+		this.s.top('t07', on, 0.3 * k, 0.035, 0.14);
+		this.free.push({ on, dx: 0.9 * k, y: 0.89 }, { on, dx: -0.3 * k, y: 0.89 });
 	}
 	dresser(on: number | null) {
-		if (on !== null) this.free.push({ on, dx: 0.22, y: 0.9 }, { on, dx: -0.16, y: 0.9 });
+		if (on === null) return;
+		const y = sizeOf(this.s.spots[on])[2];
+		this.free.push({ on, dx: 0.22, y }, { on, dx: -0.16, y });
 	}
 	fill() {
 		for (const id of ['t05', 't11'] as const)
@@ -194,7 +207,7 @@ const mattress = (s: Space, bed: number | null) => s.top('f10', bed, 0, 0.02, 0.
 /* Телевизор: на тумбе, если она есть, иначе на стене */
 function screen(s: Space, stand: number | null, sides: Side[], near?: number) {
 	if (s.need('t04') <= 0) return;
-	if (stand !== null) s.top('t04', stand, 0, -0.04, 0.5);
+	if (stand !== null) s.top('t04', stand, 0, -0.04, sizeOf(s.spots[stand])[2]);
 	else {
 		const at = s.hang('t04', sides, near);
 		if (at !== null) s.spots[at].y = 1.15;
@@ -250,22 +263,23 @@ function seat(s: Space, desk: number, dz: number) {
 	const chair = s.put('f05', x + dx, z + dy, (r + (dz > 0 ? 180 : 0)) % 360);
 	if (chair === null) return;
 	const [lx, lz] = shift(r, 0, dz > 0 ? 0.1 : -0.1);
-	s.spots.push({ id: 'laptop', x: x + lx, y: thing('f04').size[2], z: z + lz, r: (r + (dz > 0 ? 0 : 180)) % 360, on: desk });
+	s.spots.push({ id: 'laptop', x: x + lx, y: sizeOf(s.spots[desk])[2], z: z + lz, r: (r + (dz > 0 ? 0 : 180)) % 360, on: desk });
 }
 
 function office(s: Space, tops: Tops) {
 	const people = s.need('f04');
 	// В тесной комнате ряд подходит ближе к стене
 	const rows = Math.max(1, Math.floor((s.d - DESK.back - 0.3 + 0.01) / (DESK.row + DESK.aisle / 2)));
-	const fits = [DESK.side, 0.8, 0.4].map((side) => Math.max(1, Math.floor((s.w - 2 * side + 0.01) / DESK.w)));
+	const step = Math.max(DESK.w, s.widest('f04'));
+	const fits = [DESK.side, 0.8, 0.4].map((side) => Math.max(1, Math.floor((s.w - 2 * side + 0.01) / step)));
 	const columns = fits.find((c) => c * rows >= people) ?? fits[2];
-	const left = (s.w - columns * DESK.w) / 2 + DESK.w / 2;
+	const left = (s.w - columns * step) / 2 + step / 2;
 	let z = DESK.back;
 	for (let row = 0, seated = 0; seated < people && z < s.d; row++) {
 		// Столы стоят парами друг к другу: в чётном ряду кресло за столом, в нечётном — перед ним
 		const [desk, side] = row % 2 === 0 ? [z + 1.1, -0.75] : [z + 0.4, 0.75];
 		for (let c = 0; c < columns && seated < people; c++) {
-			const x = left + c * DESK.w;
+			const x = left + c * step;
 			const at = s.put('f04', x, desk);
 			if (at === null) continue;
 			seated++;
@@ -287,9 +301,10 @@ function cafe(s: Space, tops: Tops) {
 	s.wall('t08', ['n'], { front: 0.6 });
 	s.wall('t01', ['n'], { front: 0.6 });
 	tops.fill();
-	const columns = Math.max(1, Math.floor((s.w - 2 * TABLE.side + 0.01) / TABLE.w));
-	const first = (s.w - (columns - 1) * TABLE.w) / 2;
-	for (let z = TABLE.back + TABLE.d / 2; z <= s.d - 0.7; z += TABLE.d) for (let c = 0; c < columns; c++) s.table(first + c * TABLE.w, z, 0);
+	const step = Math.max(TABLE.w, s.widest('f04') + TABLE.w - thing('f04').size[0]);
+	const columns = Math.max(1, Math.floor((s.w - 2 * TABLE.side + 0.01) / step));
+	const first = (s.w - (columns - 1) * step) / 2;
+	for (let z = TABLE.back + TABLE.d / 2; z <= s.d - 0.7; z += TABLE.d) for (let c = 0; c < columns; c++) s.table(first + c * step, z, 0);
 	while (s.hang('t03', ['n', 'w', 'e', 's']) !== null);
 }
 
@@ -406,9 +421,11 @@ function cells(kind: Kind, n: number, { w, d }: Size): Cell[] {
 /* Точка комнаты → точка объекта */
 const place = (cell: Cell, x: number, z: number): [number, number] => (cell.turn ? [cell.x + cell.w - x, cell.z + cell.d - z] : [cell.x + x, cell.z + z]);
 
-export function layout(kind: Kind, n: number, size: Size, want: Counts): Layout {
-	const left = new Map<ThingId, number>();
-	for (const [id, count] of Object.entries(want) as [ThingId, number][]) left.set(id, count * (thing(id).pack ?? 1));
+/* want — сколько покупок обычного товара, parts — где выбраны другие */
+export function layout(kind: Kind, n: number, size: Size, want: Counts, parts: Parts = {}): Layout {
+	const left: Left = new Map();
+	for (const [id, count] of Object.entries(want) as [ThingId, number][]) left.set(id, [{ of: usual(id), left: count * (thing(id).pack ?? 1) }]);
+	for (const [id, list] of Object.entries(parts) as [ThingId, Part[]][]) left.set(id, list.map(({ of, count }) => ({ of, left: count * of.pack })));
 
 	const list = cells(kind, n, size);
 	const spots: Spot[] = [];
@@ -464,17 +481,23 @@ export function layout(kind: Kind, n: number, size: Size, want: Counts): Layout 
 	}
 	for (const { s, tops, kind: room } of spaces) more(s, tops, room);
 
-	const placed: Counts = {};
+	const pieces = new Map<ThingId, Map<Variant, number>>();
 	for (const { cell, s, dx, dz } of spaces) {
 		const base = spots.length;
 		for (const spot of s.spots) {
 			const [x, z] = place(cell, spot.x + dx, spot.z + dz);
 			spots.push({ ...spot, x, z, r: (spot.r + cell.turn) % 360, ...(spot.on === undefined ? {} : { on: spot.on + base }) });
-			if (!(spot.id in GHOSTS)) placed[spot.id as ThingId] = (placed[spot.id as ThingId] ?? 0) + 1;
+			if (!spot.of) continue;
+			const own = pieces.get(spot.id as ThingId) ?? new Map<Variant, number>();
+			pieces.set(spot.id as ThingId, own.set(spot.of, (own.get(spot.of) ?? 0) + 1));
 		}
 	}
-	for (const id of Object.keys(placed) as ThingId[]) placed[id] = Math.ceil(placed[id]! / (thing(id).pack ?? 1));
-	return { ...size, rooms, walls: walls.done(size), spots, placed };
+	const [placed, bought]: [Counts, Parts] = [{}, {}];
+	for (const [id, own] of pieces) {
+		bought[id] = [...own].map(([of, n]) => ({ of, count: Math.ceil(n / of.pack) }));
+		placed[id] = bought[id]!.reduce((sum, p) => sum + p.count, 0);
+	}
+	return { ...size, rooms, walls: walls.done(size), spots, placed, parts: bought };
 }
 
 /* Стены комнат: общая стена двух комнат рисуется один раз */

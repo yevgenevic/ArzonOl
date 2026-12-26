@@ -93,17 +93,17 @@ export const wallArea = (r: Room): number => Math.max(0, 2 * (r.length + r.width
 /* Вверх до целого, но 3.0000000001 из-за дробей — это всё ещё 3 */
 const up = (n: number): number => Math.ceil(n - 1e-9);
 
-/* Сколько упаковок купить и на что умножить цену: м² у плитки и ламината, упаковки у остального */
-export function toBuy(key: MaterialKey, quantity: number): { packs: number; amount: number } {
-	const { pack, byArea } = MATERIALS[key];
+/* Сколько упаковок купить и на что умножить цену: м² у плитки и ламината, упаковки у остального.
+   Другой товар того же вида — со своей упаковкой */
+export function toBuy(key: MaterialKey, quantity: number, { pack, byArea }: { pack: number; byArea?: true } = MATERIALS[key]): { packs: number; amount: number } {
 	const packs = up(quantity / pack);
 	return { packs, amount: byArea ? Math.round(packs * pack * 100) / 100 : packs };
 }
 
 /* Обои на стены такой длины, в метрах рулона: полосы целые, обрезки не идут в дело */
-export function paperLength(perimeter: number, height: number): number {
-	const strips = up(perimeter / PAPER_WIDTH);
-	return up(strips / Math.floor(MATERIALS.wallpaper.pack / (height + PAPER_TRIM))) * MATERIALS.wallpaper.pack;
+export function paperLength(perimeter: number, height: number, { pack, width = PAPER_WIDTH }: { pack: number; width?: number } = MATERIALS.wallpaper): number {
+	const strips = up(perimeter / width);
+	return up(strips / Math.max(1, Math.floor(pack / (height + PAPER_TRIM)))) * pack;
 }
 
 export interface Need {

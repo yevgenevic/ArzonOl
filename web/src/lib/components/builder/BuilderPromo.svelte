@@ -3,7 +3,6 @@
 	import { NUMBER } from '#lib/builder/layout.ts';
 	import { projectQuery, start } from '#lib/builder/plan.ts';
 	import { builderTexts } from '#lib/builder/texts.ts';
-	import { packOf, type ThingId } from '#lib/builder/things.ts';
 	import { useCatalog } from '#lib/catalog/context.svelte.ts';
 	import { useI18n } from '#lib/i18n/context.svelte.ts';
 	import { fill } from '#lib/seller/words.ts';
@@ -23,9 +22,8 @@
 	const range = $derived(NUMBER[builder.project.kind]);
 
 	const SHOWN = 5;
-	const things = $derived(builder.lines.filter((l) => !l.finish));
-	const rest = $derived(builder.lines.filter((l) => l.finish || things.indexOf(l) >= SHOWN));
-	const restSum = $derived(rest.reduce((sum, l) => sum + (l.sum ?? 0), 0));
+	const shown = $derived(builder.groups.slice(0, SHOWN));
+	const restSum = $derived(builder.sum - shown.reduce((sum, g) => sum + g.sum, 0));
 </script>
 
 <section class="kit" id="kit" aria-labelledby="kit-title">
@@ -35,10 +33,10 @@
 		<Kinds {builder} />
 		{#if range}<Range id="number" label={x.number[builder.project.kind] ?? ''} value={builder.project.n} min={range.min} max={range.max} step={range.step} onchange={(n) => builder.number(n)} />{/if}
 		<ul class="kit__items">
-			{#each things.slice(0, SHOWN) as { id, count, sum } (id)}
+			{#each shown as { id, is, pieces, sum } (id)}
 				<li>
-					<button class={['kit__item', (builder.selected === id || builder.hovered === id) && 'is-on']} type="button" data-kit-item={id} onpointerenter={() => (builder.hovered = id as ThingId)} onpointerleave={() => (builder.hovered = null)} onclick={() => (builder.selected = builder.selected === id ? null : (id as ThingId))}>
-						<span>{x.names[id as ThingId]}</span><span>{fill(x.piece, { n: count * packOf(id as ThingId) })}</span><b>{money(sum ?? 0)}</b>
+					<button class={['kit__item', (builder.selected === id || builder.hovered === id) && 'is-on']} type="button" data-kit-item={id} onpointerenter={() => (builder.hovered = id)} onpointerleave={() => (builder.hovered = null)} onclick={() => (builder.selected = builder.selected === id ? null : id)}>
+						<span>{x.names[is]}</span><span>{fill(x.piece, { n: pieces })}</span><b>{money(sum)}</b>
 					</button>
 				</li>
 			{/each}

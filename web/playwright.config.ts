@@ -27,6 +27,8 @@ export default defineConfig({
 			env: { PORT: '4175', HOST: '127.0.0.1', ORIGIN: 'http://localhost:4175', API_ORIGIN: 'demo' },
 			url: 'http://127.0.0.1:4175/robots.txt',
 			reuseExistingServer: false
-		}
+		},
+		// Та же сборка, а в каталоге ещё и пробные товары: для tests/constructor-choice.spec.ts
+		{ command: 'node tests/start-more.mjs', url: 'http://127.0.0.1:4176/robots.txt', reuseExistingServer: false }
 	]
 });

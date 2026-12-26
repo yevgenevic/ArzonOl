@@ -622,6 +622,10 @@
 	min-height: var(--stage);
 }
 
+.kit__stage .stage__frame.is-choosing .stage__box {
+	min-height: calc(var(--stage) - 190px);
+}
+
 :root[data-theme='dark'] .kit__stage {
 	--stage-back: var(--site-page);
 }

@@ -3,10 +3,10 @@
 	import { page } from '$app/state';
 	import { Builder } from '#lib/builder/builder.svelte.ts';
 	import { NUMBER } from '#lib/builder/layout.ts';
-	import { build, FLOORS, projectQuery, readProject, shopping, start, WALLS, type BuyLine } from '#lib/builder/plan.ts';
+	import { build, FLOORS, groups, projectQuery, readProject, shopping, start, WALLS, type BuyLine, type Slot } from '#lib/builder/plan.ts';
 	import { builderTexts } from '#lib/builder/texts.ts';
-	import { packOf, type ThingId } from '#lib/builder/things.ts';
-	import { brief, listOf, num, refusalText } from '#lib/builder/words.ts';
+	import type { ThingId } from '#lib/builder/things.ts';
+	import { brief, listOf, num, priceFor, refusalText } from '#lib/builder/words.ts';
 	import { productPath } from '#lib/catalog/address.ts';
 	import { basketTexts } from '#lib/catalog/basket-texts.ts';
 	import { total } from '#lib/catalog/basket.ts';
@@ -14,6 +14,7 @@
 	import { bestOffer, lowestPrice } from '#lib/catalog/prices.ts';
 	import Counter from '#lib/components/builder/Counter.svelte';
 	import Kinds from '#lib/components/builder/Kinds.svelte';
+	import Options from '#lib/components/builder/Options.svelte';
 	import Range from '#lib/components/builder/Range.svelte';
 	import Stage from '#lib/components/builder/Stage.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -45,9 +46,8 @@
 
 	const project = $derived(builder.project);
 	const range = $derived(NUMBER[project.kind]);
-	const things = $derived(builder.lines.filter((l) => !l.finish));
 	const finish = $derived(builder.lines.filter((l) => l.finish));
-	const changed = $derived(project.size !== null || Object.keys(project.counts).length > 0);
+	const changed = $derived(project.size !== null || Object.keys(project.counts).length > 0 || project.picks !== undefined);
 	const metres = (n: number) => num(n, i18n.lang);
 
 	// Адрес повторяет комнату: обновили страницу или вернулись назад — она та же
@@ -78,12 +78,14 @@
 
 	const whole = (s: string) => s.replaceAll(' ', '\u00a0');
 	const UNIT = { laminate: 'pack', floorTile: 'pack', wallTile: 'pack', grout: 'pack', wallpaper: 'roll', paint: 'can', drywall: 'sheet', profile: 'piece' } as const;
-	const amount = ({ finish: key, count, amount: n }: BuyLine) => (key ? whole(form(repair.amounts[UNIT[key]], count, i18n.lang)) + (MATERIALS[key].byArea ? `, ${whole(fill(repair.square, { n: metres(n) }))}` : '') : '');
+	const amount = ({ finish: key, count, amount: n, loose }: BuyLine) => (key ? [...(loose ? [] : [whole(form(repair.amounts[UNIT[key]], count, i18n.lang))]), ...(MATERIALS[key].byArea ? [whole(fill(repair.square, { n: metres(n) }))] : [])].join(', ') : '');
 	const shopName = (id: string) => catalog.refs.platforms.find((p) => p.id === id)?.name ?? id;
 	const cheapest = (product: Product) => {
 		const offer = catalog.unlocked ? bestOffer(product) : null;
 		return offer ? shopName(offer.platform) : '';
 	};
+	/* У какого места открыт выбор другого товара */
+	let choosing = $state<Slot | null>(null);
 	function add(id: ThingId) {
 		const refusal = builder.count(id, 1);
 		if (refusal) return toast(refusalText(refusal, i18n.lang));
@@ -99,9 +101,10 @@
 		...(range && x.per[project.kind] ? [`${brief(builder.sum / project.n, i18n.lang)} ${x.per[project.kind]}`] : []),
 		`${brief(builder.sum / builder.area, i18n.lang)} ${x.perMetre}`
 	]);
-	const used = $derived(new Set(builder.lines.map((l) => l.finish ?? l.id)));
+	const used = $derived(new Set(builder.lines.map((l) => l.finish ?? l.thing)));
 	const notes = $derived([
 		x.note.sizes,
+		...(builder.lines.some((l) => l.of?.guessed) ? [x.note.guessed] : []),
 		...(used.has('laminate') || used.has('floorTile') || used.has('wallTile') ? [x.note.spare] : []),
 		...(used.has('paint') ? [x.note.paint] : []),
 		...(used.has('wallpaper') ? [x.note.paper] : []),
@@ -117,10 +120,10 @@
 	const card = $derived.by(() => {
 		const lines = shared ? shopping(build(shared, catalog.products), shared, catalog.products) : [];
 		if (!shared || !total(lines)) return { title: x.metaTitle, text: x.metaText };
-		const main = lines.filter((l) => !l.finish).slice(0, 4);
+		const main = groups(build(shared, catalog.products), catalog.products).slice(0, 4);
 		return {
 			title: `${x.kinds[shared.kind]}: ${money(total(lines))} | ArzonOL`,
-			text: main.map((l) => `${x.names[l.id as ThingId]}, ${fill(x.piece, { n: l.count * packOf(l.id as ThingId) })}`).join('; ')
+			text: main.map((g) => `${x.names[g.is]}, ${fill(x.piece, { n: g.pieces })}`).join('; ')
 		};
 	});
 	const share = () => void shareLink(`/${i18n.lang}/constructor?${projectQuery(project)}`, cardTitle, t('share.copied'));
@@ -136,6 +139,13 @@
 		<small>{under}</small>
 		{#if shop}<small>{fill(words.cheapest, { shop })}</small>{/if}
 	</p>
+{/snippet}
+
+{#snippet other(slot: Slot)}
+	{#if builder.options(slot).length}
+		<button class="buy__choose" type="button" aria-expanded={choosing === slot} onclick={() => (choosing = choosing === slot ? null : slot)}>{x.choose}</button>
+		{#if choosing === slot}<Options {builder} {slot} />{/if}
+	{/if}
 {/snippet}
 
 {#snippet choice(name: 'floor' | 'walls', options: string[], titles: Record<string, string>)}
@@ -188,17 +198,19 @@
 					</div>
 				</div>
 
-				{#if things.length}
+				{#if builder.groups.length}
 					<h2>{x.things}</h2>
 					<ul class="buy">
-						{#each things as line (line.id)}
-							{@const id = line.id as ThingId}
-							{@const price = lowestPrice(line.product)}
-							<li class={['buy__row', (builder.hovered === id || builder.selected === id) && 'is-on']} data-buy={id} onpointerenter={(e) => e.pointerType === 'mouse' && (builder.hovered = id)} onpointerleave={() => (builder.hovered = null)}>
-								{@render product(line, price ? fill(x.each, { sum: money(price) }) : '')}
-								<Counter {builder} {id} count={line.count} />
-								<b class="buy__sum">{line.sum === null ? t('sheet.outOfStock') : money(line.sum)}</b>
-							</li>
+						{#each builder.groups as { id, is, lines } (id)}
+							{#each lines as line, i (line.id)}
+								{@const price = lowestPrice(line.product)}
+								<li class={['buy__row', (builder.hovered === id || builder.selected === id) && 'is-on']} data-buy={line.id} data-place={id} tabindex="-1" onpointerenter={(e) => e.pointerType === 'mouse' && (builder.hovered = id)} onpointerleave={() => (builder.hovered = null)}>
+									{@render product(line, price ? priceFor(money(price), line.of?.pack ?? 1, i18n.lang) : '')}
+									<Counter {builder} {id} product={line.id} name={lines.length > 1 ? tr(line.product.title) : x.names[is]} count={line.count} />
+									<b class="buy__sum">{line.sum === null ? t('sheet.outOfStock') : money(line.sum)}</b>
+									{#if i === lines.length - 1}{@render other(id)}{/if}
+								</li>
+							{/each}
 						{/each}
 					</ul>
 				{/if}
@@ -207,8 +219,8 @@
 					<div class="build__extra">
 						<h3>{x.add}</h3>
 						<ul>
-							{#each builder.extra as item (item.id)}
-								<li><button type="button" data-add={item.id} onclick={() => add(item.id as ThingId)}><img src={item.image} srcset={photoSet(item.image)} sizes="36px" alt="" loading="lazy" /><span>{x.names[item.id as ThingId]}</span></button></li>
+							{#each builder.extra as { id, product } (id)}
+								<li><button type="button" data-add={id} onclick={() => add(id)}><img src={product.image} srcset={photoSet(product.image)} sizes="36px" alt="" loading="lazy" /><span>{x.names[id]}</span></button></li>
 							{/each}
 						</ul>
 					</div>
@@ -218,9 +230,10 @@
 					<h2>{x.finish}</h2>
 					<ul class="buy">
 						{#each finish as line (line.finish)}
-							<li class="buy__row is-finish" data-buy={line.id}>
+							<li class="buy__row is-finish" data-buy={line.id} data-place={line.finish} tabindex="-1">
 								{@render product(line, amount(line))}
 								<b class="buy__sum">{line.sum === null ? t('sheet.outOfStock') : money(line.sum)}</b>
+								{#if line.finish}{@render other(line.finish)}{/if}
 							</li>
 						{/each}
 					</ul>

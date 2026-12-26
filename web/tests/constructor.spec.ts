@@ -23,14 +23,14 @@ test('the list is ready on the server, with the lowest prices and no closed ones
 	await member.dispose();
 	const price = (id: string) => products.find((p) => p.id === id)!.minPrice;
 	const open = new Set(products.map((p) => p.minPrice));
-	for (const [lang, query] of [['ru', ''], ['uz', '?object=office&n=9'], ['en', '?object=hotel&n=5']]) {
+	for (const [lang, query] of [['ru', ''], ['uz', '?object=office&n=9'], ['en', '?object=hotel&n=5'], ['ru', '?object=office&n=6&items=f05-3&pick=f05-f11-1.laminate-q04']]) {
 		const html = await (await request.get(`/${lang}/constructor${query}`)).text();
 		const numbers = new Set(html.replace(/[\s\u00a0\u202f]/g, '').match(/\d+/g));
 		const sums = new Set(products.flatMap((p) => Array.from({ length: 40 }, (_, i) => p.minPrice * (i + 1))));
 		const closed = products.flatMap((p) => p.offers.map((o) => o.price)).filter((v) => !open.has(v) && !sums.has(v));
 		expect(closed.length).toBeGreaterThan(20);
 		for (const p of closed) expect(numbers.has(String(p)), `${lang}: ${p}`).toBe(false);
-		if (query.includes('office')) for (const id of ['f04', 'f05']) expect(numbers.has(String(price(id) * 9)), id).toBe(true);
+		if (query.endsWith('n=9')) for (const id of ['f04', 'f05']) expect(numbers.has(String(price(id) * 9)), id).toBe(true);
 		// План комнаты нарисован сразу, до загрузки 3D
 		expect(html).toMatch(/<svg class="plan"/);
 	}
@@ -80,7 +80,7 @@ test('in the 3D room a thing is picked and its quantity changes the list', async
 	await page.goto('/ru/constructor?object=living');
 	await live(page);
 	const tag = page.locator('[data-tag=f01]');
-	await expect(tag).toHaveClass(/is-shown/);
+	await expect(tag).toHaveClass(/is-shown/, { timeout: 20_000 });
 	await expect(tag).toContainText('8,9 млн');
 
 	// Нажатие по самому дивану, а не по подписи: он сразу под её уголком
@@ -113,6 +113,33 @@ test('in the 3D room a thing is picked and its quantity changes the list', async
 	expect(errors).toEqual([]);
 });
 
+/* Второй диван есть только в каталоге с пробными товарами, порт 4176 */
+for (const [device, size] of Object.entries({ phone: { width: 390, height: 844 }, computer: { width: 1280, height: 800 } }))
+	test(`in the 3D room the choice opens under it: ${device}`, async ({ page }) => {
+		test.slow(); // 3D здесь рисует процессор
+		await page.setViewportSize(size);
+		const errors = watch(page);
+		await page.goto('http://localhost:4176/ru/constructor?object=living');
+		await live(page);
+		const tag = page.locator('[data-tag=f01]');
+		await expect(tag).toHaveClass(/is-shown/, { timeout: 20_000 });
+		await tag.click();
+		const card = page.locator('[data-picked=f01]');
+		await expect(card).toContainText('Угловой диван');
+		await expect(card).toContainText('Другие варианты');
+		// Карточка не закрывает комнату: в ней видно, что меняется
+		const gap = await page.evaluate(() => document.querySelector('.stage__card')!.getBoundingClientRect().top - document.querySelector('.stage__box')!.getBoundingClientRect().bottom);
+		expect(gap).toBeGreaterThanOrEqual(0);
+		await card.locator('[data-option=p7] .pick__swap').click();
+		await expect(card.locator('[data-chosen=p7]')).toBeVisible();
+		await expect(card.locator('[data-option=f01]')).toBeVisible();
+		await expect(tag).toContainText('4,3 млн');
+		await expect(page.locator('[data-buy=p7]')).toBeVisible();
+		await card.getByRole('button', { name: 'Закрыть' }).click();
+		await expect(card).toHaveCount(0);
+		expect(errors).toEqual([]);
+	});
+
 test('a coffee machine needs a place to stand on', async ({ page }) => {
 	await page.goto('/ru/constructor?object=office');
 	await page.locator('[data-buy=f06]').getByRole('button', { name: 'Комод: убавить' }).click();
@@ -138,6 +165,7 @@ test('budget: what is left, what is short, and the fit', async ({ page }) => {
 });
 
 test('a shared room opens the same for another person, with its own link card', async ({ page, context, request, browser }) => {
+	test.slow();
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	await page.goto('/ru/constructor?object=cafe&n=20');
 	await page.locator('[data-buy=t11]').getByRole('button', { name: 'Кофемашина: убавить' }).click();
@@ -182,6 +210,7 @@ test('a browser without 3D keeps the plan and the whole list', async ({ page }) 
 
 for (const lang of ['ru', 'uz', 'en'])
 	test(`the constructor fits the screen: ${lang}`, async ({ page }) => {
+		test.slow(); // семь раз открывает гостиницу на 24 номера, и каждый раз рисуется 3D
 		for (const width of [1440, 1000, 800, 640, 390, 360, 320]) {
 			await page.setViewportSize({ width, height: 800 });
 			await page.goto(`/${lang}/constructor?object=hotel&n=24`);

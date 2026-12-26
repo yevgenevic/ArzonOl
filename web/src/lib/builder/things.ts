@@ -39,6 +39,10 @@ export const THINGS = {
 } as const satisfies Record<string, Thing>;
 
 export type ThingId = keyof typeof THINGS;
+/* Своего места у обычного пылесоса нет: его ставят вместо робота */
+export type Shape = ThingId | 't06';
+const VACUUM: Thing = { size: [0.3, 0.42, 0.3], where: 'floor' };
+export const shape = (id: Shape): Thing => (id === 't06' ? VACUUM : THINGS[id]);
 export const thing = (id: ThingId): Thing => THINGS[id];
 /* Сколько предметов в одной покупке: стулья продают по четыре */
 export const packOf = (id: ThingId): number => thing(id).pack ?? 1;

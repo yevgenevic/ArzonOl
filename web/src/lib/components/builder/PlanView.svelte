@@ -9,16 +9,16 @@
 
 	const n = (v: number) => Math.round(v * 1000) / 1000;
 	// Высокое рисуем поверх низкого, как видно сверху
-	const spots = $derived([...layout.spots].sort((a, b) => a.y + sizeOf(a.id)[2] - b.y - sizeOf(b.id)[2]));
+	const spots = $derived([...layout.spots].sort((a, b) => a.y + sizeOf(a)[2] - b.y - sizeOf(b)[2]));
 </script>
 
 <svg class="plan" viewBox="{n(-0.4)} {n(-0.4)} {n(layout.w + 0.8)} {n(layout.d + 0.8)}" role="img" aria-label={label}>
 	{#each layout.rooms as room, i (i)}
 		<rect class={['plan__floor', `is-${room.kind === 'bath' && floor !== 'none' ? 'tile' : floor}`]} x={n(room.x)} y={n(room.z)} width={n(room.w)} height={n(room.d)} />
 	{/each}
-	{#each spots as { id, x, z, r }, i (i)}
-		{@const [w, d] = sizeOf(id)}
-		<rect class={['plan__thing', !isThing(id) && 'is-ghost']} x={n(-w / 2)} y={n(-d / 2)} width={w} height={d} rx="0.05" transform="translate({n(x)} {n(z)}) rotate({-r})" />
+	{#each spots as { id, of, x, z, r }, i (i)}
+		{@const [w, d] = sizeOf({ id, of })}
+		<rect class={['plan__thing', !isThing(id) && 'is-ghost']} style:fill={of?.tint} x={n(-w / 2)} y={n(-d / 2)} width={n(w)} height={n(d)} rx="0.05" transform="translate({n(x)} {n(z)}) rotate({-r})" />
 	{/each}
 	{#each layout.walls as wall, i (i)}
 		{@const flat = wall.z0 === wall.z1}

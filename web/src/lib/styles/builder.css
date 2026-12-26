@@ -7,9 +7,20 @@
 	min-width: 0;
 }
 
-.stage p {
+.stage p,
+.options p {
 	margin: 0;
 	padding: 0;
+}
+
+/* Карточка вещи лежит поверх комнаты, а с выбором товара — под ней: видно, что меняется */
+.stage__frame {
+	position: relative;
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+	container-type: inline-size;
 }
 
 .stage__box {
@@ -331,6 +342,180 @@
 	white-space: nowrap;
 }
 
+/* Строк в карточке несколько: выбранные товары, а под ними другие */
+.stage__card.is-rich {
+	position: static;
+	grid-template-columns: minmax(0, 1fr) 36px;
+	gap: 6px 8px;
+	max-width: none;
+	margin-top: 10px;
+	padding: 10px 12px 12px;
+	/* Снизу на телефоне кнопка помощника */
+	scroll-margin-bottom: 84px;
+	box-shadow: none;
+	background: var(--pick-back, var(--site-tile));
+}
+
+.stage__card:focus,
+.buy__row:focus {
+	outline: 0;
+}
+
+.stage .stage__place {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 10px;
+	font-size: 16px;
+	font-weight: 600;
+}
+
+.stage__place b {
+	font-size: 17px;
+	white-space: nowrap;
+}
+
+.is-rich .stage__close {
+	align-self: center;
+}
+
+.stage__card.is-rich > :is(.picks, .picks__whole, .options) {
+	grid-column: 1 / -1;
+}
+
+.picks {
+	display: grid;
+	gap: 6px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.pick {
+	--range-button: var(--site-tile);
+	display: grid;
+	grid-template-columns: 44px minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 6px 10px;
+	min-width: 0;
+	padding: 6px 8px 6px 6px;
+	border-radius: 16px;
+	background: var(--surface-surface);
+}
+
+.pick .stage__photo {
+	width: 44px;
+	height: 44px;
+	border-radius: 12px;
+}
+
+.pick .stage__name {
+	font-size: 13px;
+	line-height: 1.25;
+}
+
+.pick .stage__name small {
+	margin-top: 2px;
+	font-size: 12px;
+}
+
+.pick .counter {
+	grid-template-columns: 36px minmax(26px, auto) 36px;
+}
+
+.pick .counter button {
+	width: 36px;
+	height: 40px;
+	border-radius: 12px;
+	font-size: 20px;
+}
+
+.pick .counter output {
+	padding: 0 2px;
+}
+
+.pick__do {
+	display: flex;
+	gap: 6px;
+}
+
+.pick__do button {
+	display: grid;
+	place-items: center;
+	min-width: 40px;
+	height: 40px;
+	padding: 0 12px;
+	border: 0;
+	border-radius: 12px;
+	background: var(--site-tile);
+	color: var(--site-tile-ink);
+	font: inherit;
+	font-size: 13px;
+	font-weight: 600;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.pick__do .pick__add {
+	padding: 0;
+	font-size: 20px;
+	font-weight: 500;
+	line-height: 1;
+}
+
+.stage__card .picks__whole,
+.options .options__title {
+	color: var(--color-muted-gray);
+	font-size: 13px;
+	line-height: 1.35;
+}
+
+.options .options__title {
+	margin: 4px 0 6px;
+}
+
+/* Широкая комната: слева выбранное, справа другие товары */
+@container (min-width: 600px) {
+	.stage__card.is-rich {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 6px 12px;
+	}
+
+	.stage__card.is-rich > :is(.picks, .picks__whole) {
+		grid-column: 1;
+	}
+
+	/* Список рядом начинается с той же строки: кнопка поверх него */
+	.is-rich .stage__close {
+		position: relative;
+		z-index: 1;
+		grid-row: 1;
+		grid-column: 2;
+		justify-self: end;
+	}
+
+	.stage__card.is-rich > .options {
+		grid-row: 1 / span 3;
+		grid-column: 2;
+		align-self: start;
+	}
+
+	.is-rich > .options .options__title {
+		display: flex;
+		align-items: center;
+		min-height: 36px;
+		margin: 0 44px 6px 0;
+	}
+
+	/* Длинный список листается внутри, комната остаётся на месте */
+	.is-rich > .options .picks {
+		max-height: 186px;
+		overflow: auto;
+		overscroll-behavior: contain;
+	}
+}
+
 .stage .stage__hint {
 	margin-top: 10px;
 	color: var(--color-muted-gray);
@@ -471,6 +656,7 @@
 }
 
 :is(.stage, .kinds, .range, .counter, .build, .kit) :is(a, button):focus-visible,
+:is(.stage__card, .buy__row):focus-visible,
 .range input:focus-visible,
 .build__choice input:focus-visible + span {
 	outline: 2px solid var(--color-shop-violet);
@@ -801,6 +987,29 @@
 	grid-row: auto;
 }
 
+/* Другие товары на это место открываются прямо под строкой */
+.buy__choose {
+	grid-column: 2 / -1;
+	justify-self: start;
+	min-height: 40px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--color-shop-violet);
+	font: inherit;
+	font-size: 14px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.buy__row .options {
+	grid-column: 1 / -1;
+	min-width: 0;
+	padding: 6px 10px 10px;
+	border-radius: 20px;
+	background: var(--site-tile);
+}
+
 .buy__row.is-on .buy__name a {
 	color: var(--color-shop-violet);
 }
@@ -877,7 +1086,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-	:is(.stage__tools, .range, .counter) button:not(:disabled):hover {
+	:is(.stage__tools, .range, .counter, .pick__do) button:not(:disabled):hover {
 		background: var(--color-violet-wash);
 	}
 
@@ -907,6 +1116,17 @@
 
 	.build__sum strong {
 		font-size: 26px;
+	}
+
+	/* Названию нужно место: кнопки уходят под него */
+	.pick .stage__photo {
+		grid-row: span 2;
+		align-self: start;
+	}
+
+	.pick :is(.counter, .pick__do) {
+		grid-column: 2;
+		justify-self: start;
 	}
 
 	/* «362 ta qadoq, 521,3 m²» и миллионы рядом не помещаются: сумма строкой ниже */
@@ -979,6 +1199,11 @@
 		width: 380px;
 	}
 
+	.stage__card.is-rich {
+		width: auto;
+		border-radius: 24px;
+	}
+
 	.stage__tag {
 		font-size: 13px;
 	}
@@ -999,6 +1224,21 @@
 
 	.build__room {
 		display: contents;
+	}
+
+	/* Комната уступает место карточке: вместе они той же высоты, и страница не прыгает */
+	.build__stage .stage__frame {
+		height: var(--stage);
+	}
+
+	.build__stage .stage__box {
+		flex: 1;
+		height: auto;
+		min-height: 240px;
+	}
+
+	.build__stage .is-rich > .options .picks {
+		max-height: max(118px, calc(var(--stage) - 420px));
 	}
 
 	.build__stage {

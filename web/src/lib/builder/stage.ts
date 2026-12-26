@@ -7,7 +7,7 @@ import { DOOR, HEIGHT, WINDOW, type Kind, type Layout, type Room, type Wall } fr
 import { model } from './models.ts';
 import type { FloorFinish, WallFinish } from './plan.ts';
 import { sizeOf, type Side, type Spot } from './space.ts';
-import { GHOSTS, type GhostId, type ThingId } from './things.ts';
+import { GHOSTS, shape, type GhostId, type ThingId } from './things.ts';
 
 /* Живая комната на WebGL. Грузится отдельно от страницы и рисует кадр, только когда
    что-то меняется. Ближние стены опускаются, чтобы не закрывать мебель */
@@ -29,6 +29,8 @@ export interface View {
 	layout: Layout;
 	floor: FloorFinish;
 	walls: WallFinish;
+	/* Цвет другого ламината, плитки, краски или обоев, если он назван */
+	tints: { floor?: string; walls?: string };
 }
 export interface StageEvents {
 	pick(id: ThingId | null): void;
@@ -111,16 +113,27 @@ interface Placed {
 	key: string;
 	from: Matrix4;
 	to: Matrix4;
+	/* Другой товар того же вида больше или меньше обычного */
+	stretch: Vector3;
 	/* Новая вещь вырастает на своём месте с небольшой задержкой */
 	born: number | null;
 }
 interface Batch {
+	/* Место и товар: разные товары на одном месте рисуются отдельно */
+	key: string;
 	id: ThingId | GhostId;
 	items: Placed[];
 	meshes: InstancedMesh[];
 }
 
 const matrixOf = ({ x, y, z, r }: Spot, scale = 1) => new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromAxisAngle(UP, (r * Math.PI) / 180), new Vector3(scale, scale, scale));
+const keyOf = ({ id, of }: Spot) => (of && of.product !== id ? `${id}/${of.product}` : id);
+/* Вид товара — модель, его размер — во сколько раз она растянута */
+function stretchOf({ of }: Spot): Vector3 {
+	if (!of) return new Vector3(1, 1, 1);
+	const [w, d, h] = shape(of.shape).size;
+	return new Vector3(of.size[0] / w, of.size[2] / h, of.size[1] / d);
+}
 const ease = (t: number) => 1 - (1 - t) ** 3;
 const spring = (t: number) => 1 + 1.9 * (t - 1) ** 3 + 0.9 * (t - 1) ** 2;
 const angle = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
@@ -143,6 +156,8 @@ export class Stage {
 	private matte = new MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
 	private gloss = new MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.08 });
 	private mark = new MeshBasicMaterial({ color: '#00a3ad', transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+	/* Рядом стоят два товара: подсветка слабее, чтобы было видно, где какой */
+	private hint = this.mark.clone();
 	private cap = new MeshStandardMaterial({ color: TOP, roughness: 0.7 });
 	/* Ручка двери: на опущенной стене торчала бы точкой */
 	private handle = new MeshStandardMaterial({ color: TOP, roughness: 0.5 });
@@ -194,6 +209,7 @@ export class Stage {
 		this.sun.shadow.radius = 4;
 		this.sun.shadow.bias = -0.0006;
 		this.sun.shadow.normalBias = 0.045;
+		this.hint.opacity = 0.16;
 		this.scene.add(new HemisphereLight('#ffffff', '#dfe6e3', 2.5), this.sun, this.sun.target, this.shell, this.things, this.glow);
 		this.listen();
 	}
@@ -209,7 +225,8 @@ export class Stage {
 			// В новую комнату камера въезжает небольшим поворотом
 			if (!this.calm) this.azimuth = this.goal.azimuth + (before ? angle(this.goal.azimuth, this.azimuth) : 0.25);
 		}
-		if (before?.layout !== view.layout || before.floor !== view.floor || before.walls !== view.walls) this.buildShell(view, before?.kind === view.kind);
+		const same = before && (['floor', 'walls'] as const).every((k) => before[k] === view[k] && before.tints[k] === view.tints[k]);
+		if (!same || before.layout !== view.layout) this.buildShell(view, before?.kind === view.kind);
 		if (before?.layout !== view.layout) this.placeThings(view.layout, before !== null);
 		this.highlight();
 		this.invalidate();
@@ -223,7 +240,7 @@ export class Stage {
 		group.clear();
 	}
 
-	private buildShell({ layout, floor, walls }: View, same: boolean) {
+	private buildShell({ layout, floor, walls, tints }: View, same: boolean) {
 		const was = this.sides;
 		this.clear(this.shell);
 		this.sides = {};
@@ -231,8 +248,9 @@ export class Stage {
 		this.centre.set(w / 2, HEIGHT * 0.3, d / 2);
 
 		this.wall.map = walls === 'wallpaper' ? this.paper : null;
-		this.wall.color.set(walls === 'none' ? '#c9cfce' : walls === 'wallpaper' ? '#ffffff' : '#f6f3ec');
+		this.wall.color.set(walls === 'none' ? '#c9cfce' : (tints.walls ?? (walls === 'wallpaper' ? '#ffffff' : '#f6f3ec')));
 		this.wall.needsUpdate = true;
+		if (floor !== 'none') this.floors[floor].color.set(tints.floor ?? '#ffffff');
 
 		for (const room of layout.rooms) this.addFloor(room, floor);
 
@@ -323,7 +341,7 @@ export class Stage {
 	private addBacks(layout: Layout) {
 		for (const spot of layout.spots) {
 			if (spot.y < 1 || spot.on !== undefined || this.outer(spot, layout)) continue;
-			const [w, d, h] = sizeOf(spot.id);
+			const [w, d, h] = sizeOf(spot);
 			const back = d / 2 + 0.035;
 			const a = (spot.r * Math.PI) / 180;
 			const flat = spot.r % 180 === 0;
@@ -345,15 +363,15 @@ export class Stage {
 	private placeThings(layout: Layout, animate: boolean) {
 		const now = performance.now();
 		const next = new Map<string, Matrix4>();
-		const groups = new Map<ThingId | GhostId, Placed[]>();
+		const groups = new Map<string, Placed[]>();
 		let fresh = 0;
 		for (const spot of layout.spots) {
-			const list = groups.get(spot.id) ?? [];
-			const key = `${spot.id}#${list.length}`;
+			const list = groups.get(keyOf(spot)) ?? [];
+			const key = `${keyOf(spot)}#${list.length}`;
 			const to = matrixOf(spot);
 			const from = this.old.get(key);
-			list.push({ spot, key, from: from ?? to, to, born: from ? null : now + Math.min(fresh++ * 14, 520) });
-			groups.set(spot.id, list);
+			list.push({ spot, key, from: from ?? to, to, stretch: stretchOf(spot), born: from ? null : now + Math.min(fresh++ * 14, 520) });
+			groups.set(keyOf(spot), list);
 			next.set(key, to);
 		}
 		if (this.calm) for (const list of groups.values()) for (const item of list) [item.born, item.from] = [null, item.to];
@@ -363,8 +381,9 @@ export class Stage {
 		if (!animate && !this.calm) this.moved = 0;
 
 		this.clear(this.things, false);
-		this.batches = [...groups].map(([id, items]) => {
-			const { matte, gloss } = model(id);
+		this.batches = [...groups].map(([key, items]) => {
+			const { id, of } = items[0].spot;
+			const { matte, gloss } = of ? model(of.shape, of.tint) : model(id as GhostId);
 			const meshes = ([[matte, this.matte], [gloss, this.gloss]] as const).flatMap(([geometry, material]) => {
 				if (!geometry) return [];
 				const mesh = new InstancedMesh(geometry, material, items.length);
@@ -374,7 +393,7 @@ export class Stage {
 				this.things.add(mesh);
 				return [mesh];
 			});
-			return { id, items, meshes };
+			return { key, id, items, meshes };
 		});
 		this.pose(now);
 		this.settling = true;
@@ -394,7 +413,7 @@ export class Stage {
 				let scale = 1;
 				if (item.born !== null) scale = now < item.born ? 0.0001 : Math.max(0.0001, spring(Math.min(1, (now - item.born) / FAST)));
 				if (this.hidden(item.spot)) scale = 0.0001;
-				m.compose(pos, turn, size.set(scale, scale, scale));
+				m.compose(pos, turn, size.copy(item.stretch).multiplyScalar(scale));
 				for (const mesh of meshes) mesh.setMatrixAt(i, m);
 			});
 			for (const mesh of meshes) {
@@ -403,7 +422,7 @@ export class Stage {
 			}
 		}
 		for (const mesh of this.glow.children as InstancedMesh[]) {
-			const batch = this.batches.find((b) => b.id === mesh.userData.id);
+			const batch = this.batches.find((b) => b.key === mesh.userData.key);
 			const source = batch?.meshes[mesh.userData.part as number];
 			if (source) mesh.instanceMatrix.copy(source.instanceMatrix);
 			mesh.instanceMatrix.needsUpdate = true;
@@ -438,13 +457,13 @@ export class Stage {
 
 	private highlight() {
 		this.clear(this.glow, false);
-		for (const id of new Set([this.selected, this.hovered])) {
-			const batch = this.batches.find((b) => b.id === id);
-			batch?.meshes.forEach((source, part) => {
-				const mesh = new InstancedMesh(source.geometry, this.mark, source.count);
+		for (const batch of this.batches.filter((b) => b.id === this.selected || b.id === this.hovered)) {
+			const mixed = this.batches.some((b) => b.id === batch.id && b !== batch);
+			batch.meshes.forEach((source, part) => {
+				const mesh = new InstancedMesh(source.geometry, mixed ? this.hint : this.mark, source.count);
 				mesh.instanceMatrix.copy(source.instanceMatrix);
 				mesh.frustumCulled = false;
-				mesh.userData = { id, part };
+				mesh.userData = { key: batch.key, part };
 				this.glow.add(mesh);
 			});
 		}
@@ -462,11 +481,11 @@ export class Stage {
 	anchors(ids: ThingId[]): Map<ThingId, Vector3> {
 		const out = new Map<ThingId, Vector3>();
 		for (const id of ids) {
-			const items = this.batches.find((b) => b.id === id)?.items.filter((i) => !this.hidden(i.spot));
-			if (!items?.length) continue;
+			const items = this.batches.filter((b) => b.id === id).flatMap((b) => b.items.filter((i) => !this.hidden(i.spot)));
+			if (!items.length) continue;
 			const far = (s: Spot) => Math.min(...[...out.values()].map((p) => Math.hypot(p.x - s.x, p.z - s.z)), 1e3);
 			const { spot } = items.reduce((best, item) => (far(item.spot) > far(best.spot) + 0.01 ? item : best));
-			out.set(id, new Vector3(spot.x, spot.y + sizeOf(id)[2], spot.z));
+			out.set(id, new Vector3(spot.x, spot.y + sizeOf(spot)[2], spot.z));
 		}
 		return out;
 	}
@@ -482,9 +501,9 @@ export class Stage {
 	/* С какой стороны видно больше фасадов: смотреть на спинку кухни незачем */
 	private best({ spots }: Layout): number {
 		const seen = (azimuth: number) =>
-			spots.reduce((sum, { id, y, r }) => {
-				const [w, , h] = sizeOf(id);
-				return sum + (id in GHOSTS || y >= 1 ? 0 : w * h * Math.cos((r * Math.PI) / 180 - azimuth));
+			spots.reduce((sum, spot) => {
+				const [w, , h] = sizeOf(spot);
+				return sum + (spot.id in GHOSTS || spot.y >= 1 ? 0 : w * h * Math.cos((spot.r * Math.PI) / 180 - azimuth));
 			}, 0);
 		return seen(-FRONT) > seen(FRONT) ? -FRONT : FRONT;
 	}
@@ -705,7 +724,7 @@ export class Stage {
 		this.floors.laminate.map?.dispose();
 		this.floors.tile.map?.dispose();
 		this.paper.dispose();
-		for (const material of [this.matte, this.gloss, this.mark, this.cap, this.handle, this.slab, this.glass, this.frameMat, this.wall, ...Object.values(this.floors)]) material.dispose();
+		for (const material of [this.matte, this.gloss, this.mark, this.hint, this.cap, this.handle, this.slab, this.glass, this.frameMat, this.wall, ...Object.values(this.floors)]) material.dispose();
 		this.renderer.dispose();
 	}
 }

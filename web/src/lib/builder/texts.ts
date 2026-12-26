@@ -1,7 +1,7 @@
 import type { Lang } from '../i18n/index.ts';
 import type { Kind } from './layout.ts';
 import type { FloorFinish, WallFinish } from './plan.ts';
-import type { ThingId } from './things.ts';
+import type { Shape } from './things.ts';
 
 /* Тексты конструктора. Не в общем словаре: он грузится на каждой странице */
 const ru = {
@@ -33,6 +33,7 @@ const ru = {
 	nearer: 'Ближе',
 	farther: 'Дальше',
 	hint: 'Потяните, чтобы повернуть. Нажмите на вещь, чтобы поменять количество',
+	hintPick: 'Потяните, чтобы повернуть. Нажмите на вещь, чтобы поменять количество или товар',
 	grey: 'Серое показано для наглядности, в сумму не входит',
 	flatOnly: 'Этот браузер не показывает 3D, поэтому здесь план сверху',
 	close: 'Закрыть',
@@ -41,6 +42,13 @@ const ru = {
 	finish: 'Отделка',
 	piece: '{n} шт',
 	each: 'по {sum}',
+	pack: '{sum} за {n} шт',
+	other: 'Другие варианты',
+	swap: 'Заменить',
+	swapTo: 'Заменить на: {name}',
+	beside: 'Поставить рядом: {name}',
+	choose: 'Выбрать другой',
+	whole: 'Комплекты продаются целиком: всего {n} шт',
 	million: '{n} млн',
 	thousand: '{n} тыс',
 	add: 'Добавить ещё',
@@ -58,6 +66,7 @@ const ru = {
 	notes: 'Как считаем',
 	note: {
 		sizes: 'Размеры мебели и техники взяты из характеристик товаров, расстановка примерная',
+		guessed: 'У части товаров размер в каталоге не указан, в комнате они обычного размера',
 		spare: 'Ламинат и плитка с запасом 10% на подрезку, целыми упаковками',
 		paint: 'Краска в два слоя',
 		paper: 'Обои по всему периметру, без подгонки рисунка',
@@ -68,8 +77,8 @@ const ru = {
 	ceiling: 'Потолок и точный расчёт одной комнаты есть в калькуляторе ремонта',
 	names: {
 		f01: 'Диван', f02: 'Кровать', f03: 'Шкаф-купе', f04: 'Стол', f05: 'Кресло', f06: 'Комод', f07: 'Кухня', f08: 'Стеллаж', f09: 'Тумба под ТВ', f10: 'Матрас', f11: 'Стулья', f12: 'Прихожая',
-		t01: 'Холодильник', t02: 'Стиральная машина', t03: 'Кондиционер', t04: 'Телевизор', t05: 'Микроволновка', t07: 'Духовка', t08: 'Посудомойка', t09: 'Робот-пылесос', t10: 'Водонагреватель', t11: 'Кофемашина', t12: 'Плита', q08: 'Смеситель'
-	} as Record<ThingId, string>
+		t01: 'Холодильник', t02: 'Стиральная машина', t03: 'Кондиционер', t04: 'Телевизор', t05: 'Микроволновка', t06: 'Пылесос', t07: 'Духовка', t08: 'Посудомойка', t09: 'Робот-пылесос', t10: 'Водонагреватель', t11: 'Кофемашина', t12: 'Плита', q08: 'Смеситель'
+	} as Record<Shape, string>
 };
 
 const uz: typeof ru = {
@@ -101,6 +110,7 @@ const uz: typeof ru = {
 	nearer: 'Yaqinroq',
 	farther: 'Uzoqroq',
 	hint: 'Burish uchun torting. Sonini o‘zgartirish uchun buyumni bosing',
+	hintPick: 'Burish uchun torting. Soni yoki tovarni o‘zgartirish uchun buyumni bosing',
 	grey: 'Kulrang buyumlar ko‘rgazma uchun, summaga kirmaydi',
 	flatOnly: 'Bu brauzer 3D’ni ko‘rsatmaydi, shuning uchun bu yerda tepadan reja',
 	close: 'Yopish',
@@ -109,6 +119,13 @@ const uz: typeof ru = {
 	finish: 'Pardozlash',
 	piece: '{n} dona',
 	each: '{sum}dan',
+	pack: '{n} donasi {sum}',
+	other: 'Boshqa variantlar',
+	swap: 'Almashtirish',
+	swapTo: 'Bunga almashtirish: {name}',
+	beside: 'Yoniga qo‘yish: {name}',
+	choose: 'Boshqasini tanlash',
+	whole: 'To‘plamlar butun sotiladi: jami {n} dona',
 	million: '{n} mln',
 	thousand: '{n} ming',
 	add: 'Yana qo‘shish',
@@ -126,6 +143,7 @@ const uz: typeof ru = {
 	notes: 'Qanday hisoblaymiz',
 	note: {
 		sizes: 'Mebel va texnika o‘lchamlari tovar tavsifidan olingan, joylashuvi taxminiy',
+		guessed: 'Ba’zi tovarlarning o‘lchami katalogda yo‘q, xonada ular odatiy o‘lchamda',
 		spare: 'Laminat va koshin kesishga 10% zaxira bilan, butun qadoqlarda',
 		paint: 'Bo‘yoq ikki qatlam',
 		paper: 'Oboy butun perimetr bo‘yicha, gulini moslashtirmasdan',
@@ -136,7 +154,7 @@ const uz: typeof ru = {
 	ceiling: 'Shift va bitta xonaning aniq hisobi ta’mirlash kalkulyatorida bor',
 	names: {
 		f01: 'Divan', f02: 'Karavot', f03: 'Shkaf-kupe', f04: 'Stol', f05: 'Kreslo', f06: 'Komod', f07: 'Oshxona mebeli', f08: 'Stellaj', f09: 'TV tumbasi', f10: 'Matras', f11: 'Stullar', f12: 'Dahliz mebeli',
-		t01: 'Muzlatkich', t02: 'Kir yuvish mashinasi', t03: 'Konditsioner', t04: 'Televizor', t05: 'Mikroto‘lqinli pech', t07: 'Duxovka', t08: 'Idish yuvish mashinasi', t09: 'Robot changyutgich', t10: 'Suv isitgich', t11: 'Kofe mashinasi', t12: 'Plita', q08: 'Jo‘mrak'
+		t01: 'Muzlatkich', t02: 'Kir yuvish mashinasi', t03: 'Konditsioner', t04: 'Televizor', t05: 'Mikroto‘lqinli pech', t06: 'Changyutgich', t07: 'Duxovka', t08: 'Idish yuvish mashinasi', t09: 'Robot changyutgich', t10: 'Suv isitgich', t11: 'Kofe mashinasi', t12: 'Plita', q08: 'Jo‘mrak'
 	}
 };
 
@@ -169,6 +187,7 @@ const en: typeof ru = {
 	nearer: 'Closer',
 	farther: 'Farther',
 	hint: 'Drag to turn. Tap an item to change its quantity',
+	hintPick: 'Drag to turn. Tap an item to change its quantity or pick another product',
 	grey: 'Grey items are for clarity and are not in the total',
 	flatOnly: 'This browser cannot show 3D, so here is the plan from above',
 	close: 'Close',
@@ -177,6 +196,13 @@ const en: typeof ru = {
 	finish: 'Finishes',
 	piece: '{n} pcs',
 	each: '{sum} each',
+	pack: '{sum} for {n}',
+	other: 'Other options',
+	swap: 'Replace',
+	swapTo: 'Replace with: {name}',
+	beside: 'Add next to it: {name}',
+	choose: 'Choose another',
+	whole: 'Sets are sold whole: {n} pcs in all',
 	million: '{n}M',
 	thousand: '{n}K',
 	add: 'Add more',
@@ -194,6 +220,7 @@ const en: typeof ru = {
 	notes: 'How we count',
 	note: {
 		sizes: 'Sizes come from the product specifications; the arrangement is approximate',
+		guessed: 'Some products have no size in the catalogue, so they are drawn at the usual size',
 		spare: 'Laminate and tiles include 10% for cutting, in whole packs',
 		paint: 'Two coats of paint',
 		paper: 'Wallpaper for the whole perimeter, without pattern matching',
@@ -204,7 +231,7 @@ const en: typeof ru = {
 	ceiling: 'The renovation calculator counts the ceiling and any single room exactly',
 	names: {
 		f01: 'Sofa', f02: 'Bed', f03: 'Wardrobe', f04: 'Table', f05: 'Office chair', f06: 'Dresser', f07: 'Kitchen units', f08: 'Shelving', f09: 'TV stand', f10: 'Mattress', f11: 'Chairs', f12: 'Hallway unit',
-		t01: 'Fridge', t02: 'Washing machine', t03: 'Air conditioner', t04: 'TV', t05: 'Microwave', t07: 'Oven', t08: 'Dishwasher', t09: 'Robot vacuum', t10: 'Water heater', t11: 'Coffee machine', t12: 'Hob', q08: 'Tap'
+		t01: 'Fridge', t02: 'Washing machine', t03: 'Air conditioner', t04: 'TV', t05: 'Microwave', t06: 'Vacuum cleaner', t07: 'Oven', t08: 'Dishwasher', t09: 'Robot vacuum', t10: 'Water heater', t11: 'Coffee machine', t12: 'Hob', q08: 'Tap'
 	}
 };
 

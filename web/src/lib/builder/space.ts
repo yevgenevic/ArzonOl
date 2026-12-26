@@ -1,3 +1,4 @@
+import { usual, type Size3, type Variant } from './fits.ts';
 import { GHOSTS, thing, type GhostId, type ThingId } from './things.ts';
 
 /* Комната, в которую ставят вещи. Свои координаты: x вправо, z к двери. Стены: n — дальняя
@@ -18,17 +19,25 @@ export interface Spot {
 	r: number;
 	/* Номер вещи, на которой стоит эта, в том же списке */
 	on?: number;
+	/* Какой товар здесь стоит. У серых вещей его нет */
+	of?: Variant;
 }
+/* Сколько ещё поставить: на одном месте могут быть разные товары, первые ставятся первыми */
+export interface Portion {
+	of: Variant;
+	left: number;
+}
+export type Left = Map<ThingId, Portion[]>;
 
 const FACING: Record<Side, number> = { n: 0, w: 90, s: 180, e: 270 };
 const STEP = 0.05;
 const EPS = 1e-6;
 
-export const sizeOf = (id: ThingId | GhostId) => (id in GHOSTS ? GHOSTS[id as GhostId] : thing(id as ThingId).size);
+export const sizeOf = ({ id, of }: Pick<Spot, 'id' | 'of'>): Size3 => of?.size ?? (id in GHOSTS ? GHOSTS[id as GhostId] : thing(id as ThingId).size);
 
 /* Место на полу с учётом поворота */
-export function footprint({ id, x, z, r }: Pick<Spot, 'id' | 'x' | 'z' | 'r'>): Rect {
-	const [w, d] = sizeOf(id);
+export function footprint({ id, of, x, z, r }: Pick<Spot, 'id' | 'of' | 'x' | 'z' | 'r'>): Rect {
+	const [w, d] = sizeOf({ id, of });
 	const [a, b] = r % 180 === 0 ? [w, d] : [d, w];
 	return { x0: x - a / 2, z0: z - b / 2, x1: x + a / 2, z1: z + b / 2 };
 }
@@ -52,15 +61,20 @@ export class Space {
 	readonly w: number;
 	readonly d: number;
 	/* Сколько ещё можно поставить. Общий счёт на все комнаты объекта */
-	private left: Map<ThingId, number>;
+	private left: Left;
 
-	constructor(w: number, d: number, left: Map<ThingId, number>) {
+	constructor(w: number, d: number, left: Left) {
 		this.w = w;
 		this.d = d;
 		this.left = left;
 	}
 
-	need = (id: ThingId) => this.left.get(id) ?? 0;
+	need = (id: ThingId) => (this.left.get(id) ?? []).reduce((sum, p) => sum + p.left, 0);
+	/* Что встанет следующим */
+	private next = (id: ThingId | GhostId): Variant | undefined => (id in GHOSTS ? undefined : (this.left.get(id as ThingId)?.find((p) => p.left > 0)?.of ?? usual(id as ThingId)));
+	private size = (id: ThingId | GhostId) => sizeOf({ id, of: this.next(id) });
+	/* Самая широкая из оставшихся: по ней считают шаг ряда */
+	widest = (id: ThingId) => Math.max(0, ...(this.left.get(id) ?? []).filter((p) => p.left > 0).map((p) => p.of.size[0]));
 
 	door(side: Side, at: number, width = 0.9) {
 		this.keep.push(this.strip(side, at - width / 2 - 0.05, at + width / 2 + 0.05, 0.95));
@@ -89,22 +103,23 @@ export class Space {
 		return rect.x0 >= -EPS && rect.z0 >= -EPS && rect.x1 <= this.w + EPS && rect.z1 <= this.d + EPS && !this.solid.some((s) => overlap(near, s)) && !this.keep.some((s) => overlap(rect, s));
 	}
 
-	private take(id: ThingId | GhostId): boolean {
-		if (id in GHOSTS) return true;
-		const n = this.need(id as ThingId);
-		if (n <= 0) return false;
-		this.left.set(id as ThingId, n - 1);
-		return true;
+	private take(id: ThingId | GhostId): Pick<Spot, 'id' | 'of'> | null {
+		if (id in GHOSTS) return { id };
+		const portion = this.left.get(id as ThingId)?.find((p) => p.left > 0);
+		if (!portion) return null;
+		portion.left--;
+		return { id, of: portion.of };
 	}
 
 	/* Поставить в точку. false — занято или больше не нужно */
 	put(id: ThingId | GhostId, x: number, z: number, r = 0, { room = 0, front = 0 } = {}): number | null {
-		const rect = footprint({ id, x, z, r });
+		const rect = footprint({ id, of: this.next(id), x, z, r });
 		if (!this.free(rect, room)) return null;
 		if (front && !this.free(this.ahead(rect, r, front))) return null;
-		if (!this.take(id)) return null;
+		const item = this.take(id);
+		if (!item) return null;
 		this.solid.push(rect);
-		return this.spots.push({ id, x, y: 0, z, r }) - 1;
+		return this.spots.push({ ...item, x, y: 0, z, r }) - 1;
 	}
 
 	/* Полоса перед вещью: к шкафу и столу нужно подойти */
@@ -127,7 +142,7 @@ export class Space {
 	/* Первое свободное место у стен из списка. from — откуда смотреть: начало, конец, середина */
 	wall(id: ThingId | GhostId, sides: Side[], { from = 'start', front = 0.55, gap = 0.02, room = 0 }: { from?: 'start' | 'end' | 'middle'; front?: number; gap?: number; room?: number } = {}): number | null {
 		if (!(id in GHOSTS) && this.need(id as ThingId) <= 0) return null;
-		const [w, d, h] = sizeOf(id);
+		const [w, d, h] = this.size(id);
 		for (const side of sides) {
 			const len = this.length(side);
 			const places: number[] = [];
@@ -150,7 +165,8 @@ export class Space {
 
 	/* Повесить на стену. near — у какого места стены лучше */
 	hang(id: ThingId, sides: Side[], near?: number): number | null {
-		const { size: [w, d], up = 1.2 } = thing(id);
+		const { up = 1.2 } = thing(id);
+		const [w, d] = this.size(id);
 		if (this.need(id) <= 0) return null;
 		for (const side of sides) {
 			const len = this.length(side);
@@ -160,25 +176,26 @@ export class Space {
 			places.sort((a, b) => Math.abs(a - want) - Math.abs(b - want) || a - b);
 			const at = places.find((p) => !this.high.some((o) => o.side === side && p - w / 2 < o.to && p + w / 2 > o.from) && (up > 2.1 || !this.windows.some((o) => o.side === side && p - w / 2 < o.to && p + w / 2 > o.from)));
 			if (at === undefined) continue;
-			this.take(id);
+			const item = this.take(id)!;
 			this.high.push({ side, from: at - w / 2, to: at + w / 2 });
 			const [x, z] = this.along(side, at, d + 0.02);
-			return this.spots.push({ id, x, y: up, z, r: FACING[side] }) - 1;
+			return this.spots.push({ ...item, x, y: up, z, r: FACING[side] }) - 1;
 		}
 		return null;
 	}
 
 	/* Поставить на вещь: dx и dz от её середины, y — высота */
 	top(id: ThingId, on: number | null, dx: number, dz: number, y: number): number | null {
-		if (on === null || !this.take(id)) return null;
+		const item = on === null ? null : this.take(id);
+		if (on === null || !item) return null;
 		const base = this.spots[on];
 		const [x, z] = shift(base.r, dx, dz);
-		return this.spots.push({ id, x: base.x + x, y: base.y + y, z: base.z + z, r: base.r, on }) - 1;
+		return this.spots.push({ ...item, x: base.x + x, y: base.y + y, z: base.z + z, r: base.r, on }) - 1;
 	}
 
 	/* Стол со стульями вокруг: стулья задвинуты и занимают место вместе со столом */
 	table(x: number, z: number, r: 0 | 90, seats = 4, room = 0): number | null {
-		const [w, d] = sizeOf('f04');
+		const [w, d] = this.size('f04');
 		const out = 0.3;
 		const [a, b] = r === 0 ? [w, d + 2 * out] : [d + 2 * out, w];
 		const rect = { x0: x - a / 2, z0: z - b / 2, x1: x + a / 2, z1: z + b / 2 };
@@ -186,12 +203,15 @@ export class Space {
 		const at = this.put('f04', x, z, r);
 		if (at === null) return null;
 		this.solid.push(rect);
-		const deep = sizeOf('f11')[1];
-		const places = [[-0.34, -1], [0.34, -1], [-0.34, 1], [0.34, 1]] as const;
+		// У длинного стола стулья стоят шире, у короткого — почти вплотную
+		const apart = Math.max(0.26, (w * 0.34) / 1.4);
+		const places = [[-apart, -1], [apart, -1], [-apart, 1], [apart, 1]] as const;
 		for (const [dx, side] of places.slice(0, seats)) {
-			if (!this.take('f11')) break;
+			const deep = this.size('f11')[1];
+			const item = this.take('f11');
+			if (!item) break;
 			const [sx, sz] = shift(r, dx, side * (d / 2 + out - deep / 2));
-			this.spots.push({ id: 'f11', x: x + sx, y: 0, z: z + sz, r: (r + (side > 0 ? 180 : 0)) % 360 });
+			this.spots.push({ ...item, x: x + sx, y: 0, z: z + sz, r: (r + (side > 0 ? 180 : 0)) % 360 });
 		}
 		return at;
 	}

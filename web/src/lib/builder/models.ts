@@ -1,7 +1,7 @@
 import { BufferAttribute, Color, CylinderGeometry, Euler, Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { GhostId, ThingId } from './things.ts';
+import type { GhostId, Shape as ShapeId } from './things.ts';
 
 /* Модели вещей из простых тел: размеры настоящие, в метрах, низ на y = 0, перёд на +z.
    Каждая модель — одна или две сетки с цветом в вершинах: матовая и глянцевая */
@@ -33,10 +33,15 @@ const GHOST = '#cdd6d8';
 class Shape {
 	matte: BufferGeometry[] = [];
 	gloss: BufferGeometry[] = [];
+	private paint: Map<string, string>;
+	/* paint — чем заменить цвета модели, если это другой товар */
+	constructor(paint: Map<string, string>) {
+		this.paint = paint;
+	}
 
 	private add(geometry: BufferGeometry, color: string, x: number, y: number, z: number, { gloss, rx = 0, ry = 0, rz = 0 }: Look) {
 		geometry.applyMatrix4(new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(new Euler(rx, ry, rz)), new Vector3(1, 1, 1)));
-		const { r, g, b } = new Color(color);
+		const { r, g, b } = new Color(this.paint.get(color) ?? color);
 		const count = geometry.getAttribute('position').count;
 		const colors = new Float32Array(count * 3);
 		for (let i = 0; i < count; i++) colors.set([r, g, b], i * 3);
@@ -64,7 +69,7 @@ const legs = (s: Shape, w: number, d: number, h: number, t: number, color: strin
 };
 const FLAT = Math.PI / 2;
 
-const DRAW: Record<ThingId | GhostId, (s: Shape) => void> = {
+const DRAW: Record<ShapeId | GhostId, (s: Shape) => void> = {
 	/* Угловой диван: спинка вдоль стены, угол выдвинут вперёд */
 	f01(s) {
 		s.box(2.76, 0.2, 0.92, 0, 0.08, -0.42, CLOTH, { r: 0.04 });
@@ -208,6 +213,15 @@ const DRAW: Record<ThingId | GhostId, (s: Shape) => void> = {
 		s.box(0.31, 0.21, 0.01, -0.055, 0.03, 0.166, GLASS, { gloss: true });
 		s.box(0.09, 0.21, 0.01, 0.165, 0.03, 0.166, STEEL, { gloss: true });
 	},
+	/* Колба спереди, мотор сзади, шланг дугой и щётка на полу */
+	t06(s) {
+		s.box(0.24, 0.17, 0.3, 0, 0.03, -0.04, '#3f7f86', { r: 0.05 });
+		s.tube(0.075, 0.2, 0, 0.09, 0.08, '#c5d8de', { rx: -0.5, sides: 24, gloss: true });
+		for (const x of [-0.12, 0.12]) s.tube(0.07, 0.03, x + 0.015, 0.055, -0.1, BLACK, { rz: FLAT, sides: 24 });
+		s.box(0.04, 0.03, 0.2, 0, 0.23, -0.06, BLACK, { r: 0.012 });
+		s.tube(0.016, 0.24, -0.1, 0.12, 0.1, GRAPHITE, { rx: 0.7, rz: 0.3, sides: 10 });
+		s.box(0.24, 0.03, 0.08, 0, 0, 0.17, GRAPHITE, { r: 0.012 });
+	},
 	t07(s) {
 		s.box(0.59, 0.59, 0.5, 0, 0, 0, BLACK);
 		s.box(0.59, 0.46, 0.02, 0, 0, 0.255, GLASS, { gloss: true });
@@ -269,20 +283,34 @@ const DRAW: Record<ThingId | GhostId, (s: Shape) => void> = {
 	}
 };
 
+/* Какие цвета модели — цвет товара, а не ручек и ножек. Первый главный, остальные темнее
+   или светлее его на столько же */
+const SKIN: Partial<Record<ShapeId, string[]>> = {
+	f01: [CLOTH, CLOTH2], f02: ['#b7a48c', '#c9b8a2'], f03: ['#e4d5b9', '#d6c2a0', '#c2ab86'], f04: [OAK, OAK2], f05: ['#3d454e', '#2d333a'], f06: ['#5a636d', '#4a525b'], f07: ['#fbfcfc', WHITE],
+	f08: [OAK], f09: [OAK, '#dbb079'], f10: ['#9fc9cb'], f11: [OLIVE], f12: ['#fbfcfc', WHITE, PALE], t01: [STEEL, '#99a2a9'], t02: [WHITE, PALE], t03: ['#fdfefe'], t05: ['#3a4149'], t06: ['#3f7f86'],
+	t07: [STEEL], t08: [STEEL, '#a8b1b7'], t09: ['#f3f5f5'], t10: ['#fbfcfc', PALE], t11: [BLACK], q08: ['#dfe5e8']
+};
+function paint(id: ShapeId | GhostId, tint?: string): Map<string, string> {
+	const skin = tint ? (SKIN[id as ShapeId] ?? []) : [];
+	const light = (color: string) => new Color(color).getHSL({ h: 0, s: 0, l: 0 }).l;
+	return new Map(skin.map((color) => [color, `#${new Color(tint).offsetHSL(0, 0, light(color) - light(skin[0])).getHexString()}`]));
+}
+
 export interface Model {
 	matte: BufferGeometry | null;
 	gloss: BufferGeometry | null;
 }
 const made = new Map<string, Model>();
 
-export function model(id: ThingId | GhostId): Model {
-	let found = made.get(id);
+export function model(id: ShapeId | GhostId, tint?: string): Model {
+	const key = `${id}${tint ?? ''}`;
+	let found = made.get(key);
 	if (!found) {
-		const shape = new Shape();
+		const shape = new Shape(paint(id, tint));
 		DRAW[id](shape);
 		const join = (list: BufferGeometry[]) => (list.length ? mergeGeometries(list) : null);
 		found = { matte: join(shape.matte), gloss: join(shape.gloss) };
-		made.set(id, found);
+		made.set(key, found);
 	}
 	return found;
 }
